@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace DoggoToss.Core
 {
@@ -22,8 +24,10 @@ namespace DoggoToss.Core
         public CombatSim Battle { get; private set; }
         public uint BattleSeed { get; private set; }
         public int LastReward { get; private set; }
-        /// <summary>Coins taken off the last reward by raccoon leaks (GD 5.1).</summary>
+        /// <summary>Coins actually taken off the last reward by raccoon leaks (GD 5.1), never more than the reward.</summary>
         public int LastPenalty { get; private set; }
+        public WaveSummary? LastSummary { get; private set; }
+        public ShopService Shop { get; }
         public BalanceDef Balance => _balance;
 
         public event Action PhaseChanged;
@@ -34,6 +38,8 @@ namespace DoggoToss.Core
             _runSeed = runSeed;
             Run = RunFactory.NewRun(balance);
             Inventory = new InventoryService(Run);
+            Shop = new ShopService(balance, Run, Inventory, runSeed);
+            Shop.Open(1, firstShop: true);
         }
 
         public bool CanStartBattle => Phase == RunPhase.Prepare && Inventory.HasAttackItemInBag();
@@ -60,8 +66,10 @@ namespace DoggoToss.Core
                 case CombatOutcome.WaveCleared:
                     var rewards = _balance.Economy.WaveRewards;
                     int baseReward = Wave <= rewards.Count ? rewards[Wave - 1] : 0;
-                    LastPenalty = _balance.Combat.RaccoonPenalty * Battle.RewardStealingLeaks;
-                    LastReward = Math.Max(0, baseReward - LastPenalty);
+                    int nominalPenalty = _balance.Combat.RaccoonPenalty * Battle.RewardStealingLeaks;
+                    LastReward = Math.Max(0, baseReward - nominalPenalty);
+                    LastPenalty = baseReward - LastReward;
+                    LastSummary = new WaveSummary(Wave, LastReward, LastPenalty);
                     Run.Coins += LastReward;
                     if (Wave >= WaveCount)
                     {
@@ -70,9 +78,27 @@ namespace DoggoToss.Core
                     else
                     {
                         Wave++;
+                        Shop.Open(Wave, firstShop: false);
                         SetPhase(RunPhase.Prepare);
                     }
                     break;
+            }
+        }
+
+        /// <summary>GD 5.2: the coming wave has flyers and nothing in the bag can hit air (stash does not count).</summary>
+        public bool NeedsAntiAirWarning =>
+            Phase == RunPhase.Prepare
+            && CurrentWave.SpawnCodes.Any(c => _balance.Enemy(c).Flying)
+            && !Run.Bag.Items.Any(i => i.Def.Kind == ItemKind.Attack && i.Def.Targets == TargetMask.GroundAndAir);
+
+        /// <summary>Enemy kinds in the coming wave that no earlier wave of this run had, in order of appearance.</summary>
+        public IReadOnlyList<EnemyDef> NewThreats
+        {
+            get
+            {
+                var earlier = new HashSet<char>(_balance.Waves.Where(w => w.Number < Wave).SelectMany(w => w.SpawnCodes));
+                return CurrentWave.SpawnCodes.Distinct().Where(c => !earlier.Contains(c))
+                    .Select(c => _balance.Enemy(c)).Where(e => !e.IsSummon).ToList();
             }
         }
 

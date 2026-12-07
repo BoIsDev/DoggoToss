@@ -115,7 +115,7 @@ namespace DoggoToss.Tests.Core
             new BalanceDef(B.Version, B.Items, B.Enemies, new[] { new WaveDef(1, codes) }.Concat(B.Waves.Skip(1)), B.Economy, B.Combat, B.Shop);
 
         [TestCase("QQ", 8, 6)]
-        [TestCase("QQQQQQ", 0, 18)]
+        [TestCase("QQQQQQ", 0, 14)]
         public void Raccoon_Leak_ReducesReward_NotBelowZero(string codes, int reward, int penalty)
         {
             var flow = new RunFlow(WithWave1(codes), 1); // starter bag: Tennis + Bone; raccoons have 100 HP
