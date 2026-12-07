@@ -25,6 +25,12 @@ namespace DoggoToss.Presentation
         public static float SfxVolume = 0.7f;
         public static float MusicVolume = 0.25f;
 
+        /// <summary>Applies a changed MusicVolume to the loop that is already playing.</summary>
+        public static void RefreshMusicVolume()
+        {
+            if (_instance != null && _instance._music != null) _instance._music.volume = MusicVolume;
+        }
+
         public int PlayingCount
         {
             get { int n = 0; foreach (var v in _voices) if (v.isPlaying) n++; return n; }
