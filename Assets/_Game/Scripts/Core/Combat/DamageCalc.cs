@@ -31,9 +31,23 @@ namespace DoggoToss.Core
         public int Hop;
         public float SlowDuration;
         public int HealPerKill;
+        /// <summary>Fish: armor does not reduce this hit.</summary>
+        public bool IgnoreArmor;
+        /// <summary>Mud: extra damage taken for MudWeakenDuration after the hit.</summary>
+        public float WeakenAmount;
+        /// <summary>Mud: raw damage per DoT tick (level and Jar applied); 0 = none.</summary>
+        public float DotRawPerTick;
+        /// <summary>Root (Rope/Banana) or stun (Chicken) seconds.</summary>
+        public float ControlDuration;
+        /// <summary>Progress pushed/pulled back (Chicken push, Rope pull).</summary>
+        public float PushDistance;
+        public bool FromChicken;
 
-        public static HitInfo For(ItemDef def, int level, float dmgBonus, float critBonus, CombatDef c, int uid = -1) =>
-            new HitInfo
+        public static HitInfo For(ItemDef def, int level, float dmgBonus, float critBonus, CombatDef c, int uid = -1)
+        {
+            bool chicken = def.Id == "rubber-chicken";
+            bool rope = def.Id == "rope-knot";
+            return new HitInfo
             {
                 ItemUid = uid,
                 Def = def,
@@ -42,6 +56,13 @@ namespace DoggoToss.Core
                 CritChance = DamageCalc.CritChance(def, level, critBonus, c.CritCap),
                 SlowDuration = def.LevelStat(StatKeys.SlowDuration, level),
                 HealPerKill = (int)def.LevelStat(StatKeys.HealPerKill, level),
+                IgnoreArmor = def.Id == "fish-toy",
+                WeakenAmount = def.LevelStat(StatKeys.Weaken, level),
+                DotRawPerTick = def.Id == "mud-ball" ? c.MudDotBase * BalanceDef.LevelMultiplier(level) * (1f + dmgBonus) : 0f,
+                ControlDuration = chicken ? c.ChickenStun : def.LevelStat(StatKeys.RootDuration, level),
+                PushDistance = chicken ? def.LevelStat(StatKeys.PushDistance, level) : rope ? c.RopePull : 0f,
+                FromChicken = chicken,
             };
+        }
     }
 }

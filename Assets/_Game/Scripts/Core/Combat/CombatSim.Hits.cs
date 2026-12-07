@@ -24,12 +24,21 @@ namespace DoggoToss.Core
             bool crit = hit.CritChance > 0f && _rng.NextFloat() < hit.CritChance;
             float hopPow = (float)Math.Pow(_c.TennisHopFactor, hit.Hop);
             float raw = DamageCalc.Raw(hit.Def.BaseDamage, hit.Level, hit.DmgBonus, hopPow, crit, _c.CritMultiplier);
-            int dmg = DamageCalc.Final(raw, e.Def.Armor, ActiveWeaken(in e, false));
+            int dmg = DamageCalc.Final(raw, hit.IgnoreArmor ? 0 : e.Def.Armor, ActiveWeaken(in e, false));
             e.Hp -= dmg;
             Emit(CombatEventType.Hit, enemyId: e.Id, itemUid: hit.ItemUid, amount: dmg, crit: crit, pos: pos, code: e.Def.Code);
 
-            if (hit.SlowDuration > 0f) ApplySlowFor(slot, _c.WaterSlow, hit.SlowDuration);
             UpdateEnrage(ref e);
+            if (e.Hp > 0)
+            {
+                // Effects after the damage, so Mud's opening hit does not profit from its own weaken (GD 6.3).
+                if (hit.SlowDuration > 0f) ApplySlowFor(slot, _c.WaterSlow, hit.SlowDuration);
+                if (hit.WeakenAmount > 0f) ApplyWeaken(slot, hit.WeakenAmount, _c.MudWeakenDuration);
+                if (hit.DotRawPerTick > 0f)
+                    ApplyDot(slot, hit.DotRawPerTick, hit.ItemUid, _c.MudDotInterval, _c.MudDotInterval * _c.MudDotTicks);
+                if (hit.ControlDuration > 0f) ApplyControl(slot, hit.ControlDuration);
+                if (hit.PushDistance > 0f) ApplyPush(slot, hit.PushDistance, hit.FromChicken);
+            }
 
             if (e.Hp <= 0) Die(slot, hit.ItemUid, hit.HealPerKill);
             return true;
