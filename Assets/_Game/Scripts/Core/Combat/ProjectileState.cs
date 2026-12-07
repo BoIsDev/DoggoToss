@@ -1,6 +1,6 @@
 namespace DoggoToss.Core
 {
-    public enum ProjectileKind { Arc, Tennis, Pierce, Boomerang }
+    public enum ProjectileKind { Arc, Tennis, Pierce, Boomerang, Pellet }
 
     /// <summary>A thrown item in flight. Pos/Height are for drawing; hits use Pos only.</summary>
     public struct ProjectileState
@@ -24,5 +24,8 @@ namespace DoggoToss.Core
         public int FlightsLeft;
         public int TargetsLeft;
         public int FlightIndex;
+        /// <summary>Pellet: unit travel direction and distance flown so far.</summary>
+        public Vec2 Dir;
+        public float Traveled;
     }
 }

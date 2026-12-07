@@ -18,6 +18,7 @@ namespace DoggoToss.Core
                 case "tennis-ball": return ProjectileKind.Tennis;
                 case "frisbee": return ProjectileKind.Pierce;
                 case "bone-boomerang": return ProjectileKind.Boomerang;
+                case "kibble-bag": return ProjectileKind.Pellet;
                 default: return ProjectileKind.Arc;
             }
         }
@@ -30,11 +31,13 @@ namespace DoggoToss.Core
 
         void Launch(in ItemRuntime item, int targetSlot)
         {
-            int p = FreeProjectile();
-            if (p < 0) { ReportOverflow(); return; }
             var hit = HitInfo.For(item.Def, item.Level, item.DmgBonus, item.CritBonus, _c, item.Uid);
             var start = _c.DoggoPos;
             var targetPos = EnemyPos(targetSlot);
+            if (KindOf(item.Def) == ProjectileKind.Pellet) { LaunchPellets(in hit, start, targetPos); return; }
+
+            int p = FreeProjectile();
+            if (p < 0) { ReportOverflow(); return; }
             ref var pr = ref _projectiles[p];
             pr = new ProjectileState
             {
@@ -66,6 +69,9 @@ namespace DoggoToss.Core
                 if (!pr.Active) continue;
                 switch (pr.Kind)
                 {
+                    case ProjectileKind.Pellet:
+                        UpdatePellet(ref pr);
+                        break;
                     case ProjectileKind.Pierce:
                     case ProjectileKind.Boomerang:
                         UpdatePierce(ref pr);
@@ -250,6 +256,60 @@ namespace DoggoToss.Core
             {
                 pr.Active = false;
             }
+        }
+
+        /// <summary>GD 4.2/6.2 Kibble: n pellets at once, evenly across a 30° fan around the aim direction.</summary>
+        void LaunchPellets(in HitInfo hit, Vec2 start, Vec2 targetPos)
+        {
+            int n = (int)hit.Def.LevelStat(StatKeys.Pellets, hit.Level);
+            var aim = targetPos - start;
+            double baseAngle = Math.Atan2(aim.Y, aim.X);
+            double spread = _c.KibbleSpreadDeg * Math.PI / 180.0;
+            for (int i = 0; i < n; i++)
+            {
+                double a = baseAngle + (n == 1 ? 0.0 : -spread / 2 + spread * i / (n - 1));
+                int p = FreeProjectile();
+                if (p < 0) { ReportOverflow(); return; }
+                _projectiles[p] = new ProjectileState
+                {
+                    Active = true,
+                    Kind = ProjectileKind.Pellet,
+                    Hit = hit,
+                    Start = start,
+                    Pos = start,
+                    Dir = new Vec2((float)Math.Cos(a), (float)Math.Sin(a)),
+                    TargetSlot = -1,
+                    TargetId = -1,
+                };
+            }
+        }
+
+        /// <summary>Straight flight; stops at the first hittable enemy its swept segment touches, or at max distance.</summary>
+        void UpdatePellet(ref ProjectileState pr)
+        {
+            float step = Math.Min(_c.KibbleSpeed * Dt, _c.KibbleMaxDistance - pr.Traveled);
+            var prev = pr.Pos;
+            pr.Pos = prev + pr.Dir * step;
+            pr.Traveled += step;
+
+            int first = -1;
+            float firstAlong = float.MaxValue;
+            for (int i = 0; i < MaxEnemies; i++)
+            {
+                ref readonly var e = ref _enemies[i];
+                if (!Targeting.CanHit(in e, pr.Hit.Def.Targets)) continue;
+                var ep = EnemyPos(i);
+                if (Vec2.DistanceToSegment(ep, prev, pr.Pos) > _c.PelletRadius) continue;
+                float along = (ep.X - prev.X) * pr.Dir.X + (ep.Y - prev.Y) * pr.Dir.Y;
+                if (along < firstAlong || (along == firstAlong && e.Id < _enemies[first].Id)) { first = i; firstAlong = along; }
+            }
+            if (first >= 0)
+            {
+                ApplyHit(first, in pr.Hit);
+                pr.Active = false;
+                return;
+            }
+            if (pr.Traveled >= _c.KibbleMaxDistance - 1e-6f) pr.Active = false;
         }
     }
 }
