@@ -19,6 +19,17 @@ namespace DoggoToss.Presentation
         RunFlow _flow;
         double _accumulator;
         bool _paused;
+        float _hitStopLeft;
+
+        /// <summary>Seconds of hit-stop still pending (0 when none).</summary>
+        public float HitStopRemaining => _hitStopLeft;
+
+        /// <summary>Brief sim freeze for crits / boss kills (prompt §10). Never stacks; off with Reduce Motion.</summary>
+        public void RequestHitStop(float seconds)
+        {
+            if (Juice.ReduceMotion || _hitStopLeft > 0f) return;
+            _hitStopLeft = seconds;
+        }
 
         public Button BattleButton { get; private set; }
         public Text PreviewText { get; private set; }
@@ -189,6 +200,12 @@ namespace DoggoToss.Presentation
             {
                 _flow.Tick();
                 Battle.Consume(_flow.Battle);
+                for (int k = 0; k < _flow.Battle.EventCount; k++)
+                {
+                    ref readonly var e = ref _flow.Battle.Event(k);
+                    if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
+                        RequestHitStop(0.04f);
+                }
             }
             if (_flow.Phase == RunPhase.Battle) Battle.Sync(_flow.Battle);
             _screen.Hud.Render(_flow.Run);
@@ -197,6 +214,12 @@ namespace DoggoToss.Presentation
         void Update()
         {
             if (_flow == null || _flow.Phase != RunPhase.Battle) return;
+            if (_hitStopLeft > 0f)
+            {
+                _hitStopLeft = Mathf.Max(0f, _hitStopLeft - Time.unscaledDeltaTime);
+                Battle.Sync(_flow.Battle);
+                return; // frozen: the accumulator does not grow, nothing is fast-forwarded afterwards
+            }
             int steps = _paused ? 0 : FixedStepper.Steps(ref _accumulator, Time.unscaledDeltaTime, Speed, CombatSim.Dt, MaxStepsPerFrame);
             StepTicks(steps);
         }

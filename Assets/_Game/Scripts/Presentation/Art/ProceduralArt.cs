@@ -244,6 +244,18 @@ namespace DoggoToss.Presentation
             return c.ToSprite("doggo-" + frame);
         }
 
+        /// <summary>White silhouette of an enemy (same alpha) for hit flashes.</summary>
+        public static Sprite Silhouette(char code) => Cached("silhouette-" + code, () =>
+        {
+            var src = Enemy(code).texture;
+            var px = src.GetPixels32();
+            for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, px[i].a);
+            var tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, src.width, src.height), new Vector2(0.5f, 0.5f), 100f);
+        });
+
         // ---------- effects ----------
 
         public static Sprite Shadow => Cached("shadow", () =>

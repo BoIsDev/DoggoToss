@@ -11,7 +11,8 @@ namespace DoggoToss.Presentation
         Text _hp;
         Text _coins;
         Text _wave;
-        RectTransform _barFill;
+        RectTransform _barFill, _barChip;
+        float _chipFraction = 1f, _targetFraction = 1f;
         float _barWidth;
         Button _pause;
         Text _pauseLabel;
@@ -33,6 +34,7 @@ namespace DoggoToss.Presentation
             view._coins = UiFactory.Text("Coins", rt, "", 44, TextAnchor.MiddleRight, ItemPalette.Ink);
             view._wave = UiFactory.Text("Wave", rt, "", 36, TextAnchor.MiddleCenter, ItemPalette.Ink);
             var bar = UiFactory.Image("HpBar", rt, ItemPalette.Panel);
+            view._barChip = (RectTransform)UiFactory.Image("Chip", bar.transform, new Color32(0xF5, 0xC8, 0x6A, 0xFF)).transform;
             view._barFill = (RectTransform)UiFactory.Image("Fill", bar.transform, new Color32(0xE2, 0x5B, 0x5B, 0xFF)).transform;
             view._pause = UiFactory.Button("Pause", rt, "Pause", ItemPalette.Panel, () => view.PauseClicked?.Invoke(), out view._pauseLabel);
             view._speed = UiFactory.Button("Speed", rt, "1x", ItemPalette.Panel, () => view.SpeedClicked?.Invoke(), out view._speedLabel);
@@ -64,13 +66,24 @@ namespace DoggoToss.Presentation
                 _shownHp = run.Hp;
                 _shownMaxHp = run.MaxHp;
                 _hp.text = $"HP {Mathf.Max(0, run.Hp)}/{run.MaxHp}";
-                UiFactory.Place(_barFill, 0, 0, _barWidth * Mathf.Clamp01((float)run.Hp / Mathf.Max(1, run.MaxHp)), 18);
+                _targetFraction = Mathf.Clamp01((float)run.Hp / Mathf.Max(1, run.MaxHp));
+                if (_targetFraction > _chipFraction) _chipFraction = _targetFraction; // heals / new runs jump
+                UiFactory.Place(_barFill, 0, 0, _barWidth * _targetFraction, 18);
+                UiFactory.Place(_barChip, 0, 0, _barWidth * _chipFraction, 18);
             }
             if (run.Coins != _shownCoins)
             {
                 _shownCoins = run.Coins;
                 _coins.text = $"Coins {run.Coins}";
             }
+        }
+
+        /// <summary>Trailing chip: the lost part of the bar lingers, then drains (prompt §10 "HP bar has a delayed trail").</summary>
+        void Update()
+        {
+            if (_chipFraction <= _targetFraction) return;
+            _chipFraction = Mathf.Max(_targetFraction, _chipFraction - Time.unscaledDeltaTime * 0.6f);
+            UiFactory.Place(_barChip, 0, 0, _barWidth * _chipFraction, 18);
         }
 
         public void SetWave(int wave, int count) => _wave.text = $"Wave {wave}/{count}";
