@@ -22,7 +22,11 @@ namespace DoggoToss.Core
             }
         }
 
-        static bool Splashes(ItemDef def) => def.Id == "water-balloon";
+        /// <summary>Area radius when the item hits everything around its landing point (Water, Chicken), else 0.</summary>
+        float SplashRadius(ItemDef def) =>
+            def.Id == "water-balloon" ? _c.WaterRadius : def.Id == "rubber-chicken" ? _c.ChickenRadius : 0f;
+
+        static bool SetsTrap(ItemDef def) => def.Id == "banana-peel";
 
         void Launch(in ItemRuntime item, int targetSlot)
         {
@@ -96,13 +100,21 @@ namespace DoggoToss.Core
 
         void Arrive(ref ProjectileState pr, bool targetValid)
         {
-            if (Splashes(pr.Hit.Def))
+            if (SetsTrap(pr.Hit.Def))
+            {
+                PlaceTrap(pr.End, in pr.Hit); // GD 6.2: Banana always leaves its trap, even if the target died
+                pr.Active = false;
+                return;
+            }
+
+            float radius = SplashRadius(pr.Hit.Def);
+            if (radius > 0f)
             {
                 Emit(CombatEventType.Land, itemUid: pr.Hit.ItemUid, pos: pr.End);
                 for (int i = 0; i < MaxEnemies; i++)
                 {
                     if (!_enemies[i].Alive) continue;
-                    if (Vec2.Distance(EnemyPos(i), pr.End) <= _c.WaterRadius) ApplyHit(i, in pr.Hit);
+                    if (Vec2.Distance(EnemyPos(i), pr.End) <= radius) ApplyHit(i, in pr.Hit);
                 }
                 pr.Active = false;
                 return;

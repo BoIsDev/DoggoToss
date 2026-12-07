@@ -62,6 +62,7 @@ namespace DoggoToss.Core
             SpawnDue();
             UpdateThrowing();
             UpdateProjectiles();
+            UpdateTraps();
             UpdateDots();
             MoveEnemies();
             ResolveOutcome();
