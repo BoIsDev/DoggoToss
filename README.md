@@ -7,6 +7,7 @@ Game Design: https://zoo-shoot-game-docs.vercel.app/gd.html
 trong `docs/superpowers/`, rồi `git log -10`.
 
 ## Công cụ cho agent (mỗi máy cài 1 lần)
+- Danh tính git **chỉ cho repo này** (không đổi global): `git config --local user.name "Nguyễn Quốc Bảo" && git config --local user.email baodev183@gmail.com`.
 - Plugin Superpowers: `/plugin marketplace add obra/superpowers-marketplace` → `/plugin install superpowers@superpowers-marketplace`.
 - CodeGraph (giảm token khi agent đọc code): `curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh`, rồi `codegraph install`, rồi `codegraph init` trong thư mục này.
 
