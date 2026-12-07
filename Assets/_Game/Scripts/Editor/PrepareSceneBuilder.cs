@@ -28,6 +28,7 @@ namespace DoggoToss.Editor
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
+            camGo.AddComponent<AudioListener>();
             cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = ItemPalette.Background;
@@ -53,6 +54,8 @@ namespace DoggoToss.Editor
             var screen = stage.gameObject.AddComponent<PrepareScreen>();
             stage.gameObject.AddComponent<DragController>();
             stage.gameObject.AddComponent<RunScreen>();
+            stage.gameObject.AddComponent<AudioPlayer>();
+            stage.gameObject.AddComponent<Tweener>();
 
             var boot = canvasGo.AddComponent<Bootstrap>();
             var so = new SerializedObject(boot);

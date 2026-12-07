@@ -60,7 +60,9 @@ namespace DoggoToss.Tests.PlayMode
             _bot.Tap(ItemTile(Uid("tennis-ball")));
             yield return null;
 
-            // 3. Buy-ish (debug) a Biscuit and place it under Tennis.
+            // 3. Buy-ish (debug) a Biscuit and place it under Tennis. The debug panel is closed by default (M3b).
+            if (!_screen.DebugOpen) { _bot.Tap(Named("Dev")); yield return null; }
+            _bot.Note($"debug open={_screen.DebugOpen}");
             _bot.Tap(Named("+Biscuit"));
             yield return null;
             yield return _bot.Drag(ItemTile(Uid("bone-biscuit")), FingerFor(2, 1));
@@ -130,6 +132,9 @@ namespace DoggoToss.Tests.PlayMode
         IEnumerator Battle(string name)
         {
             yield return null; // UI shown this frame is not raycastable until it has been drawn once (a finger is never that fast)
+            // A person waits for the Prepare slide to land before aiming at Battle (M4a slide, 0.25 s).
+            var tweens = Object.FindFirstObjectByType<Tweener>();
+            for (float t = 0f; tweens != null && tweens.ActiveCount > 0 && t < 2f; t += Time.unscaledDeltaTime) yield return null;
             _bot.Tap(_bot.ScreenOf((RectTransform)_run.BattleButton.transform));
             yield return null;
             _bot.Note($"{name} started {State()}");

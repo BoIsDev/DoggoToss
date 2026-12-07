@@ -1,0 +1,97 @@
+using System;
+using UnityEngine;
+
+namespace DoggoToss.Presentation
+{
+    /// <summary>
+    /// Scene audio: pooled voices for synthesized sfx (pitch ±5%, short per-sound cooldown so 8 pellets do not
+    /// machine-gun) and one looping music source. Static Play() is a no-op when no player exists (tests).
+    /// </summary>
+    public sealed class AudioPlayer : MonoBehaviour
+    {
+        public const int Voices = 8;
+        const int Rate = 44100;
+        const float Cooldown = 0.04f;
+
+        static AudioPlayer _instance;
+        AudioClip[] _clips;
+        AudioClip _prepareMusic, _battleMusic;
+        AudioSource[] _voices;
+        AudioSource _music;
+        float[] _lastPlayed;
+        int _next;
+        uint _rng = 12345;
+
+        public static float SfxVolume = 0.7f;
+        public static float MusicVolume = 0.25f;
+
+        public int PlayingCount
+        {
+            get { int n = 0; foreach (var v in _voices) if (v.isPlaying) n++; return n; }
+        }
+
+        void Awake()
+        {
+            _instance = this;
+            var values = (Sfx[])Enum.GetValues(typeof(Sfx));
+            _clips = new AudioClip[values.Length];
+            _lastPlayed = new float[values.Length];
+            foreach (var s in values)
+            {
+                var data = SfxSynth.Samples(s, Rate);
+                var clip = AudioClip.Create(s.ToString(), data.Length, 1, Rate, false);
+                clip.SetData(data, 0);
+                _clips[(int)s] = clip;
+                _lastPlayed[(int)s] = -1f;
+            }
+            _prepareMusic = MakeMusic(false);
+            _battleMusic = MakeMusic(true);
+            _voices = new AudioSource[Voices];
+            for (int i = 0; i < Voices; i++)
+            {
+                _voices[i] = gameObject.AddComponent<AudioSource>();
+                _voices[i].playOnAwake = false;
+            }
+            _music = gameObject.AddComponent<AudioSource>();
+            _music.loop = true;
+            _music.playOnAwake = false;
+        }
+
+        static AudioClip MakeMusic(bool battle)
+        {
+            var data = SfxSynth.Music(battle, 22050);
+            var clip = AudioClip.Create(battle ? "BattleMusic" : "PrepareMusic", data.Length, 1, 22050, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        void OnDestroy() { if (_instance == this) _instance = null; }
+
+        public static void Play(Sfx s) { if (_instance != null) _instance.PlayInternal(s); }
+
+        public static void PlayMusic(bool battle) { if (_instance != null) _instance.SwitchMusic(battle); }
+
+        void PlayInternal(Sfx s)
+        {
+            float now = Time.unscaledTime;
+            if (now - _lastPlayed[(int)s] < Cooldown) return;
+            _lastPlayed[(int)s] = now;
+            var v = _voices[_next];
+            _next = (_next + 1) % Voices;
+            _rng ^= _rng << 13; _rng ^= _rng >> 17; _rng ^= _rng << 5;
+            v.pitch = 0.95f + (_rng >> 8) * (0.1f / 16777216f);
+            v.volume = SfxVolume;
+            v.clip = _clips[(int)s];
+            v.Play();
+        }
+
+        void SwitchMusic(bool battle)
+        {
+            var clip = battle ? _battleMusic : _prepareMusic;
+            if (_music.clip == clip && _music.isPlaying) return;
+            _music.clip = clip;
+            _music.volume = MusicVolume;
+            _music.Play();
+        }
+    }
+}

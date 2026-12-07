@@ -19,6 +19,20 @@ namespace DoggoToss.Presentation
         RunFlow _flow;
         double _accumulator;
         bool _paused;
+        float _hitStopLeft, _hitStopCooldown;
+        /// <summary>Real seconds after a hit-stop before another may start: crits can come every few ticks.</summary>
+        const float HitStopCooldown = 0.4f;
+
+        /// <summary>Seconds of hit-stop still pending (0 when none).</summary>
+        public float HitStopRemaining => _hitStopLeft;
+
+        /// <summary>Brief sim freeze for crits / boss kills (prompt §10). Never stacks; off with Reduce Motion.</summary>
+        public void RequestHitStop(float seconds)
+        {
+            if (Juice.ReduceMotion || _hitStopLeft > 0f || _hitStopCooldown > 0f) return;
+            _hitStopLeft = seconds;
+            _hitStopCooldown = seconds + HitStopCooldown;
+        }
 
         public Button BattleButton { get; private set; }
         public Text PreviewText { get; private set; }
@@ -47,6 +61,7 @@ namespace DoggoToss.Presentation
                 _flow.Shop.Changed -= RefreshPrepare;
             }
             _flow = flow;
+            _lastPhase = null;
             _flow.PhaseChanged += OnPhaseChanged;
             _flow.Inventory.Changed += RefreshPrepare;
             _flow.Shop.Changed += RefreshPrepare;
@@ -67,6 +82,12 @@ namespace DoggoToss.Presentation
             PreviewText = UiFactory.Text("WavePreview", stage, "", 28, TextAnchor.MiddleLeft, ItemPalette.Ink);
             SummaryText = UiFactory.Text("WaveSummary", stage, "", 28, TextAnchor.MiddleLeft, new Color32(0x2E, 0x7D, 0x32, 0xFF));
             ThreatText = UiFactory.Text("Threats", stage, "", 24, TextAnchor.MiddleLeft, new Color32(0x8A, 0x40, 0x10, 0xFF));
+            // Late waves list up to ten enemy kinds: shrink to fit instead of spilling onto the threat line.
+            PreviewText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            PreviewText.verticalOverflow = VerticalWrapMode.Truncate;
+            PreviewText.resizeTextForBestFit = true;
+            PreviewText.resizeTextMinSize = 16;
+            PreviewText.resizeTextMaxSize = 28;
             ThreatText.horizontalOverflow = HorizontalWrapMode.Wrap;
             ThreatText.resizeTextForBestFit = true;
             ThreatText.resizeTextMinSize = 14;
@@ -97,9 +118,15 @@ namespace DoggoToss.Presentation
             Result.Layout(size.x, size.y);
         }
 
+        RunPhase? _lastPhase;
+
         void OnPhaseChanged()
         {
             var phase = _flow.Phase;
+            bool slide = _lastPhase != null && _lastPhase != phase;
+            if (slide) _screen.SnapshotPositions();
+            PlayPhaseAudio(_lastPhase, phase);
+            _lastPhase = phase;
             bool prepare = phase == RunPhase.Prepare;
             // Locking must also end a drag already in progress, or a second finger tapping Battle would let the
             // drop sell/move an item that the battle snapshot still uses (coins for free).
@@ -116,6 +143,7 @@ namespace DoggoToss.Presentation
             {
                 _accumulator = 0;
                 _paused = false;
+                _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
                 Battle.Begin(_flow.Battle);
             }
             else
@@ -129,6 +157,42 @@ namespace DoggoToss.Presentation
 
             RefreshPrepare();
             RefreshHud();
+            if (slide) Slide(phase);
+        }
+
+        const float SlideSeconds = 0.25f;
+
+        /// <summary>GD 2: bag glides to its battle/prepare spot, field drops in from above, shop rises from below.</summary>
+        void Slide(RunPhase phase)
+        {
+            float rise = _screen.Stage.rect.height * 0.35f;
+            _screen.SlideFromSnapshot(SlideSeconds, rise);
+            if (phase == RunPhase.Battle)
+            {
+                var field = Battle.Rect;
+                _screen.SlideFrom(field, field.anchoredPosition + new Vector2(0f, field.rect.height), SlideSeconds);
+            }
+            else if (phase == RunPhase.Prepare)
+            {
+                var below = new Vector2(0f, -rise);
+                foreach (var rt in new[] { (RectTransform)BattleButton.transform, (RectTransform)Shop.transform,
+                             (RectTransform)PreviewText.transform, (RectTransform)ThreatText.transform, (RectTransform)SummaryText.transform })
+                    _screen.SlideFrom(rt, rt.anchoredPosition + below, SlideSeconds);
+            }
+        }
+
+        static void PlayPhaseAudio(RunPhase? from, RunPhase to)
+        {
+            switch (to)
+            {
+                case RunPhase.Battle: AudioPlayer.Play(Sfx.WaveStart); AudioPlayer.PlayMusic(true); break;
+                case RunPhase.Prepare:
+                    if (from == RunPhase.Battle) AudioPlayer.Play(Sfx.WaveClear);
+                    AudioPlayer.PlayMusic(false);
+                    break;
+                case RunPhase.Victory: AudioPlayer.Play(Sfx.Victory); break;
+                case RunPhase.Defeat: AudioPlayer.Play(Sfx.Defeat); break;
+            }
         }
 
         void RefreshPrepare()
@@ -170,6 +234,12 @@ namespace DoggoToss.Presentation
             {
                 _flow.Tick();
                 Battle.Consume(_flow.Battle);
+                for (int k = 0; k < _flow.Battle.EventCount; k++)
+                {
+                    ref readonly var e = ref _flow.Battle.Event(k);
+                    if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
+                        RequestHitStop(0.04f);
+                }
             }
             if (_flow.Phase == RunPhase.Battle) Battle.Sync(_flow.Battle);
             _screen.Hud.Render(_flow.Run);
@@ -178,6 +248,13 @@ namespace DoggoToss.Presentation
         void Update()
         {
             if (_flow == null || _flow.Phase != RunPhase.Battle) return;
+            _hitStopCooldown = Mathf.Max(0f, _hitStopCooldown - Time.unscaledDeltaTime);
+            if (_hitStopLeft > 0f)
+            {
+                _hitStopLeft = Mathf.Max(0f, _hitStopLeft - Time.unscaledDeltaTime);
+                Battle.Sync(_flow.Battle);
+                return; // frozen: the accumulator does not grow, nothing is fast-forwarded afterwards
+            }
             int steps = _paused ? 0 : FixedStepper.Steps(ref _accumulator, Time.unscaledDeltaTime, Speed, CombatSim.Dt, MaxStepsPerFrame);
             StepTicks(steps);
         }

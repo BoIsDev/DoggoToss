@@ -19,6 +19,7 @@ namespace DoggoToss.Presentation
 
         readonly List<(Image border, Image fill, Image glow, Cell cell)> _tiles = new List<(Image, Image, Image, Cell)>();
         Text _label;
+        Image _icon;
 
         public static ItemView Create(Transform parent, ItemInstance item)
         {
@@ -36,7 +37,10 @@ namespace DoggoToss.Presentation
             // All buff glows go under all tiles; interleaved, each glow drew a gold seam across its neighbour.
             for (int i = view._tiles.Count - 1; i >= 0; i--) view._tiles[i].glow.transform.SetAsFirstSibling();
             rt.gameObject.AddComponent<ItemInput>();
-            view._label = UiFactory.Text("Label", rt, ItemPalette.ShortName(item.Def), 30, TextAnchor.MiddleCenter, ItemPalette.Ink);
+            view._icon = UiFactory.Image("Icon", rt, Color.white);
+            view._icon.sprite = ProceduralArt.Item(item.Def.Id);
+            view._icon.preserveAspect = true;
+            view._label = UiFactory.Text("Label", rt, ItemPalette.ShortName(item.Def), 30, TextAnchor.LowerLeft, ItemPalette.Ink);
             return view;
         }
 
@@ -63,7 +67,7 @@ namespace DoggoToss.Presentation
                 UiFactory.Place((RectTransform)glow.transform, x - 4, y - 4, w + 8, h + 8);
                 glow.enabled = buffed;
                 border.color = ItemPalette.Border(baseColor, item.Level);
-                fill.color = baseColor;
+                fill.color = Canvas32.Lighten(baseColor, 0.55f); // pastel tile so the toy icon reads
                 // Border only on the piece's outer edges: inner edges run the fill to the tile edge.
                 var fr = (RectTransform)fill.transform;
                 UiFactory.Stretch(fr);
@@ -74,8 +78,16 @@ namespace DoggoToss.Presentation
             }
 
             var first = fp.Cells[0];
-            UiFactory.Place((RectTransform)_label.transform, first.X * (cell + sp), first.Y * (cell + sp), cell, cell);
-            _label.fontSize = Mathf.Clamp(Mathf.RoundToInt(cell * 0.16f), 14, 40);
+            float boxW = LayoutMath.GridSize(fp.Width, cell, sp), boxH = LayoutMath.GridSize(fp.Height, cell, sp);
+            bool solid = fp.Cells.Count == fp.Width * fp.Height;
+            float iconSize = solid ? Mathf.Min(boxW, boxH) * 0.82f : cell * 0.86f;
+            float ix = solid ? (boxW - iconSize) / 2f : first.X * (cell + sp) + (cell - iconSize) / 2f;
+            float iy = solid ? (boxH - iconSize) / 2f : first.Y * (cell + sp) + (cell - iconSize) / 2f;
+            UiFactory.Place((RectTransform)_icon.transform, ix, iy, iconSize, iconSize);
+            // Name in the bottom-left corner of the whole piece (or of its first cell for the L shape).
+            if (solid) UiFactory.Place((RectTransform)_label.transform, bw + 6f, 0f, boxW, boxH - bw - 4f);
+            else UiFactory.Place((RectTransform)_label.transform, first.X * (cell + sp) + bw + 6f, first.Y * (cell + sp), cell, cell - bw - 4f);
+            _label.fontSize = Mathf.Clamp(Mathf.RoundToInt(cell * 0.11f), 12, 28);
         }
 
         public void SetRaycast(bool on)

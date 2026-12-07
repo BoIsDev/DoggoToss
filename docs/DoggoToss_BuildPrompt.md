@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **M3 (a+b) hoàn tất, đã merge vào `main`** — game chơi được trọn run. Bước kế: brainstorming M4 |
-| Milestone | M3b — Shop & kinh tế (xong) → tiếp theo **M4 — Visual & Feel** (art, animation Doggo, VFX, haptic, âm thanh, tutorial 3 bước, Reduce Motion, TextMeshPro, bố cục trượt Prepare↔Battle) |
-| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m3b-shop-economy-design.md` |
-| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m3b-shop-economy.md` (7/7 task xong) |
-| Task tiếp theo | `superpowers:brainstorming` cho M4 (cần quyết định nguồn art: asset GD có sẵn / tự vẽ placeholder đẹp / AI). Nợ: dòng `minor (deferred)` trong `docs/superpowers/evidence/m{1,2,3a,3b}-execution-ledger.md`. Sau mỗi milestone chạy bot `FullRunPlaytest` + `ShopRunPlaytest` |
+| Phase Superpowers đang ở | **1. Brainstorm M4b** (chế độ tự chạy theo yêu cầu người dùng — không hỏi, tự test, tự chơi, tự sửa) |
+| Milestone | M4a — Look & Feel **xong, đã merge `main`** → tiếp **M4b — Tutorial 3 bước, Reduce Motion + màn cài đặt (âm lượng), đánh giá haptic**; sau đó M5 (hiệu năng, atlas, build, checklist GD 10.1) |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m4a-look-and-feel-design.md` (M4b chưa có spec) |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m4a-look-and-feel.md` (đã xong) |
+| Task tiếp theo | Brainstorm M4b → spec → plan → thực thi (Native). Nợ minor M4a: `docs/superpowers/evidence/m4a-execution-ledger.md` (dòng `minor (deferred)`) |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -210,7 +210,7 @@ Sim phát event (OnHit, OnCrit, OnDodge, OnKill, OnLeak, OnSummon…) → Presen
 
 Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
-| # | Milestone | M3b — Shop & kinh tế (xong) → tiếp theo **M4 — Visual & Feel** (art, animation Doggo, VFX, haptic, âm thanh, tutorial 3 bước, Reduce Motion, TextMeshPro, bố cục trượt Prepare↔Battle) |
+| # | Milestone | M4 chia đôi: **M4a — Look & Feel** (branch `m4a/look-and-feel`) → M4b — Tutorial, Reduce Motion, cài đặt |
 |---|---|---|
 | M1 | Data & Inventory | Tất cả SO; grid 4×4 + stash + drag/drop/merge/sell + adjacency + test |
 | M2 | Combat core | Sim fixed tick, 3 lane, targeting, throw batch; Tennis/Bone/Frisbee/Water; quái B/R/M; wave 1–2; win/lose |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-07** — M4a Look & Feel xong (7 task, TDD), merge vào `main`. Art sinh bằng code (14 quái, Doggo 3 khung, 12 icon đồ chơi), âm thanh tổng hợp (17 sfx + nhạc Prepare/Battle), juice: chớp trắng khi trúng, bụi khi chết, hit-stop crit/boss (có cooldown 0.4 s), rung + viền đỏ khi lọt, vệt trễ thanh HP, banner wave/boss, thanh máu boss, Doggo co–ném theo nhịp release, đồ bay xoay + vệt mờ; Prepare: trượt Prepare↔Battle 0.25 s, snap OutBack, pop khi mua, squash + hạt khi ghép, thẻ SOLD lật. `Juice.ReduceMotion` tắt hết (chưa có UI — M4b). Test: EditMode 353/353, PlayMode 45/45 (+2 bot). Hai bot chơi hết run → Victory. Playtest phát hiện & sửa: scale co về góc (pivot trên-trái), dòng preview wave 5 đè dòng threat, bot cũ chưa mở DEV. Final review (opus): 0 Critical; sửa 3 Important (chuỗi hit-stop liên tục khi crit dày, kéo món đang tween, thiếu test bảo toàn tick).
 
 - **2026-12-08** — M3b Shop & kinh tế xong (7 task, TDD), merge vào `main`. Run hoàn chỉnh: 18 xu → shop 3 thẻ/reroll/pool theo wave/bảo đảm Frisbee wave 3 → xếp/ghép → 5 wave; cảnh báo thiếu anti-air, giới thiệu mối đe dọa mới, tóm tắt wave (số xu thật). Test: EditMode 333/333, PlayMode 28/28. Cân bằng với kinh tế thật (20 seed): không mua → 0 thắng (chết wave 2–3); bot mua hợp lý → 6/20 thắng, mọi lần thua ở wave 5 (boss); tổng xu trước wave 5 = 86 — khớp GD 8. Bot UI chỉ dùng shop chơi hết run → chết ở boss (khớp). Sửa sau review: HUD xu không cập nhật sau reroll; test cân bằng chặt hơn; test mở khoá wave 3.
 
