@@ -10,31 +10,51 @@ namespace DoggoToss.Tests.Data
 {
     public class DataImporterTests
     {
+        const string TempRoot = "Assets/_Game/Tests/_tmp_data_v1";
+
+        [TearDown]
+        public void TearDown() => AssetDatabase.DeleteAsset(TempRoot);
+
+        [Test]
+        public void Rebuild_ToTempRoot_DoesNotTouchCommittedAssets()
+        {
+            var before = Fingerprint(DataImporter.DataRoot);
+            DataImporter.RebuildV1(TempRoot);
+            Assert.That(Fingerprint(DataImporter.DataRoot), Is.EqualTo(before));
+            Assert.That(AssetDatabase.LoadAssetAtPath<BalanceConfigSO>(DataImporter.ConfigPathFor(TempRoot)), Is.Not.Null);
+        }
+
         [Test]
         public void Rebuild_RoundTrip_EqualsGdV1()
         {
-            DataImporter.RebuildV1();
-            var config = AssetDatabase.LoadAssetAtPath<BalanceConfigSO>(DataImporter.ConfigPath);
-            Assert.That(config, Is.Not.Null);
+            DataImporter.RebuildV1(TempRoot);
+            var config = AssetDatabase.LoadAssetAtPath<BalanceConfigSO>(DataImporter.ConfigPathFor(TempRoot));
             AssertEqual(config.ToDef(), GdV1.Build());
         }
 
         [Test]
         public void Rebuild_Twice_IsIdempotent()
         {
-            DataImporter.RebuildV1();
-            var first = Fingerprint();
-            DataImporter.RebuildV1();
-            Assert.That(Fingerprint(), Is.EqualTo(first));
+            DataImporter.RebuildV1(TempRoot);
+            var first = Fingerprint(TempRoot);
+            DataImporter.RebuildV1(TempRoot);
+            Assert.That(Fingerprint(TempRoot), Is.EqualTo(first));
         }
 
-        static string Fingerprint()
+        /// <summary>Read-only: the committed v1 assets still equal the GD table. Drop once v1 is tuned in-asset.</summary>
+        [Test]
+        public void CommittedV1Assets_MatchGdV1()
         {
-            var files = Directory.GetFiles(DataImporter.DataRoot, "*.asset*", SearchOption.AllDirectories)
-                .OrderBy(f => f);
+            var config = AssetDatabase.LoadAssetAtPath<BalanceConfigSO>(DataImporter.ConfigPath);
+            Assert.That(config, Is.Not.Null);
+            AssertEqual(config.ToDef(), GdV1.Build());
+        }
+
+        static string Fingerprint(string root)
+        {
+            var files = Directory.GetFiles(root, "*.asset*", SearchOption.AllDirectories).OrderBy(f => f);
             return string.Join("\n", files.Select(f => f + ":" + File.ReadAllText(f).GetHashCode()));
         }
-
         static void AssertEqual(BalanceDef actual, BalanceDef expected)
         {
             Assert.That(actual.Version, Is.EqualTo(expected.Version));

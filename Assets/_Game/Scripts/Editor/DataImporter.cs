@@ -17,17 +17,23 @@ namespace DoggoToss.Editor
         public const string DataRoot = "Assets/_Game/Data/v1";
         public const string ConfigPath = DataRoot + "/BalanceConfig_v1.asset";
 
+        public static string ConfigPathFor(string root) => root + "/BalanceConfig_v1.asset";
+
+        /// <summary>Overwrites the committed v1 assets with the GD table (hand edits to them are lost).</summary>
         [MenuItem("DoggoToss/Data/Rebuild v1 from GD")]
-        public static void RebuildV1()
+        public static void RebuildV1() => RebuildV1(DataRoot);
+
+        /// <summary>Writes the GD v1 assets under root (tests use a temporary root).</summary>
+        public static void RebuildV1(string root)
         {
             var def = GdV1.Build();
 
-            var items = def.Items.Select(d => Upsert<ItemSO>($"{DataRoot}/Items/{d.Id}.asset", so => so.FromDef(d))).ToArray();
-            var enemies = def.Enemies.Select(d => Upsert<EnemySO>($"{DataRoot}/Enemies/{d.Id}.asset", so => so.FromDef(d))).ToArray();
-            var waves = def.Waves.Select(d => Upsert<WaveSO>($"{DataRoot}/Waves/wave-{d.Number}.asset", so => so.FromDef(d))).ToArray();
-            var economy = Upsert<EconomySO>($"{DataRoot}/Economy.asset", so => so.FromDef(def.Economy));
+            var items = def.Items.Select(d => Upsert<ItemSO>($"{root}/Items/{d.Id}.asset", so => so.FromDef(d))).ToArray();
+            var enemies = def.Enemies.Select(d => Upsert<EnemySO>($"{root}/Enemies/{d.Id}.asset", so => so.FromDef(d))).ToArray();
+            var waves = def.Waves.Select(d => Upsert<WaveSO>($"{root}/Waves/wave-{d.Number}.asset", so => so.FromDef(d))).ToArray();
+            var economy = Upsert<EconomySO>($"{root}/Economy.asset", so => so.FromDef(def.Economy));
 
-            Upsert<BalanceConfigSO>(ConfigPath, so =>
+            Upsert<BalanceConfigSO>(ConfigPathFor(root), so =>
             {
                 so.version = def.Version;
                 so.items = items;
