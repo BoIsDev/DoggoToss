@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **M3 (a+b) hoàn tất, đã merge vào `main`** — game chơi được trọn run. Bước kế: brainstorming M4 |
-| Milestone | M3b — Shop & kinh tế (xong) → tiếp theo **M4 — Visual & Feel** (art, animation Doggo, VFX, haptic, âm thanh, tutorial 3 bước, Reduce Motion, TextMeshPro, bố cục trượt Prepare↔Battle) |
-| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m3b-shop-economy-design.md` |
-| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m3b-shop-economy.md` (7/7 task xong) |
-| Task tiếp theo | `superpowers:brainstorming` cho M4 (cần quyết định nguồn art: asset GD có sẵn / tự vẽ placeholder đẹp / AI). Nợ: dòng `minor (deferred)` trong `docs/superpowers/evidence/m{1,2,3a,3b}-execution-ledger.md`. Sau mỗi milestone chạy bot `FullRunPlaytest` + `ShopRunPlaytest` |
+| Phase Superpowers đang ở | **4. Execute M4a** (chế độ tự chạy qua đêm theo yêu cầu người dùng — không hỏi, tự test, tự chơi, tự sửa) |
+| Milestone | M4 chia đôi: **M4a — Look & Feel** (branch `m4a/look-and-feel`) → M4b — Tutorial, Reduce Motion, cài đặt |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m4a-look-and-feel-design.md` |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m4a-look-and-feel.md` |
+| Task tiếp theo | Thực thi plan M4a từ task chưa có dòng complete trong ledger `.superpowers/sdd/2026-12-08-m4a-look-and-feel/progress.md` (nếu ledger mất: xem `git log`) |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -210,7 +210,7 @@ Sim phát event (OnHit, OnCrit, OnDodge, OnKill, OnLeak, OnSummon…) → Presen
 
 Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
-| # | Milestone | M3b — Shop & kinh tế (xong) → tiếp theo **M4 — Visual & Feel** (art, animation Doggo, VFX, haptic, âm thanh, tutorial 3 bước, Reduce Motion, TextMeshPro, bố cục trượt Prepare↔Battle) |
+| # | Milestone | M4 chia đôi: **M4a — Look & Feel** (branch `m4a/look-and-feel`) → M4b — Tutorial, Reduce Motion, cài đặt |
 |---|---|---|
 | M1 | Data & Inventory | Tất cả SO; grid 4×4 + stash + drag/drop/merge/sell + adjacency + test |
 | M2 | Combat core | Sim fixed tick, 3 lane, targeting, throw batch; Tennis/Bone/Frisbee/Water; quái B/R/M; wave 1–2; win/lose |
