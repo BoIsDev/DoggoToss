@@ -93,7 +93,8 @@ namespace DoggoToss.Tests.Core
             var uids = flow.Run.Bag.Items.Select(i => i.Uid).OrderBy(u => u).ToList();
             flow.StartBattle();
             PlayUntilNotBattle(flow);
-            Assert.That(flow.Run.Hp, Is.GreaterThanOrEqualTo(70), "HP does not reset (only Bone heals)");
+            // HP carries over: no reset to 100; the starter Bone can heal at most 10 per wave.
+            Assert.That(flow.Run.Hp, Is.InRange(70, 80));
             Assert.That(flow.Run.Bag.Items.Select(i => i.Uid).OrderBy(u => u), Is.EqualTo(uids));
         }
 
