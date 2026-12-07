@@ -4,6 +4,9 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/_Game/Scenes/Prepare.unity
+    guid: 1d6ebcdfa198d472f9002269a5e91f07
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

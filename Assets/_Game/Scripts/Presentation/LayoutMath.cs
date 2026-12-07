@@ -1,0 +1,44 @@
+using DoggoToss.Core;
+using UnityEngine;
+
+namespace DoggoToss.Presentation
+{
+    /// <summary>
+    /// Pure layout numbers for the Prepare screen, in canvas units (reference 1080×1920), y measured downward.
+    /// Bottom stack (top→bottom): backpack 4×4, stash row of 5, Supplies bar.
+    /// </summary>
+    public static class LayoutMath
+    {
+        public const float Margin = 14f;
+        public const float Spacing = 8f;
+        public const float Gap = 16f;
+        public const float SuppliesHeight = 140f;
+        public const float HudHeight = 110f;
+
+        public static float CellSize(float availableWidth, int columns, float spacing) =>
+            (availableWidth - spacing * (columns - 1)) / columns;
+
+        public static float GridSize(int count, float cell, float spacing) => count * cell + (count - 1) * spacing;
+
+        /// <summary>Bounding rect of a footprint placed at anchor, relative to the grid's top-left corner.</summary>
+        public static Rect ItemRect(Footprint fp, Cell anchor, float cell, float spacing) =>
+            new Rect(anchor.X * (cell + spacing), anchor.Y * (cell + spacing),
+                GridSize(fp.Width, cell, spacing), GridSize(fp.Height, cell, spacing));
+
+        public static float StashCell(float width) => CellSize(width - 2 * Margin, Stash.Capacity, Spacing);
+
+        /// <summary>Height of the whole bottom stack for a given backpack cell size.</summary>
+        public static float StackHeight(float backpackCell, float width) =>
+            GridSize(BackpackGrid.Height, backpackCell, Spacing) + Gap
+            + Mathf.Min(StashCell(width), backpackCell) + Gap + SuppliesHeight + Margin;
+
+        /// <summary>Largest backpack cell that fits the width and keeps the bottom stack within availableHeight.</summary>
+        public static float BackpackCell(float width, float availableHeight)
+        {
+            float byWidth = CellSize(width - 2 * Margin, BackpackGrid.Width, Spacing);
+            float fixedPart = Gap + StashCell(width) + Gap + SuppliesHeight + Margin + Spacing * (BackpackGrid.Height - 1);
+            float byHeight = (availableHeight - fixedPart) / BackpackGrid.Height;
+            return Mathf.Max(44f, Mathf.Min(byWidth, byHeight));
+        }
+    }
+}

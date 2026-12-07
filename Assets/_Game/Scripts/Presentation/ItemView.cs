@@ -1,0 +1,82 @@
+using System.Collections.Generic;
+using DoggoToss.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DoggoToss.Presentation
+{
+    /// <summary>
+    /// Rough item block: one tile per real footprint cell (so the L gap stays visibly free), bridged across the
+    /// spacing between neighbouring cells. Level = border thickness/shade; buffed = thin gold outline.
+    /// </summary>
+    public sealed class ItemView : MonoBehaviour
+    {
+        public int Uid { get; private set; }
+        public ItemInstance Item { get; private set; }
+        public RectTransform Rect => (RectTransform)transform;
+
+        readonly List<(Image border, Image fill, Image glow, Cell cell)> _tiles = new List<(Image, Image, Image, Cell)>();
+        Text _label;
+
+        public static ItemView Create(Transform parent, ItemInstance item)
+        {
+            var rt = UiFactory.Rect($"Item_{item.Def.Id}_{item.Uid}", parent);
+            var view = rt.gameObject.AddComponent<ItemView>();
+            view.Uid = item.Uid;
+            view.Item = item;
+            foreach (var c in item.Def.Footprint.Cells)
+            {
+                var glow = UiFactory.Image($"Glow{c}", rt, ItemPalette.Buff);
+                var border = UiFactory.Image($"Tile{c}", rt, Color.white, raycast: true);
+                var fill = UiFactory.Image("Fill", border.transform, Color.white);
+                view._tiles.Add((border, fill, glow, c));
+            }
+            view._label = UiFactory.Text("Label", rt, ShortName(item.Def.Name), 30, TextAnchor.MiddleCenter, ItemPalette.Ink);
+            return view;
+        }
+
+        /// <summary>Draws the item at the given cell size; the caller positions the root.</summary>
+        public void Render(ItemInstance item, bool buffed, float cell)
+        {
+            Item = item;
+            float sp = LayoutMath.Spacing;
+            var fp = item.Def.Footprint;
+            var baseColor = ItemPalette.For(item.Def.Id);
+            float bw = ItemPalette.BorderWidth(item.Level) * cell / 200f + 1f;
+
+            UiFactory.Place(Rect, Rect.anchoredPosition.x, -Rect.anchoredPosition.y,
+                LayoutMath.GridSize(fp.Width, cell, sp), LayoutMath.GridSize(fp.Height, cell, sp));
+
+            var occupied = new HashSet<Cell>(fp.Cells);
+            foreach (var (border, fill, glow, c) in _tiles)
+            {
+                // Extend the tile over the spacing towards footprint neighbours so the piece reads as one block.
+                float x = c.X * (cell + sp), y = c.Y * (cell + sp), w = cell, h = cell;
+                if (occupied.Contains(c + new Cell(1, 0))) w += sp;
+                if (occupied.Contains(c + new Cell(0, 1))) h += sp;
+                UiFactory.Place((RectTransform)border.transform, x, y, w, h);
+                UiFactory.Place((RectTransform)glow.transform, x - 4, y - 4, w + 8, h + 8);
+                glow.enabled = buffed;
+                border.color = ItemPalette.Border(baseColor, item.Level);
+                fill.color = baseColor;
+                var fr = (RectTransform)fill.transform;
+                UiFactory.Stretch(fr, bw);
+            }
+
+            var first = fp.Cells[0];
+            UiFactory.Place((RectTransform)_label.transform, first.X * (cell + sp), first.Y * (cell + sp), cell, cell);
+            _label.fontSize = Mathf.Clamp(Mathf.RoundToInt(cell * 0.16f), 14, 40);
+        }
+
+        public void SetRaycast(bool on)
+        {
+            foreach (var t in _tiles) t.border.raycastTarget = on;
+        }
+
+        static string ShortName(string name)
+        {
+            int space = name.IndexOf(' ');
+            return space > 0 ? name.Substring(0, space) : name;
+        }
+    }
+}
