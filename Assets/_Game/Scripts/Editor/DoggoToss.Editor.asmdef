@@ -1,0 +1,7 @@
+{
+    "name": "DoggoToss.Editor",
+    "rootNamespace": "DoggoToss.Editor",
+    "references": ["DoggoToss.Core", "DoggoToss.Data", "DoggoToss.Presentation", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime", "Unity.TextMeshPro", "UnityEngine.UI", "Unity.InputSystem"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

@@ -1,0 +1,7 @@
+{
+    "name": "DoggoToss.Presentation",
+    "rootNamespace": "DoggoToss.Presentation",
+    "references": ["DoggoToss.Core", "DoggoToss.Data", "Unity.TextMeshPro", "Unity.InputSystem", "UnityEngine.UI"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

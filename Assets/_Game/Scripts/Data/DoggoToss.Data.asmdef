@@ -1,0 +1,7 @@
+{
+    "name": "DoggoToss.Data",
+    "rootNamespace": "DoggoToss.Data",
+    "references": ["DoggoToss.Core"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}
