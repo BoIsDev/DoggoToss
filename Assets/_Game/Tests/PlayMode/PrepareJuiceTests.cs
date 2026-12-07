@@ -173,5 +173,21 @@ namespace DoggoToss.Tests.PlayMode
             float used = (gen.lines[0].topY - (last.topY - last.height)) / text.pixelsPerUnit;
             Assert.That(used, Is.LessThanOrEqualTo(text.rectTransform.rect.height + 1f), "preview text overflows into the threat line");
         }
+    
+        [UnityTest]
+        public IEnumerator DragDuringPop_FollowsFinger()
+        {
+            var item = _screen.Service.AddToStash(_screen.Run.Balance.Item("tennis-ball"));
+            yield return null; // pop-in running
+            var drag = _screen.GetComponent<DragController>();
+            var start = ScreenCenter(_screen.ViewOf(item.Uid).FirstTile);
+            drag.Begin(item.Uid, 0, start);
+            drag.Move(0, start + new Vector2(0f, 200f));
+            var held = _screen.ViewOf(item.Uid).Rect.anchoredPosition;
+            yield return null;
+            Assert.That(_screen.ViewOf(item.Uid).Rect.anchoredPosition, Is.EqualTo(held), "no tween drags the held piece");
+            Assert.That(_screen.ViewOf(item.Uid).Rect.localScale.x, Is.EqualTo(1.1f).Within(1e-3f));
+            drag.Cancel();
+        }
     }
 }

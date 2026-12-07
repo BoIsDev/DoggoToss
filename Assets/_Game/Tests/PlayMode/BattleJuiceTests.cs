@@ -76,5 +76,32 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             Assert.That(_run.Battle.Particles.ActiveCount, Is.LessThanOrEqualTo(_run.Battle.Particles.Capacity));
         }
+    
+        [UnityTest]
+        public IEnumerator HitStop_ConservesTicks()
+        {
+            _run.BattleButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.1f);
+            float sim0 = _boot.Flow.Battle.Time, real0 = Time.realtimeSinceStartup;
+            _run.RequestHitStop(0.2f);
+            yield return new WaitForSecondsRealtime(0.6f);
+            float simAdvance = _boot.Flow.Battle.Time - sim0;
+            float expected = (Time.realtimeSinceStartup - real0 - 0.2f) * _run.Speed;
+            Assert.That(simAdvance, Is.EqualTo(expected).Within(0.1f), "no ticks lost or fast-forwarded after the pause");
+        }
+
+        [UnityTest]
+        public IEnumerator HitStop_Cooldown_SpacesBackToBackRequests()
+        {
+            _run.BattleButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.1f);
+            _run.RequestHitStop(0.04f);
+            yield return new WaitForSecondsRealtime(0.1f);
+            _run.RequestHitStop(0.04f);
+            Assert.That(_run.HitStopRemaining, Is.EqualTo(0f), "a crit right after a hit-stop does not freeze again");
+            yield return new WaitForSecondsRealtime(0.6f);
+            _run.RequestHitStop(0.04f);
+            Assert.That(_run.HitStopRemaining, Is.GreaterThan(0f));
+        }
     }
 }

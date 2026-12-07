@@ -71,6 +71,7 @@ namespace DoggoToss.Presentation
                 _grab = fp.Cells[0];
 
             FinishReturn();
+            _screen.Tweens?.Complete(view.Rect); // a pop/snap/slide still running would pull the held piece back
             AudioPlayer.Play(Sfx.Pick);
             view.Rect.SetAsLastSibling();
             view.SetRaycast(false);

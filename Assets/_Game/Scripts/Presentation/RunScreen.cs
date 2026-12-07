@@ -19,7 +19,9 @@ namespace DoggoToss.Presentation
         RunFlow _flow;
         double _accumulator;
         bool _paused;
-        float _hitStopLeft;
+        float _hitStopLeft, _hitStopCooldown;
+        /// <summary>Real seconds after a hit-stop before another may start: crits can come every few ticks.</summary>
+        const float HitStopCooldown = 0.4f;
 
         /// <summary>Seconds of hit-stop still pending (0 when none).</summary>
         public float HitStopRemaining => _hitStopLeft;
@@ -27,8 +29,9 @@ namespace DoggoToss.Presentation
         /// <summary>Brief sim freeze for crits / boss kills (prompt §10). Never stacks; off with Reduce Motion.</summary>
         public void RequestHitStop(float seconds)
         {
-            if (Juice.ReduceMotion || _hitStopLeft > 0f) return;
+            if (Juice.ReduceMotion || _hitStopLeft > 0f || _hitStopCooldown > 0f) return;
             _hitStopLeft = seconds;
+            _hitStopCooldown = seconds + HitStopCooldown;
         }
 
         public Button BattleButton { get; private set; }
@@ -140,6 +143,7 @@ namespace DoggoToss.Presentation
             {
                 _accumulator = 0;
                 _paused = false;
+                _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
                 Battle.Begin(_flow.Battle);
             }
             else
@@ -244,6 +248,7 @@ namespace DoggoToss.Presentation
         void Update()
         {
             if (_flow == null || _flow.Phase != RunPhase.Battle) return;
+            _hitStopCooldown = Mathf.Max(0f, _hitStopCooldown - Time.unscaledDeltaTime);
             if (_hitStopLeft > 0f)
             {
                 _hitStopLeft = Mathf.Max(0f, _hitStopLeft - Time.unscaledDeltaTime);
