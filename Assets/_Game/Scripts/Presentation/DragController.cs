@@ -92,9 +92,11 @@ namespace DoggoToss.Presentation
             ShowPreview(Resolve(screen, hot));
         }
 
-        public void End(int pointerId, Vector2 screen)
+        /// <param name="cancelled">The OS cancelled the touch (gesture nav, system overlay): roll back, never drop.</param>
+        public void End(int pointerId, Vector2 screen, bool cancelled = false)
         {
             if (!IsDragging || pointerId != _pointerId) return;
+            if (cancelled) { Cancel(); return; }
             var target = Resolve(screen, Hot(screen));
             var uid = _uid;
             var from = _view.Rect.anchoredPosition;

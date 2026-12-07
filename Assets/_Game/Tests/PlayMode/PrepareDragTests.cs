@@ -127,6 +127,20 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator OsCancelledTouch_OverSupplies_DoesNotSell()
+        {
+            int tennis = Uid("tennis-ball");
+            var supplies = ScreenCenter(_screen.Supplies.Rect);
+            _drag.Begin(tennis, 0, ItemFirstCellScreen(tennis));
+            _drag.Move(0, supplies);
+            _drag.End(0, supplies, cancelled: true);
+            yield return null;
+            Assert.That(Run.Bag.Get(tennis), Is.Not.Null);
+            Assert.That(Run.Coins, Is.EqualTo(18));
+            Assert.That(_drag.IsDragging, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator SecondFinger_IsIgnoredWhileDragging()
         {
             int water = Uid("water-balloon");
