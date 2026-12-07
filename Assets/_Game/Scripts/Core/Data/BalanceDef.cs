@@ -12,9 +12,10 @@ namespace DoggoToss.Core
         public IReadOnlyList<WaveDef> Waves { get; }
         public EconomyDef Economy { get; }
         public CombatDef Combat { get; }
+        public ShopDef Shop { get; }
 
         public BalanceDef(int version, IEnumerable<ItemDef> items, IEnumerable<EnemyDef> enemies,
-            IEnumerable<WaveDef> waves, EconomyDef economy, CombatDef combat)
+            IEnumerable<WaveDef> waves, EconomyDef economy, CombatDef combat, ShopDef shop)
         {
             Version = version;
             Items = items.ToArray();
@@ -22,6 +23,7 @@ namespace DoggoToss.Core
             Waves = waves.ToArray();
             Economy = economy;
             Combat = combat;
+            Shop = shop;
         }
 
         public ItemDef Item(string id) => Items.First(i => i.Id == id);

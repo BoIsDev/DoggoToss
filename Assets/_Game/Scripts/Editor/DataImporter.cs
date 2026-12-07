@@ -33,6 +33,7 @@ namespace DoggoToss.Editor
             var waves = def.Waves.Select(d => Upsert<WaveSO>($"{root}/Waves/wave-{d.Number}.asset", so => so.FromDef(d))).ToArray();
             var economy = Upsert<EconomySO>($"{root}/Economy.asset", so => so.FromDef(def.Economy));
             var combat = Upsert<CombatSO>($"{root}/Combat.asset", so => so.FromDef(def.Combat));
+            var shop = Upsert<ShopSO>($"{root}/Shop.asset", so => so.FromDef(def.Shop));
 
             Upsert<BalanceConfigSO>(ConfigPathFor(root), so =>
             {
@@ -42,6 +43,7 @@ namespace DoggoToss.Editor
                 so.waves = waves;
                 so.economy = economy;
                 so.combat = combat;
+                so.shop = shop;
             });
 
             AssetDatabase.SaveAssets();

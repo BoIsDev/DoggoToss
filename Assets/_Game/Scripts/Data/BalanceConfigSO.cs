@@ -14,9 +14,10 @@ namespace DoggoToss.Data
         public WaveSO[] waves;
         public EconomySO economy;
         public CombatSO combat;
+        public ShopSO shop;
 
         public BalanceDef ToDef() => new BalanceDef(version,
             items.Select(i => i.ToDef()), enemies.Select(e => e.ToDef()), waves.Select(w => w.ToDef()),
-            economy.ToDef(), combat.ToDef());
+            economy.ToDef(), combat.ToDef(), shop.ToDef());
     }
 }

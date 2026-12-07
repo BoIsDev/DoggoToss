@@ -95,6 +95,11 @@ namespace DoggoToss.Tests.Data
                 Is.EqualTo((ee.StartCoins, ee.StartHp, ee.SellRatio, ee.RerollBase)));
             Assert.That(ae.WaveRewards, Is.EqualTo(ee.WaveRewards));
 
+            Assert.That(actual.Shop.FirstShop, Is.EqualTo(expected.Shop.FirstShop));
+            Assert.That(actual.Shop.UnlockWave, Is.EquivalentTo(expected.Shop.UnlockWave));
+            Assert.That((actual.Shop.CardCount, actual.Shop.AntiAirGuaranteeWave, actual.Shop.AntiAirGuaranteeItem, actual.Shop.AntiAirGuaranteeSlot),
+                Is.EqualTo((expected.Shop.CardCount, expected.Shop.AntiAirGuaranteeWave, expected.Shop.AntiAirGuaranteeItem, expected.Shop.AntiAirGuaranteeSlot)));
+
             foreach (var f in typeof(CombatDef).GetFields())
             {
                 var av = f.GetValue(actual.Combat);

@@ -112,7 +112,7 @@ namespace DoggoToss.Tests.Core
         }
 
         static BalanceDef WithWave1(string codes) =>
-            new BalanceDef(B.Version, B.Items, B.Enemies, new[] { new WaveDef(1, codes) }.Concat(B.Waves.Skip(1)), B.Economy, B.Combat);
+            new BalanceDef(B.Version, B.Items, B.Enemies, new[] { new WaveDef(1, codes) }.Concat(B.Waves.Skip(1)), B.Economy, B.Combat, B.Shop);
 
         [TestCase("QQ", 8, 6)]
         [TestCase("QQQQQQ", 0, 18)]

@@ -13,7 +13,21 @@ namespace DoggoToss.Core
         public static BalanceDef Build() => new BalanceDef(1, Items(), Enemies(), Waves(),
             new EconomyDef(startCoins: 18, startHp: 100, waveRewards: new[] { 14, 16, 18, 20 },
                 sellRatio: 0.75f, rerollBase: 2),
-            Combat());
+            Combat(),
+            Shop());
+
+        /// <summary>GD 5.1–5.2.</summary>
+        static ShopDef Shop() => new ShopDef(
+            firstShop: new[] { "tennis-ball", "bone-biscuit", "frisbee" },
+            unlockWave: new Dictionary<string, int>
+            {
+                { "tennis-ball", 1 }, { "bone-boomerang", 1 }, { "frisbee", 1 }, { "fish-toy", 1 },
+                { "water-balloon", 1 }, { "banana-peel", 1 }, { "bone-biscuit", 1 },
+                { "rubber-chicken", 2 }, { "kibble-bag", 2 }, { "rope-knot", 2 },
+                { "mud-ball", 3 }, { "treat-jar", 3 },
+            },
+            cardCount: 3,
+            antiAirGuaranteeWave: 3, antiAirGuaranteeItem: "frisbee", antiAirGuaranteeSlot: 2);
 
         static CombatDef Combat() => new CombatDef
         {

@@ -49,3 +49,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b23b181d80e55405f9c3ed2858eaaac5, type: 2}
   economy: {fileID: 11400000, guid: 7815c074044054f25a644ff3a6fac617, type: 2}
   combat: {fileID: 11400000, guid: f9c56c320a5344699881eed0a24e434a, type: 2}
+  shop: {fileID: 11400000, guid: 98a0c66f48fdb45399f638cfe49065dc, type: 2}
