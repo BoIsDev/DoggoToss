@@ -113,12 +113,66 @@ namespace DoggoToss.Core
             pr.Active = false;
         }
 
-        void LaunchKind(ref ProjectileState pr) { }
+        void LaunchKind(ref ProjectileState pr)
+        {
+            if (pr.Kind == ProjectileKind.Tennis)
+            {
+                pr.FlightsLeft = 1 + (int)pr.Hit.Def.LevelStat(StatKeys.MaxBounces, pr.Hit.Level);
+                pr.TargetsLeft = (int)pr.Hit.Def.LevelStat(StatKeys.MaxTargets, pr.Hit.Level);
+            }
+        }
 
+        /// <summary>
+        /// GD 4.2/6.2 Tennis: every flight (first 0.48 s, hops 0.24 s) uses one flight; only hits use the target
+        /// budget. After each landing, hop to the nearest enemy not yet in this chain within 0.32. Hit n deals
+        /// ×0.72^n where n = flights flown before it. A lost target still costs its flight [Claude].
+        /// </summary>
         void ArriveTennis(ref ProjectileState pr, bool targetValid)
         {
-            if (targetValid) ApplyHit(pr.TargetSlot, in pr.Hit);
+            pr.FlightsLeft--;
+            if (targetValid)
+            {
+                pr.HitMask |= 1UL << (pr.TargetId & 63);
+                pr.Hit.Hop = pr.FlightIndex;
+                if (ApplyHit(pr.TargetSlot, in pr.Hit)) pr.TargetsLeft--;
+            }
+            else
+            {
+                Emit(CombatEventType.Land, itemUid: pr.Hit.ItemUid, pos: pr.End);
+            }
+
+            if (pr.FlightsLeft > 0 && pr.TargetsLeft > 0)
+            {
+                int next = NearestUnhit(pr.End, _c.TennisHopRadius, pr.HitMask, pr.Hit.Def.Targets);
+                if (next >= 0)
+                {
+                    pr.Start = pr.End;
+                    pr.End = EnemyPos(next);
+                    pr.TargetSlot = next;
+                    pr.TargetId = _enemies[next].Id;
+                    pr.T = 0f;
+                    pr.Duration = _c.TennisHopDuration;
+                    pr.PeakHeight = _c.TennisHopHeight;
+                    pr.FlightIndex++;
+                    return;
+                }
+            }
             pr.Active = false;
+        }
+
+        int NearestUnhit(Vec2 from, float radius, ulong mask, TargetMask targets)
+        {
+            int best = -1;
+            float bestDist = 0f;
+            for (int i = 0; i < MaxEnemies; i++)
+            {
+                ref readonly var e = ref _enemies[i];
+                if (!Targeting.CanHit(in e, targets) || (mask & (1UL << (e.Id & 63))) != 0) continue;
+                float d = Vec2.Distance(from, EnemyPos(i));
+                if (d > radius) continue;
+                if (best < 0 || d < bestDist || (d == bestDist && e.Id < _enemies[best].Id)) { best = i; bestDist = d; }
+            }
+            return best;
         }
 
         void UpdatePierce(ref ProjectileState pr) => UpdateFlight(ref pr);
