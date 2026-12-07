@@ -62,6 +62,7 @@ namespace DoggoToss.Core
             SpawnDue();
             UpdateThrowing();
             UpdateProjectiles();
+            UpdateDots();
             MoveEnemies();
             ResolveOutcome();
 
@@ -132,6 +133,7 @@ namespace DoggoToss.Core
             {
                 ref var e = ref _enemies[i];
                 if (!e.Alive) continue;
+                if (Controlled(in e)) continue; // rooted/stunned: no movement (GD 6.4)
                 float speed = _c.BaseSpeed * e.Def.SpeedFactor;
                 if (e.Enraged) speed *= _c.EnrageSpeedMul;
                 if (Time < e.SlowUntil) speed *= e.SlowMul;

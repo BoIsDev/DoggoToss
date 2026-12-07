@@ -24,29 +24,26 @@ namespace DoggoToss.Core
             bool crit = hit.CritChance > 0f && _rng.NextFloat() < hit.CritChance;
             float hopPow = (float)Math.Pow(_c.TennisHopFactor, hit.Hop);
             float raw = DamageCalc.Raw(hit.Def.BaseDamage, hit.Level, hit.DmgBonus, hopPow, crit, _c.CritMultiplier);
-            int dmg = DamageCalc.Final(raw, e.Def.Armor, 0f);
+            int dmg = DamageCalc.Final(raw, e.Def.Armor, ActiveWeaken(in e, false));
             e.Hp -= dmg;
-            Emit(CombatEventType.Hit, enemyId: e.Id, itemUid: hit.ItemUid, amount: dmg, crit: crit, pos: pos);
+            Emit(CombatEventType.Hit, enemyId: e.Id, itemUid: hit.ItemUid, amount: dmg, crit: crit, pos: pos, code: e.Def.Code);
 
-            if (hit.SlowDuration > 0f) ApplySlow(ref e, _c.WaterSlow, hit.SlowDuration);
+            if (hit.SlowDuration > 0f) ApplySlowFor(slot, _c.WaterSlow, hit.SlowDuration);
             UpdateEnrage(ref e);
 
-            if (e.Hp <= 0)
-            {
-                e.Alive = false;
-                Emit(CombatEventType.Kill, enemyId: e.Id, itemUid: hit.ItemUid, pos: pos);
-                if (hit.HealPerKill > 0) Heal(hit.HealPerKill, hit.ItemUid);
-            }
+            if (e.Hp <= 0) Die(slot, hit.ItemUid, hit.HealPerKill);
             return true;
         }
 
-        /// <summary>Strongest slow wins; the same strength refreshes the duration; weaker is ignored.</summary>
-        void ApplySlow(ref EnemyState e, float mul, float duration)
+        /// <summary>Death (GD 6.4 "death" step): one kill per enemy, one source. Heals only if that source heals.</summary>
+        void Die(int slot, int itemUid, int healPerKill)
         {
-            bool active = Time < e.SlowUntil;
-            if (active && mul > e.SlowMul) return;
-            e.SlowMul = mul;
-            e.SlowUntil = Time + duration;
+            ref var e = ref _enemies[slot];
+            if (!e.Alive) return;
+            e.Alive = false;
+            e.DotDamage = 0f;
+            Emit(CombatEventType.Kill, enemyId: e.Id, itemUid: itemUid, pos: EnemyPos(slot), code: e.Def.Code);
+            if (healPerKill > 0) Heal(healPerKill, itemUid);
         }
 
         void Heal(int amount, int itemUid)

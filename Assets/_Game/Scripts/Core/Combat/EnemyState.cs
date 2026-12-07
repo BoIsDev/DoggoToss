@@ -14,5 +14,14 @@ namespace DoggoToss.Core
         public float SlowUntil;
         public bool Enraged;
         public bool DodgeAvailable;
+        /// <summary>Root and stun share one lock (GD 6.4): no movement, no jump start.</summary>
+        public float ControlUntil;
+        public float WeakenAmount;
+        public float WeakenUntil;
+        /// <summary>Raw damage per DoT tick (level and Jar already applied); 0 = no DoT.</summary>
+        public float DotDamage;
+        public int DotItemUid;
+        public float DotNextTick;
+        public float DotUntil;
     }
 }
