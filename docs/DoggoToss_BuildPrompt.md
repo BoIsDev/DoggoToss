@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **M2 hoàn tất, đã merge vào `main`**. Bước kế: brainstorming M3 |
-| Milestone | M2 — Combat core (xong) → tiếp theo **M3 — Full content** (12 vũ khí, 12 quái, 5 wave, shop) |
-| Spec mới nhất | `docs/superpowers/specs/2026-12-07-m2-combat-core-design.md` |
+| Phase Superpowers đang ở | **1. Brainstorming M3a** — spec viết xong, chờ duyệt |
+| Milestone | M3 chia đôi: **M3a — Combat content** (branch `m3a/combat-content`) → M3b — Shop & kinh tế |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m3a-combat-content-design.md` |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-07-m2-combat-core.md` (11/11 task xong) |
-| Task tiếp theo | (1) Chơi thử Prepare→Battle→Victory/Defeat trong Editor (+ điện thoại). (2) `superpowers:brainstorming` cho M3. Nợ: `docs/superpowers/evidence/m1-execution-ledger.md`, `m2-execution-ledger.md` (dòng `minor (deferred)`) |
+| Task tiếp theo | Người dùng duyệt spec M3a → `superpowers:writing-plans` |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -210,7 +210,7 @@ Sim phát event (OnHit, OnCrit, OnDodge, OnKill, OnLeak, OnSummon…) → Presen
 
 Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
-| # | Milestone | M2 — Combat core (xong) → tiếp theo **M3 — Full content** (12 vũ khí, 12 quái, 5 wave, shop) |
+| # | Milestone | M3 chia đôi: **M3a — Combat content** (branch `m3a/combat-content`) → M3b — Shop & kinh tế |
 |---|---|---|
 | M1 | Data & Inventory | Tất cả SO; grid 4×4 + stash + drag/drop/merge/sell + adjacency + test |
 | M2 | Combat core | Sim fixed tick, 3 lane, targeting, throw batch; Tennis/Bone/Frisbee/Water; quái B/R/M; wave 1–2; win/lose |
