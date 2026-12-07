@@ -1,3 +1,5 @@
+using System;
+
 namespace DoggoToss.Core
 {
     /// <summary>GD 6.2 projectile flights. Arrivals resolve in projectile slot order inside the hit phase.</summary>
@@ -115,6 +117,15 @@ namespace DoggoToss.Core
 
         void LaunchKind(ref ProjectileState pr)
         {
+            if (pr.Kind == ProjectileKind.Pierce || pr.Kind == ProjectileKind.Boomerang)
+            {
+                // GD 6.2: fly along the aim ray to the field edge in 0.85 s; does not follow the target.
+                pr.End = RayExit(pr.Start, pr.End - pr.Start);
+                pr.Duration = _c.PierceDuration;
+                pr.TargetSlot = -1;
+                pr.TargetId = -1;
+                return;
+            }
             if (pr.Kind == ProjectileKind.Tennis)
             {
                 pr.FlightsLeft = 1 + (int)pr.Hit.Def.LevelStat(StatKeys.MaxBounces, pr.Hit.Level);
@@ -175,6 +186,58 @@ namespace DoggoToss.Core
             return best;
         }
 
-        void UpdatePierce(ref ProjectileState pr) => UpdateFlight(ref pr);
+        /// <summary>Where a ray from start along dir leaves the field rectangle.</summary>
+        Vec2 RayExit(Vec2 start, Vec2 dir)
+        {
+            float len = dir.Length;
+            if (len < 1e-6f) dir = new Vec2(1f, 0f); else dir = dir * (1f / len);
+            float t = float.MaxValue;
+            if (dir.X > 1e-6f) t = Math.Min(t, (_c.FieldMaxX - start.X) / dir.X);
+            if (dir.X < -1e-6f) t = Math.Min(t, (_c.FieldMinX - start.X) / dir.X);
+            if (dir.Y > 1e-6f) t = Math.Min(t, (_c.FieldMaxY - start.Y) / dir.Y);
+            if (dir.Y < -1e-6f) t = Math.Min(t, (_c.FieldMinY - start.Y) / dir.Y);
+            return start + dir * t;
+        }
+
+        /// <summary>
+        /// Frisbee/Bone: straight flight with a slight sideways curve, swept collision along the tick's segment so
+        /// nothing is skipped at low frame rates. Each enemy is hit once per direction; Bone flies back and resets.
+        /// </summary>
+        void UpdatePierce(ref ProjectileState pr)
+        {
+            var prev = pr.Pos;
+            pr.T += Dt;
+            float u = pr.T >= pr.Duration ? 1f : pr.T / pr.Duration;
+            var from = pr.Phase == 0 ? pr.Start : pr.End;
+            var to = pr.Phase == 0 ? pr.End : pr.Start;
+            var dir = to - from;
+            float len = dir.Length;
+            var normal = len > 1e-6f ? new Vec2(-dir.Y / len, dir.X / len) : default;
+            pr.Pos = Vec2.Lerp(from, to, u) + normal * (_c.PierceCurve * (float)Math.Sin(Math.PI * u));
+            pr.Height = 0f;
+
+            for (int i = 0; i < MaxEnemies; i++)
+            {
+                ref readonly var e = ref _enemies[i];
+                if (!Targeting.CanHit(in e, pr.Hit.Def.Targets)) continue;
+                ulong bit = 1UL << (e.Id & 63);
+                if ((pr.HitMask & bit) != 0) continue;
+                if (Vec2.DistanceToSegment(EnemyPos(i), prev, pr.Pos) > _c.PierceRadius) continue;
+                pr.HitMask |= bit;
+                ApplyHit(i, in pr.Hit);
+            }
+
+            if (u < 1f) return;
+            if (pr.Kind == ProjectileKind.Boomerang && pr.Phase == 0)
+            {
+                pr.Phase = 1;
+                pr.T = 0f;
+                pr.HitMask = 0; // the way back may hit the same enemies again
+            }
+            else
+            {
+                pr.Active = false;
+            }
+        }
     }
 }
