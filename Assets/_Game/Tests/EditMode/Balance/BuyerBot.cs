@@ -37,8 +37,11 @@ namespace DoggoToss.Tests.Balance
             {
                 if (buy) Prepare(flow);
                 log.Append($"w{flow.Wave}[coins {flow.Run.Coins}, bag {string.Join(",", flow.Run.Bag.Items.Select(i => Short(i)))}] ");
-                if (!flow.StartBattle()) break;
+                if (!flow.StartBattle())
+                    throw new System.InvalidOperationException($"could not start wave {flow.Wave}: {log}");
                 for (int i = 0; i < 60 * 180 && flow.Phase == RunPhase.Battle; i++) flow.Tick();
+                if (flow.Phase == RunPhase.Battle)
+                    throw new System.InvalidOperationException($"wave {flow.Wave} did not end in 180 s: {log}");
                 log.Append($"→ hp {flow.Run.Hp}; ");
             }
             return (flow.Phase == RunPhase.Victory, flow.Wave, log.ToString());

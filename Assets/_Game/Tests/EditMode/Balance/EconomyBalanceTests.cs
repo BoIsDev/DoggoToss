@@ -15,6 +15,7 @@ namespace DoggoToss.Tests.Balance
             var runs = Enumerable.Range(1, Seeds).Select(s => BuyerBot.PlayRun(B, (uint)s, buy: false)).ToList();
             TestContext.WriteLine("reached waves: " + string.Join(",", runs.Select(r => r.reached)));
             Assert.That(runs.Count(r => r.won), Is.EqualTo(0), "GD 8: the starter alone must not win");
+            Assert.That(runs.All(r => r.reached >= 2), Is.True, "GD 8: the starter does get through wave 1");
         }
 
         [Test]

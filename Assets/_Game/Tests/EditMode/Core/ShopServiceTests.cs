@@ -51,7 +51,7 @@ namespace DoggoToss.Tests.Core
         {
             var (_, _, shop) = New();
             var seen = new HashSet<string>();
-            for (int i = 0; i < 500; i++) { shop.Open(4, false); seen.UnionWith(Ids(shop)); }
+            for (int i = 0; i < 500; i++) { shop.Open(3, false); seen.UnionWith(Ids(shop)); }
             Assert.That(seen.Count, Is.EqualTo(12));
         }
 

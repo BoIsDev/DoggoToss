@@ -19,7 +19,8 @@ trong `docs/superpowers/`, rồi `git log -10`.
 ```bash
 tools/run-tests.sh                      # EditMode: core, data, layout
 PLATFORM=PlayMode tools/run-tests.sh    # PlayMode: kéo-thả trong Prepare.unity
-PLATFORM=PlayMode tools/run-tests.sh DoggoToss.Tests.PlayMode.FullRunPlaytest   # bot chơi trọn 1 run, chụp ảnh
+PLATFORM=PlayMode tools/run-tests.sh DoggoToss.Tests.PlayMode.FullRunPlaytest   # bot: dựng bag qua UI, xem đủ 5 wave
+PLATFORM=PlayMode tools/run-tests.sh DoggoToss.Tests.PlayMode.ShopRunPlaytest   # bot: chơi trọn run chỉ bằng shop
 ```
 Bot chơi thử ghi ảnh + log vào `docs/superpowers/evidence/playtest/`.
 

@@ -135,6 +135,7 @@ namespace DoggoToss.Presentation
         {
             if (_flow == null) return;
             BattleButton.interactable = _flow.CanStartBattle;
+            _screen.Hud.Render(_flow.Run); // rerolls change coins without touching the inventory
             if (_flow.Phase != RunPhase.Prepare) return;
             PreviewText.text = Preview(_flow);
             ThreatText.text = EnemyHints.ThreatLine(_flow.NewThreats);

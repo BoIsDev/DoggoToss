@@ -19,6 +19,7 @@ namespace DoggoToss.Presentation
         Text _speedLabel;
         int _shownHp = -1, _shownMaxHp = -1, _shownCoins = -1;
 
+        public string CoinsText => _coins.text;
         public Action PauseClicked;
         public Action DevClicked;
         public Button DevButton { get; private set; }

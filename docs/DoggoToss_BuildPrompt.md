@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **1. Brainstorming M3b** — spec viết xong, chờ duyệt |
-| Milestone | M3b — Shop & kinh tế (branch `m3b/shop-economy`) |
+| Phase Superpowers đang ở | **M3 (a+b) hoàn tất, đã merge vào `main`** — game chơi được trọn run. Bước kế: brainstorming M4 |
+| Milestone | M3b — Shop & kinh tế (xong) → tiếp theo **M4 — Visual & Feel** (art, animation Doggo, VFX, haptic, âm thanh, tutorial 3 bước, Reduce Motion, TextMeshPro, bố cục trượt Prepare↔Battle) |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-08-m3b-shop-economy-design.md` |
-| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m3a-combat-content.md` (10/10 task xong) |
-| Task tiếp theo | Người dùng duyệt spec M3b → `superpowers:writing-plans` |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m3b-shop-economy.md` (7/7 task xong) |
+| Task tiếp theo | `superpowers:brainstorming` cho M4 (cần quyết định nguồn art: asset GD có sẵn / tự vẽ placeholder đẹp / AI). Nợ: dòng `minor (deferred)` trong `docs/superpowers/evidence/m{1,2,3a,3b}-execution-ledger.md`. Sau mỗi milestone chạy bot `FullRunPlaytest` + `ShopRunPlaytest` |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -210,7 +210,7 @@ Sim phát event (OnHit, OnCrit, OnDodge, OnKill, OnLeak, OnSummon…) → Presen
 
 Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
-| # | Milestone | M3b — Shop & kinh tế (branch `m3b/shop-economy`) |
+| # | Milestone | M3b — Shop & kinh tế (xong) → tiếp theo **M4 — Visual & Feel** (art, animation Doggo, VFX, haptic, âm thanh, tutorial 3 bước, Reduce Motion, TextMeshPro, bố cục trượt Prepare↔Battle) |
 |---|---|---|
 | M1 | Data & Inventory | Tất cả SO; grid 4×4 + stash + drag/drop/merge/sell + adjacency + test |
 | M2 | Combat core | Sim fixed tick, 3 lane, targeting, throw batch; Tennis/Bone/Frisbee/Water; quái B/R/M; wave 1–2; win/lose |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-08** — M3b Shop & kinh tế xong (7 task, TDD), merge vào `main`. Run hoàn chỉnh: 18 xu → shop 3 thẻ/reroll/pool theo wave/bảo đảm Frisbee wave 3 → xếp/ghép → 5 wave; cảnh báo thiếu anti-air, giới thiệu mối đe dọa mới, tóm tắt wave (số xu thật). Test: EditMode 333/333, PlayMode 28/28. Cân bằng với kinh tế thật (20 seed): không mua → 0 thắng (chết wave 2–3); bot mua hợp lý → 6/20 thắng, mọi lần thua ở wave 5 (boss); tổng xu trước wave 5 = 86 — khớp GD 8. Bot UI chỉ dùng shop chơi hết run → chết ở boss (khớp). Sửa sau review: HUD xu không cập nhật sau reroll; test cân bằng chặt hơn; test mở khoá wave 3.
 
 - **2026-12-08** — M3a Combat content xong (10 task, TDD), merge vào `main`. Đủ 12 vũ khí, 12 quái + boss + quái sinh thêm, hệ hiệu ứng GD 6.4, 5 wave. Test: EditMode 287/287, PlayMode 19/19, sim 0 GC/tick, deterministic. Bot chơi thử đủ 5 wave → Victory (bag dựng qua UI); sửa: vạch vàng buff trong món nhiều ô. Cân bằng: bag mẫu L4 thắng 5/5 không lọt (có thể quá dễ); mỗi món L1 một mình thua wave 1; chỉ đồ xuyên thua wave 3 (dơi) — khớp GD 8; bag L1/L2 hỗn hợp chết ở wave 4 nếu HP thật 100 → đầu vào cho giá/thưởng M3b. Final review: 0 Critical; sửa 3 (báo tràn pool, slow không bị rút ngắn, test worst-case chứng minh tách/gọi đệ).
 

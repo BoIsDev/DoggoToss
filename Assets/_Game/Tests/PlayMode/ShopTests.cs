@@ -86,6 +86,7 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             Assert.That(Flow.Run.Coins, Is.EqualTo(16));
             Assert.That(_run.Shop.RerollLabel, Does.Contain("3"));
+            Assert.That(_screen.Hud.CoinsText, Does.Contain("16"), "HUD must show the coins actually left after a reroll");
         }
 
         [UnityTest]
