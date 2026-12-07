@@ -39,6 +39,19 @@ namespace DoggoToss.Presentation
         }
 
         readonly Dictionary<int, ItemView> _views = new Dictionary<int, ItemView>();
+        readonly Dictionary<int, Vector2> _snapshot = new Dictionary<int, Vector2>();
+        Vector2 _backpackSnapshot;
+        Tweener _tweener;
+        readonly Dictionary<int, int> _levels = new Dictionary<int, int>();
+        readonly List<ItemView> _popped = new List<ItemView>();
+        readonly List<ItemView> _squashed = new List<ItemView>();
+        bool _fresh = true; // first fill after Bind: views appear without popping
+
+        /// <summary>Merge sparkles on the item layer.</summary>
+        public ParticleBurst Particles { get; private set; }
+
+        /// <summary>Stage tween runner (null in bare EditMode setups).</summary>
+        public Tweener Tweens => _tweener != null ? _tweener : (_tweener = GetComponent<Tweener>());
         HudView _hud;
         Vector2 _laidOutSize;
 
@@ -56,6 +69,8 @@ namespace DoggoToss.Presentation
             Detail.Hide();
             foreach (var v in _views.Values) Destroy(v.gameObject);
             _views.Clear();
+            _levels.Clear();
+            _fresh = true;
             Relayout();
         }
 
@@ -81,6 +96,7 @@ namespace DoggoToss.Presentation
 
         public void Relayout()
         {
+            if (Tweens != null) Tweens.CompleteAll();
             var size = Stage.rect.size;
             _laidOutSize = size;
             float w = size.x, m = LayoutMath.Margin;
@@ -100,6 +116,8 @@ namespace DoggoToss.Presentation
         public void Refresh()
         {
             if (Run == null) return;
+            // Placing is authoritative: a tween still running would later drag a view off its new spot.
+            if (Tweens != null) Tweens.CompleteAll();
             CurrentBuffs = AdjacencyResolver.Resolve(Run.Bag);
             var live = new HashSet<int>(Run.Bag.Items.Concat(Run.Stash.Items).Select(i => i.Uid));
 
@@ -107,8 +125,11 @@ namespace DoggoToss.Presentation
             {
                 Destroy(_views[uid].gameObject);
                 _views.Remove(uid);
+                _levels.Remove(uid);
             }
 
+            _popped.Clear();
+            _squashed.Clear();
             foreach (var item in Run.Bag.Items) PlaceInBag(ViewFor(item), item);
             for (int slot = 0; slot < Stash.Capacity; slot++)
             {
@@ -120,6 +141,31 @@ namespace DoggoToss.Presentation
             }
             _hud.Render(Run);
             if (Detail.ShownUid >= 0) Detail.Show(Detail.ShownUid);
+            _fresh = false;
+            PlayChangeJuice();
+        }
+
+        /// <summary>New items (bought / added) pop in; a merged item squashes and sparkles (prompt §10).</summary>
+        void PlayChangeJuice()
+        {
+            var t = Tweens;
+            if (t == null) return;
+            foreach (var v in _popped)
+            {
+                if (!v.gameObject.activeSelf) continue;
+                float rest = v.Rect.localScale.x;
+                t.Scale(v.Rect, rest * 0.5f, rest, 0.25f, Ease.OutBack);
+            }
+            foreach (var v in _squashed)
+            {
+                float rest = v.Rect.localScale.x;
+                t.Scale(v.Rect, rest * 1.25f, rest, 0.3f, Ease.OutBack);
+                if (Particles == null) Particles = ParticleBurst.Create(ItemLayer, 32);
+                Particles.transform.SetAsLastSibling();
+                var r = v.Rect.rect;
+                var center = new Vector2(v.Rect.anchoredPosition.x + r.width * rest / 2f, -v.Rect.anchoredPosition.y + r.height * rest / 2f);
+                Particles.Burst(center, ItemPalette.Merge, 12, 320f);
+            }
         }
 
         /// <summary>Prepare-only parts (stash, Supplies, detail, debug) are hidden during battle and results.</summary>
@@ -135,6 +181,48 @@ namespace DoggoToss.Presentation
             else Refresh();
         }
 
+        /// <summary>Remembers where the backpack and visible items are, before a phase change moves them.</summary>
+        public void SnapshotPositions()
+        {
+            _snapshot.Clear();
+            foreach (var kv in _views)
+                if (kv.Value.gameObject.activeSelf) _snapshot[kv.Key] = kv.Value.Rect.anchoredPosition;
+            _backpackSnapshot = Backpack.Rect.anchoredPosition;
+        }
+
+        /// <summary>
+        /// GD 2 slide: the backpack and its items glide from the snapshot to their new layout; parts that just
+        /// appeared (stash, Supplies, stash items) rise from <paramref name="riseFrom"/> px below.
+        /// </summary>
+        public void SlideFromSnapshot(float seconds, float riseFrom)
+        {
+            SlideFrom(Backpack.Rect, _backpackSnapshot, seconds);
+            var below = new Vector2(0f, -riseFrom);
+            foreach (var kv in _views)
+            {
+                if (!kv.Value.gameObject.activeSelf) continue;
+                var rt = kv.Value.Rect;
+                SlideFrom(rt, _snapshot.TryGetValue(kv.Key, out var p) ? p : rt.anchoredPosition + below, seconds);
+            }
+            if (_chromeVisible)
+            {
+                SlideFrom(StashRow.Rect, StashRow.Rect.anchoredPosition + below, seconds);
+                var supplies = (RectTransform)Supplies.transform;
+                SlideFrom(supplies, supplies.anchoredPosition + below, seconds);
+            }
+        }
+
+        /// <summary>Moves rt to <paramref name="from"/> and tweens it back to where the layout put it.</summary>
+        public void SlideFrom(RectTransform rt, Vector2 from, float seconds) => SlideFrom(rt, from, seconds, Ease.OutCubic);
+
+        public void SlideFrom(RectTransform rt, Vector2 from, float seconds, System.Func<float, float> ease)
+        {
+            var to = rt.anchoredPosition;
+            if (Tweens == null || from == to) return;
+            rt.anchoredPosition = from;
+            Tweens.Move(rt, to, seconds, ease);
+        }
+
         public ItemView ViewOf(int uid) => _views.TryGetValue(uid, out var v) ? v : null;
 
         ItemView ViewFor(ItemInstance item)
@@ -143,7 +231,10 @@ namespace DoggoToss.Presentation
             {
                 view = ItemView.Create(ItemLayer, item);
                 _views[item.Uid] = view;
+                if (!_fresh) _popped.Add(view);
             }
+            else if (_levels.TryGetValue(item.Uid, out var level) && item.Level > level) _squashed.Add(view);
+            _levels[item.Uid] = item.Level;
             return view;
         }
 

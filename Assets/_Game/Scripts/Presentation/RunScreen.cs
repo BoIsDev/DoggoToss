@@ -114,6 +114,8 @@ namespace DoggoToss.Presentation
         void OnPhaseChanged()
         {
             var phase = _flow.Phase;
+            bool slide = _lastPhase != null && _lastPhase != phase;
+            if (slide) _screen.SnapshotPositions();
             PlayPhaseAudio(_lastPhase, phase);
             _lastPhase = phase;
             bool prepare = phase == RunPhase.Prepare;
@@ -145,6 +147,28 @@ namespace DoggoToss.Presentation
 
             RefreshPrepare();
             RefreshHud();
+            if (slide) Slide(phase);
+        }
+
+        const float SlideSeconds = 0.25f;
+
+        /// <summary>GD 2: bag glides to its battle/prepare spot, field drops in from above, shop rises from below.</summary>
+        void Slide(RunPhase phase)
+        {
+            float rise = _screen.Stage.rect.height * 0.35f;
+            _screen.SlideFromSnapshot(SlideSeconds, rise);
+            if (phase == RunPhase.Battle)
+            {
+                var field = Battle.Rect;
+                _screen.SlideFrom(field, field.anchoredPosition + new Vector2(0f, field.rect.height), SlideSeconds);
+            }
+            else if (phase == RunPhase.Prepare)
+            {
+                var below = new Vector2(0f, -rise);
+                foreach (var rt in new[] { (RectTransform)BattleButton.transform, (RectTransform)Shop.transform,
+                             (RectTransform)PreviewText.transform, (RectTransform)ThreatText.transform, (RectTransform)SummaryText.transform })
+                    _screen.SlideFrom(rt, rt.anchoredPosition + below, SlideSeconds);
+            }
         }
 
         static void PlayPhaseAudio(RunPhase? from, RunPhase to)

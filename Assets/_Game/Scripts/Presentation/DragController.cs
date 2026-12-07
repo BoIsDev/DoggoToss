@@ -18,6 +18,7 @@ namespace DoggoToss.Presentation
         public const float LiftCells = 0.4f;
         const float LiftScale = 1.1f;
         const float ReturnSeconds = 0.15f;
+        const float SnapSeconds = 0.18f;
 
         PrepareScreen _screen;
         Canvas _canvas;
@@ -111,6 +112,15 @@ namespace DoggoToss.Presentation
             {
                 _screen.Refresh();
                 StartReturn(view, from);
+                Wobble(view);
+            }
+            else if (kind == DropKind.Place || kind == DropKind.Stash)
+            {
+                // Refresh already put it home: glide there from the drop point with a little overshoot.
+                _screen.SlideFrom(view.Rect, from, SnapSeconds, Ease.OutBack);
+                var t = _screen.Tweens;
+                float rest = view.Rect.localScale.x;
+                if (t != null) t.Scale(view.Rect, rest * LiftScale, rest, SnapSeconds, Ease.OutCubic);
             }
         }
 
@@ -193,6 +203,15 @@ namespace DoggoToss.Presentation
             if (_view != null) _view.SetRaycast(true);
             _uid = -1;
             _view = null;
+        }
+
+        /// <summary>Invalid drop: the piece shrinks a touch and springs back while it flies home.</summary>
+        void Wobble(ItemView view)
+        {
+            var t = _screen.Tweens;
+            if (view == null || t == null) return;
+            float rest = view.Rect.localScale.x;
+            t.Scale(view.Rect, rest * 0.85f, rest, 0.25f, Ease.OutBack);
         }
 
         void StartReturn(ItemView view, Vector2 from)

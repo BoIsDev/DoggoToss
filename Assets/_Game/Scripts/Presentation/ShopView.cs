@@ -87,6 +87,12 @@ namespace DoggoToss.Presentation
                 _names[i].text = ItemPalette.ShortName(card.Item);
                 _prices[i].text = card.Item.Price.ToString();
                 _prices[i].color = card.Item.Price > _flow.Run.Coins ? (Color)ItemPalette.Invalid : ItemPalette.Ink;
+                if (card.Sold && !_sold[i].activeSelf)
+                {
+                    // Flip-in: the card squeezes and springs back as SOLD lands on it.
+                    var tweens = GetComponentInParent<Tweener>();
+                    if (tweens != null) tweens.Scale((RectTransform)_cards[i].transform, 0.6f, 1f, 0.3f, Ease.OutBack);
+                }
                 _sold[i].SetActive(card.Sold);
             }
             _rerollLabel.text = "↻ " + shop.RerollCost;
