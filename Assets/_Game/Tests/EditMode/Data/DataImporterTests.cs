@@ -82,8 +82,8 @@ namespace DoggoToss.Tests.Data
             {
                 var a = actual.Enemies[i];
                 var e = expected.Enemies[i];
-                Assert.That((a.Id, a.Code, a.Name, a.HpFactor, a.FixedHp, a.SpeedFactor, a.Armor, a.LeakDamage, a.FromWave, a.Flying, a.Skills),
-                    Is.EqualTo((e.Id, e.Code, e.Name, e.HpFactor, e.FixedHp, e.SpeedFactor, e.Armor, e.LeakDamage, e.FromWave, e.Flying, e.Skills)));
+                Assert.That((a.Id, a.Code, a.Name, a.HpFactor, a.FixedHp, a.SpeedFactor, a.Armor, a.LeakDamage, a.FromWave, a.Flying, a.Skills, a.IsSummon),
+                    Is.EqualTo((e.Id, e.Code, e.Name, e.HpFactor, e.FixedHp, e.SpeedFactor, e.Armor, e.LeakDamage, e.FromWave, e.Flying, e.Skills, e.IsSummon)));
             }
 
             Assert.That(actual.Waves.Select(w => (w.Number, w.SpawnCodes)),

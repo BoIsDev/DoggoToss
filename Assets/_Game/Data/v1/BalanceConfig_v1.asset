@@ -39,6 +39,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4412dd8c26de445f985377b537dfeb67, type: 2}
   - {fileID: 11400000, guid: 5ed54b494730e480c81a8866118914b0, type: 2}
   - {fileID: 11400000, guid: de34258cfa1454bcb983e5cddacd5ee7, type: 2}
+  - {fileID: 11400000, guid: dde328228f2cf4331a80b7d9b621487f, type: 2}
+  - {fileID: 11400000, guid: 119a5d009434a4472a02b817a582ab77, type: 2}
   waves:
   - {fileID: 11400000, guid: 45d63719de8144e6b958a932d27f5f81, type: 2}
   - {fileID: 11400000, guid: a722670c7fa104d69948b332d45b6aef, type: 2}

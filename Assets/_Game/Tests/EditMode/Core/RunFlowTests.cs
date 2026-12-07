@@ -13,6 +13,8 @@ namespace DoggoToss.Tests.Core
             var flow = new RunFlow(B, 5);
             flow.Run.Bag.Place(flow.Run.CreateItem(B.Item("frisbee"), 4), new Cell(0, 2));
             flow.Run.Bag.Place(flow.Run.CreateItem(B.Item("frisbee"), 4), new Cell(2, 2));
+            flow.Run.Bag.Remove(flow.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Uid); // make room for anti-air
+            flow.Run.Bag.Place(flow.Run.CreateItem(B.Item("kibble-bag"), 4), new Cell(2, 0));
             return flow;
         }
 
@@ -28,7 +30,7 @@ namespace DoggoToss.Tests.Core
             var flow = new RunFlow(B, 1);
             Assert.That(flow.Phase, Is.EqualTo(RunPhase.Prepare));
             Assert.That(flow.Wave, Is.EqualTo(1));
-            Assert.That(flow.WaveCount, Is.EqualTo(2));
+            Assert.That(flow.WaveCount, Is.EqualTo(5));
             Assert.That(flow.CurrentWave.SpawnCodes, Is.EqualTo("BBRBRBRB"));
             Assert.That(flow.CanStartBattle, Is.True);
         }
@@ -63,12 +65,14 @@ namespace DoggoToss.Tests.Core
         public void LastWave_Cleared_IsVictory()
         {
             var flow = StrongFlow();
-            flow.StartBattle();
-            PlayUntilNotBattle(flow);
-            flow.StartBattle();
-            PlayUntilNotBattle(flow);
+            flow.Run.Hp = 100000; // flow transitions only; whether a bag survives 5 waves is BalanceSmokeTests' job
+            for (int w = 1; w <= 5; w++)
+            {
+                Assert.That(flow.StartBattle(), Is.True, $"wave {w}");
+                PlayUntilNotBattle(flow);
+            }
             Assert.That(flow.Phase, Is.EqualTo(RunPhase.Victory));
-            Assert.That(flow.Run.Coins, Is.EqualTo(18 + 14 + 16));
+            Assert.That(flow.Run.Coins, Is.EqualTo(18 + 14 + 16 + 18 + 20), "no reward after wave 5");
             Assert.That(flow.StartBattle(), Is.False);
         }
 

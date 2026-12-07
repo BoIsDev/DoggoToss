@@ -14,9 +14,11 @@ namespace DoggoToss.Core
         public int FromWave { get; }
         public bool Flying { get; }
         public EnemySkill Skills { get; }
+        /// <summary>Spawned by other enemies (split/summon), never listed in wave schedules.</summary>
+        public bool IsSummon { get; }
 
         public EnemyDef(string id, char code, string name, float hpFactor, int fixedHp, float speedFactor,
-            int armor, int leakDamage, int fromWave, bool flying, EnemySkill skills = EnemySkill.None)
+            int armor, int leakDamage, int fromWave, bool flying, EnemySkill skills = EnemySkill.None, bool isSummon = false)
         {
             Id = id;
             Code = code;
@@ -29,6 +31,7 @@ namespace DoggoToss.Core
             FromWave = fromWave;
             Flying = flying;
             Skills = skills;
+            IsSummon = isSummon;
         }
     }
 }

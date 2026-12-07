@@ -25,7 +25,11 @@ namespace DoggoToss.Core
         int _nextSpawn;
         int _eventCount;
 
-        public float Time { get; private set; }
+        public int TickCount { get; private set; }
+        /// <summary>Derived from an integer tick count so long waves never drift.</summary>
+        public float Time => TickCount * Dt;
+        /// <summary>A pool (enemies, projectiles, traps) was full and something was dropped.</summary>
+        public bool Overflowed { get; private set; }
         public CombatOutcome Outcome { get; private set; } = CombatOutcome.Running;
         public WaveDef Wave => _wave;
         public CombatDef Combat => _c;
@@ -61,7 +65,7 @@ namespace DoggoToss.Core
             MoveEnemies();
             ResolveOutcome();
 
-            Time += Dt;
+            TickCount++;
         }
 
         // ---- spawning ----
@@ -94,7 +98,7 @@ namespace DoggoToss.Core
         int Spawn(EnemyDef def, float p, int lane)
         {
             int slot = FreeSlot();
-            if (slot < 0) return -1;
+            if (slot < 0) { ReportOverflow(); return -1; }
             int hp = def.FixedHp > 0
                 ? def.FixedHp
                 : (int)Math.Round(BalanceDef.WaveHp(_wave.Number) * def.HpFactor, MidpointRounding.AwayFromZero);
@@ -110,7 +114,7 @@ namespace DoggoToss.Core
                 SlowMul = 1f,
                 DodgeAvailable = (def.Skills & EnemySkill.DodgeFirstHit) != 0,
             };
-            Emit(CombatEventType.Spawn, enemyId: _enemies[slot].Id, pos: EnemyPos(slot));
+            Emit(CombatEventType.Spawn, enemyId: _enemies[slot].Id, pos: EnemyPos(slot), code: def.Code);
             return slot;
         }
 
@@ -137,7 +141,7 @@ namespace DoggoToss.Core
                 e.P = 1f;
                 e.Alive = false;
                 _run.Hp -= e.Def.LeakDamage;
-                Emit(CombatEventType.Leak, enemyId: e.Id, amount: e.Def.LeakDamage, pos: EnemyPos(i));
+                Emit(CombatEventType.Leak, enemyId: e.Id, amount: e.Def.LeakDamage, pos: EnemyPos(i), code: e.Def.Code);
             }
         }
 
@@ -157,13 +161,21 @@ namespace DoggoToss.Core
 
         // ---- events ----
 
-        void Emit(CombatEventType type, int enemyId = -1, int itemUid = -1, int amount = 0, bool crit = false, Vec2 pos = default)
+        void Emit(CombatEventType type, int enemyId = -1, int itemUid = -1, int amount = 0, bool crit = false,
+            Vec2 pos = default, char code = '\0')
         {
             if (_eventCount >= MaxEvents) return;
             _events[_eventCount++] = new CombatEvent
             {
-                Type = type, EnemyId = enemyId, ItemUid = itemUid, Amount = amount, Crit = crit, Pos = pos,
+                Type = type, EnemyId = enemyId, ItemUid = itemUid, Amount = amount, Crit = crit, Pos = pos, Code = code,
             };
+        }
+
+        void ReportOverflow()
+        {
+            if (Overflowed) return;
+            Overflowed = true;
+            Emit(CombatEventType.Overflow);
         }
 
         // ---- test hooks ----

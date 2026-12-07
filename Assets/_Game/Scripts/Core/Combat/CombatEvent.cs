@@ -1,6 +1,6 @@
 namespace DoggoToss.Core
 {
-    public enum CombatEventType { Spawn, Throw, Hit, Dodge, Kill, Leak, Heal, Land }
+    public enum CombatEventType { Spawn, Throw, Hit, Dodge, Kill, Leak, Heal, Land, Overflow, TrapSet, TrapTriggered }
 
     public enum CombatOutcome { Running, WaveCleared, Defeat }
 
@@ -11,6 +11,8 @@ namespace DoggoToss.Core
         public int EnemyId;
         public int ItemUid;
         public int Amount;
+        /// <summary>Enemy code for enemy events (e.g. 'Q' on a raccoon leak).</summary>
+        public char Code;
         public bool Crit;
         public Vec2 Pos;
     }

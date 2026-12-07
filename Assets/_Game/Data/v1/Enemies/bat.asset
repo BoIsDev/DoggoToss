@@ -23,3 +23,4 @@ MonoBehaviour:
   fromWave: 3
   flying: 1
   skills: 0
+  isSummon: 0

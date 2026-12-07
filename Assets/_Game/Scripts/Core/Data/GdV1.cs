@@ -38,7 +38,19 @@ namespace DoggoToss.Core
             // Enemies & waves (GD 7, 8)
             EnrageHpRatio = 0.5f, EnrageSpeedMul = 1.3f,
             SpawnGap = 1.5f, FlyerGroupGap = 0.25f, BossGap = 2f,
-            RunWaveCount = 2, // [Claude] M2 plays waves 1-2; M3 sets 5
+            RunWaveCount = 5,
+            // M3 weapons (GD 4.2, 6.2). PelletRadius reuses the 0.055 sweep radius of GD 6.2 [Claude].
+            TrapLife = 7f, TrapRadius = 0.09f,
+            ChickenRadius = 0.12f, ChickenStun = 0.25f,
+            KibbleSpreadDeg = 30f, KibbleSpeed = 1.4f, KibbleMaxDistance = 0.45f, PelletRadius = 0.055f,
+            MudWeakenDuration = 4f, MudDotTicks = 4, MudDotInterval = 1f, MudDotBase = 2f,
+            RopePull = 0.03f,
+            // M3 enemies (GD 5.1, 6.4, 7)
+            BoarChargeAtP = 0.32f, BoarChargeMul = 2.5f, BoarChargeDuration = 1.5f,
+            FishJumpInterval = 3f, FishJumpDuration = 0.4f, FishJumpDistance = 0.05f,
+            SplitCount = 2, SummonCount = 2, SummonThresholds = new[] { 0.6f, 0.3f },
+            BossControlFactor = 0.5f, ArmoredPushFactor = 0.5f,
+            RaccoonPenalty = 3,
         };
 
         static IEnumerable<ItemDef> Items() => new[]
@@ -77,14 +89,17 @@ namespace DoggoToss.Core
             new EnemyDef("slime-red", 'R', "Red Slime", .8f, 0, 1.15f, 0, 20, 1, false, EnemySkill.EnrageBelowHalf),
             new EnemyDef("monkey", 'M', "Monkey", .9f, 0, 1.1f, 0, 20, 2, false, EnemySkill.DodgeFirstHit),
             new EnemyDef("chicken", 'C', "Chicken", .7f, 0, 1.375f, 0, 20, 3, false),
-            new EnemyDef("raccoon", 'Q', "Raccoon", 1f, 0, 1f, 0, 20, 3, false),
+            new EnemyDef("raccoon", 'Q', "Raccoon", 1f, 0, 1f, 0, 20, 3, false, EnemySkill.StealsReward),
             new EnemyDef("bat", 'A', "Bat", .45f, 0, 1.3f, 0, 20, 3, true),
-            new EnemyDef("turtle", 'T', "Turtle", 1.3f, 0, .75f, 3, 40, 4, false),
-            new EnemyDef("boar", 'O', "Boar", 1.4f, 0, .9f, 0, 40, 4, false),
-            new EnemyDef("fish", 'F', "Jumping Fish", .8f, 0, 1f, 0, 20, 4, false),
-            new EnemyDef("slime-purple", 'P', "Purple Slime", 1.2f, 0, .9f, 0, 20, 4, false),
-            new EnemyDef("ice-cube", 'I', "Ice Cube", 1.1f, 0, .9f, 1, 20, 5, false),
-            new EnemyDef("gorilla", 'K', "Gorilla King", 0f, 1450, .75f, 0, 60, 5, false),
+            new EnemyDef("turtle", 'T', "Turtle", 1.3f, 0, .75f, 3, 40, 4, false, EnemySkill.Armored),
+            new EnemyDef("boar", 'O', "Boar", 1.4f, 0, .9f, 0, 40, 4, false, EnemySkill.ChargeOnce),
+            new EnemyDef("fish", 'F', "Jumping Fish", .8f, 0, 1f, 0, 20, 4, false, EnemySkill.Jumper),
+            new EnemyDef("slime-purple", 'P', "Purple Slime", 1.2f, 0, .9f, 0, 20, 4, false, EnemySkill.SplitOnDeath),
+            new EnemyDef("ice-cube", 'I', "Ice Cube", 1.1f, 0, .9f, 1, 20, 5, false, EnemySkill.ImmuneControl),
+            new EnemyDef("gorilla", 'K', "Gorilla King", 0f, 1450, .75f, 0, 60, 5, false, EnemySkill.BossSummons | EnemySkill.Boss),
+            // Spawned by others (GD 7.2), never in a schedule:
+            new EnemyDef("slime-child", 'p', "Slime Child", .3f, 0, 1.2f, 0, 10, 4, false, EnemySkill.None, isSummon: true),
+            new EnemyDef("monkey-summon", 'm', "Summoned Monkey", .5f, 0, 1.1f, 0, 20, 5, false, EnemySkill.DodgeFirstHit, isSummon: true),
         };
 
         static IEnumerable<WaveDef> Waves() => new[]

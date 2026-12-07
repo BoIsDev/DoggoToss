@@ -22,4 +22,5 @@ MonoBehaviour:
   leakDamage: 20
   fromWave: 3
   flying: 0
-  skills: 0
+  skills: 128
+  isSummon: 0

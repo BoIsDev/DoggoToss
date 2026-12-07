@@ -53,7 +53,60 @@ namespace DoggoToss.Tests.Core
             Assert.That(C.BoneHealCapPerWave, Is.EqualTo(10));
             Assert.That(C.EnrageHpRatio, Is.EqualTo(0.5f).Within(Tol));
             Assert.That(C.EnrageSpeedMul, Is.EqualTo(1.3f).Within(Tol));
-            Assert.That(C.RunWaveCount, Is.EqualTo(2));
+            Assert.That(C.RunWaveCount, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void GdV1_M3Constants()
+        {
+            Assert.That(C.TrapLife, Is.EqualTo(7f).Within(Tol));
+            Assert.That(C.TrapRadius, Is.EqualTo(0.09f).Within(Tol));
+            Assert.That(C.ChickenRadius, Is.EqualTo(0.12f).Within(Tol));
+            Assert.That(C.ChickenStun, Is.EqualTo(0.25f).Within(Tol));
+            Assert.That(C.KibbleSpreadDeg, Is.EqualTo(30f).Within(Tol));
+            Assert.That(C.KibbleSpeed, Is.EqualTo(1.4f).Within(Tol));
+            Assert.That(C.KibbleMaxDistance, Is.EqualTo(0.45f).Within(Tol));
+            Assert.That(C.PelletRadius, Is.EqualTo(0.055f).Within(Tol));
+            Assert.That(C.MudWeakenDuration, Is.EqualTo(4f).Within(Tol));
+            Assert.That(C.MudDotTicks, Is.EqualTo(4));
+            Assert.That(C.MudDotInterval, Is.EqualTo(1f).Within(Tol));
+            Assert.That(C.MudDotBase, Is.EqualTo(2f).Within(Tol));
+            Assert.That(C.RopePull, Is.EqualTo(0.03f).Within(Tol));
+            Assert.That(C.BoarChargeAtP, Is.EqualTo(0.32f).Within(Tol));
+            Assert.That(C.BoarChargeMul, Is.EqualTo(2.5f).Within(Tol));
+            Assert.That(C.BoarChargeDuration, Is.EqualTo(1.5f).Within(Tol));
+            Assert.That(C.FishJumpInterval, Is.EqualTo(3f).Within(Tol));
+            Assert.That(C.FishJumpDuration, Is.EqualTo(0.4f).Within(Tol));
+            Assert.That(C.FishJumpDistance, Is.EqualTo(0.05f).Within(Tol));
+            Assert.That(C.SplitCount, Is.EqualTo(2));
+            Assert.That(C.SummonThresholds, Is.EqualTo(new[] { 0.6f, 0.3f }));
+            Assert.That(C.SummonCount, Is.EqualTo(2));
+            Assert.That(C.BossControlFactor, Is.EqualTo(0.5f).Within(Tol));
+            Assert.That(C.ArmoredPushFactor, Is.EqualTo(0.5f).Within(Tol));
+            Assert.That(C.RaccoonPenalty, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void GdV1_SummonDefs()
+        {
+            var b = GdV1.Build();
+            var child = b.Enemy('p');
+            Assert.That((child.IsSummon, child.HpFactor, child.SpeedFactor, child.Armor, child.LeakDamage), Is.EqualTo((true, 0.3f, 1.2f, 0, 10)));
+            var monkey = b.Enemy('m');
+            Assert.That((monkey.IsSummon, monkey.HpFactor, monkey.SpeedFactor, monkey.LeakDamage, monkey.Skills), Is.EqualTo((true, 0.5f, 1.1f, 20, EnemySkill.DodgeFirstHit)));
+        }
+
+        [Test]
+        public void GdV1_EnemySkills_M3()
+        {
+            var b = GdV1.Build();
+            Assert.That(b.Enemy('I').Skills, Is.EqualTo(EnemySkill.ImmuneControl));
+            Assert.That(b.Enemy('O').Skills, Is.EqualTo(EnemySkill.ChargeOnce));
+            Assert.That(b.Enemy('F').Skills, Is.EqualTo(EnemySkill.Jumper));
+            Assert.That(b.Enemy('P').Skills, Is.EqualTo(EnemySkill.SplitOnDeath));
+            Assert.That(b.Enemy('K').Skills, Is.EqualTo(EnemySkill.BossSummons | EnemySkill.Boss));
+            Assert.That(b.Enemy('Q').Skills, Is.EqualTo(EnemySkill.StealsReward));
+            Assert.That(b.Enemy('T').Skills, Is.EqualTo(EnemySkill.Armored));
         }
 
         [Test]

@@ -12,7 +12,8 @@ namespace DoggoToss.Tests.Core
         public void Counts_12Items_12Enemies_5Waves_Version1()
         {
             Assert.That(B.Items.Count, Is.EqualTo(12));
-            Assert.That(B.Enemies.Count, Is.EqualTo(12));
+            Assert.That(B.Enemies.Count(e => !e.IsSummon), Is.EqualTo(12));
+            Assert.That(B.Enemies.Count(e => e.IsSummon), Is.EqualTo(2));
             Assert.That(B.Waves.Count, Is.EqualTo(5));
             Assert.That(B.Version, Is.EqualTo(1));
         }

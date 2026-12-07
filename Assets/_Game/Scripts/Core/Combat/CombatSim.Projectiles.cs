@@ -27,7 +27,7 @@ namespace DoggoToss.Core
         void Launch(in ItemRuntime item, int targetSlot)
         {
             int p = FreeProjectile();
-            if (p < 0) return;
+            if (p < 0) { ReportOverflow(); return; }
             var hit = HitInfo.For(item.Def, item.Level, item.DmgBonus, item.CritBonus, _c, item.Uid);
             var start = _c.DoggoPos;
             var targetPos = EnemyPos(targetSlot);

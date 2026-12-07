@@ -17,6 +17,7 @@ namespace DoggoToss.Data
         public int fromWave;
         public bool flying;
         public EnemySkill skills;
+        public bool isSummon;
 
         public void FromDef(EnemyDef d)
         {
@@ -31,9 +32,10 @@ namespace DoggoToss.Data
             fromWave = d.FromWave;
             flying = d.Flying;
             skills = d.Skills;
+            isSummon = d.IsSummon;
         }
 
         public EnemyDef ToDef() => new EnemyDef(id, code[0], displayName, hpFactor, fixedHp, speedFactor, armor,
-            leakDamage, fromWave, flying, skills);
+            leakDamage, fromWave, flying, skills, isSummon);
     }
 }

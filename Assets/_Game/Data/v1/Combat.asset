@@ -51,4 +51,31 @@ MonoBehaviour:
     SpawnGap: 1.5
     FlyerGroupGap: 0.25
     BossGap: 2
-    RunWaveCount: 2
+    RunWaveCount: 5
+    TrapLife: 7
+    TrapRadius: 0.09
+    ChickenRadius: 0.12
+    ChickenStun: 0.25
+    KibbleSpreadDeg: 30
+    KibbleSpeed: 1.4
+    KibbleMaxDistance: 0.45
+    PelletRadius: 0.055
+    MudWeakenDuration: 4
+    MudDotInterval: 1
+    MudDotBase: 2
+    MudDotTicks: 4
+    RopePull: 0.03
+    BoarChargeAtP: 0.32
+    BoarChargeMul: 2.5
+    BoarChargeDuration: 1.5
+    FishJumpInterval: 3
+    FishJumpDuration: 0.4
+    FishJumpDistance: 0.05
+    SplitCount: 2
+    SummonCount: 2
+    RaccoonPenalty: 3
+    SummonThresholds:
+    - 0.6
+    - 0.3
+    BossControlFactor: 0.5
+    ArmoredPushFactor: 0.5

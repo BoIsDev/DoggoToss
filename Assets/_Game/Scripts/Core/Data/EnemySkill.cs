@@ -11,5 +11,21 @@ namespace DoggoToss.Core
         EnrageBelowHalf = 1,
         /// <summary>Monkey: ignores the first valid hit (damage and effects).</summary>
         DodgeFirstHit = 2,
+        /// <summary>Ice cube: immune to slow, root, stun, push and pull.</summary>
+        ImmuneControl = 4,
+        /// <summary>Boar: charges once when first reaching p 0.32.</summary>
+        ChargeOnce = 8,
+        /// <summary>Jumping fish: hops forward every 3 s, unhittable mid-air.</summary>
+        Jumper = 16,
+        /// <summary>Purple slime: splits into children on death.</summary>
+        SplitOnDeath = 32,
+        /// <summary>Gorilla: calls monkeys at HP thresholds.</summary>
+        BossSummons = 64,
+        /// <summary>Raccoon: a leak lowers this wave's coin reward.</summary>
+        StealsReward = 128,
+        /// <summary>Boss: control/slow durations and push/pull halved.</summary>
+        Boss = 256,
+        /// <summary>Armoured big enemy: Chicken pushes it half as far.</summary>
+        Armored = 512,
     }
 }

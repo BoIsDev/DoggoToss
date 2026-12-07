@@ -36,12 +36,28 @@ namespace DoggoToss.Core
         public float SpawnGap, FlyerGroupGap, BossGap;
         public int RunWaveCount;
 
+        // M3 weapons (GD 4.2, 6.2)
+        public float TrapLife, TrapRadius;
+        public float ChickenRadius, ChickenStun;
+        public float KibbleSpreadDeg, KibbleSpeed, KibbleMaxDistance, PelletRadius;
+        public float MudWeakenDuration, MudDotInterval, MudDotBase;
+        public int MudDotTicks;
+        public float RopePull;
+
+        // M3 enemies (GD 5.1, 6.4, 7)
+        public float BoarChargeAtP, BoarChargeMul, BoarChargeDuration;
+        public float FishJumpInterval, FishJumpDuration, FishJumpDistance;
+        public int SplitCount, SummonCount, RaccoonPenalty;
+        public float[] SummonThresholds;
+        public float BossControlFactor, ArmoredPushFactor;
+
         public Vec2 DoggoPos => new Vec2(DoggoX, DoggoY);
 
         public CombatDef Clone()
         {
             var c = (CombatDef)MemberwiseClone();
             c.LaneY = (float[])LaneY.Clone();
+            c.SummonThresholds = (float[])SummonThresholds?.Clone();
             return c;
         }
     }
