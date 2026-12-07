@@ -44,7 +44,7 @@ namespace DoggoToss.Presentation
 
         public void Tap(int uid)
         {
-            if (IsDragging) return;
+            if (IsDragging || _screen.Locked) return;
             var panel = _screen.Detail;
             if (panel.ShownUid == uid) panel.Hide();
             else panel.Show(uid);
@@ -52,7 +52,7 @@ namespace DoggoToss.Presentation
 
         public void Begin(int uid, int pointerId, Vector2 screen)
         {
-            if (IsDragging) return; // a second finger is ignored while one drag is active
+            if (IsDragging || _screen.Locked) return; // second finger, or not in Prepare
             var run = _screen.Run;
             var view = _screen.ViewOf(uid);
             if (view == null) return;

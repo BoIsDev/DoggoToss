@@ -20,7 +20,14 @@ namespace DoggoToss.Presentation
         public RectTransform ItemLayer { get; private set; }
         public IReadOnlyDictionary<int, Buffs> CurrentBuffs { get; private set; } = new Dictionary<int, Buffs>();
         public ItemDetailPanel Detail { get; private set; }
+        public HudView Hud => _hud;
+        public PrepareLayout Layout { get; private set; }
+        /// <summary>True outside Prepare: no dragging or tapping items.</summary>
+        public bool Locked { get; set; }
+        /// <summary>Raised after every relayout so other views (battle, buttons) can follow.</summary>
+        public event System.Action LaidOut;
         DebugPanel _debug;
+        bool _chromeVisible = true;
 
         readonly Dictionary<int, ItemView> _views = new Dictionary<int, ItemView>();
         HudView _hud;
@@ -69,12 +76,14 @@ namespace DoggoToss.Presentation
             var l = LayoutMath.Compute(w, size.y, Debug.isDebugBuild);
 
             _hud.Layout(w);
-            Backpack.Layout(l.BagX, l.BagY, l.Cell);
+            Backpack.Layout(l.BagX, _chromeVisible ? l.BagY : l.BattleBagY, l.Cell);
             StashRow.Layout(l.StashX, l.StashY, l.StashCell);
-            Supplies.Layout(m, l.SuppliesY, w - 2 * m, LayoutMath.SuppliesHeight);
+            Supplies.Layout(l.SuppliesX, l.SuppliesY, l.SuppliesW, LayoutMath.SuppliesHeight);
             _debug.Layout(m, l.DebugY, w - 2 * m);
             Detail.Layout(m, l.DetailY, w - 2 * m, l.DetailHeight);
+            Layout = l;
             Refresh();
+            LaidOut?.Invoke();
         }
 
         public void Refresh()
@@ -93,10 +102,26 @@ namespace DoggoToss.Presentation
             for (int slot = 0; slot < Stash.Capacity; slot++)
             {
                 var item = Run.Stash.Get(slot);
-                if (item != null) PlaceInStash(ViewFor(item), item, slot);
+                if (item == null) continue;
+                var view = ViewFor(item);
+                view.gameObject.SetActive(_chromeVisible);
+                if (_chromeVisible) PlaceInStash(view, item, slot);
             }
             _hud.Render(Run);
             if (Detail.ShownUid >= 0) Detail.Show(Detail.ShownUid);
+        }
+
+        /// <summary>Prepare-only parts (stash, Supplies, detail, debug) are hidden during battle and results.</summary>
+        public void SetChromeVisible(bool visible)
+        {
+            bool moved = _chromeVisible != visible;
+            _chromeVisible = visible;
+            StashRow.gameObject.SetActive(visible);
+            Supplies.gameObject.SetActive(visible);
+            _debug.gameObject.SetActive(visible && Debug.isDebugBuild);
+            if (!visible) Detail.Hide();
+            if (moved && Service != null) Relayout(); // backpack moves between Prepare and Battle positions
+            else Refresh();
         }
 
         public ItemView ViewOf(int uid) => _views.TryGetValue(uid, out var v) ? v : null;

@@ -44,6 +44,43 @@ namespace DoggoToss.Presentation
             return img;
         }
 
+        public static Button Button(string name, Transform parent, string label, Color color,
+            UnityEngine.Events.UnityAction onClick, out Text text)
+        {
+            var img = Image(name, parent, color, raycast: true);
+            var button = img.gameObject.AddComponent<Button>();
+            button.onClick.AddListener(onClick);
+            text = Text("Label", img.transform, label, 30, TextAnchor.MiddleCenter, ItemPalette.Ink);
+            Stretch((RectTransform)text.transform, 4f);
+            return button;
+        }
+
+        static Sprite _circle;
+
+        /// <summary>Soft-edged white disc generated once (no art yet), tint with Image.color.</summary>
+        public static Sprite Circle
+        {
+            get
+            {
+                if (_circle != null) return _circle;
+                const int size = 64;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[size * size];
+                float r = size / 2f - 1f;
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float d = Mathf.Sqrt((x - r) * (x - r) + (y - r) * (y - r));
+                        byte a = (byte)(Mathf.Clamp01(r - d + 0.5f) * 255);
+                        px[y * size + x] = new Color32(255, 255, 255, a);
+                    }
+                tex.SetPixels32(px);
+                tex.Apply();
+                _circle = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+                return _circle;
+            }
+        }
+
         public static Text Text(string name, Transform parent, string value, int size, TextAnchor align, Color color)
         {
             var rt = Rect(name, parent);

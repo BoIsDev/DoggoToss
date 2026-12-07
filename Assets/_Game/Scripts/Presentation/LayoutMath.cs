@@ -16,6 +16,9 @@ namespace DoggoToss.Presentation
         public const float HudHeight = 110f;
         public const float DebugHeight = 2 * 56f + 6f;
         public const float DetailMinHeight = 120f;
+        public const float PreviewHeight = 44f;
+        /// <summary>Share of the bottom row taken by the Battle button (rest is Supplies).</summary>
+        public const float BattleShare = 0.36f;
 
         public static float CellSize(float availableWidth, int columns, float spacing) =>
             (availableWidth - spacing * (columns - 1)) / columns;
@@ -49,7 +52,7 @@ namespace DoggoToss.Presentation
         /// </summary>
         public static PrepareLayout Compute(float width, float height, bool debug)
         {
-            float fieldMin = Gap + (debug ? DebugHeight + Gap : 0f) + DetailMinHeight + Gap;
+            float fieldMin = Gap + (debug ? DebugHeight + Gap : 0f) + DetailMinHeight + Gap + PreviewHeight + Gap;
             float cell = BackpackCell(width, height - HudHeight - fieldMin);
             float stashCell = Mathf.Min(StashCell(width), cell);
             float bagSize = GridSize(BackpackGrid.Width, cell, Spacing);
@@ -66,8 +69,22 @@ namespace DoggoToss.Presentation
             };
             l.StashY = l.SuppliesY - Gap - stashCell;
             l.BagY = l.StashY - Gap - bagSize;
+            l.PreviewY = l.BagY - Gap - PreviewHeight;
             l.DetailY = debug ? l.DebugY + DebugHeight + Gap : HudHeight + Gap;
-            l.DetailHeight = Mathf.Max(DetailMinHeight, l.BagY - Gap - l.DetailY);
+            l.DetailHeight = Mathf.Max(DetailMinHeight, l.PreviewY - Gap - l.DetailY);
+
+            float row = width - 2 * Margin;
+            l.BattleW = row * BattleShare;
+            l.SuppliesX = Margin;
+            l.SuppliesW = row - l.BattleW - Gap;
+            l.BattleX = Margin + l.SuppliesW + Gap;
+
+            // Prepare keeps a thin field strip; in Battle stash/Supplies hide, the bag drops to the bottom and the
+            // field takes everything between HUD and bag (GD 2).
+            l.FieldY = HudHeight;
+            l.FieldHeight = l.BagY - Gap - HudHeight;
+            l.BattleBagY = height - Margin - bagSize;
+            l.BattleFieldHeight = l.BattleBagY - Gap - HudHeight;
             return l;
         }
     }
@@ -77,6 +94,8 @@ namespace DoggoToss.Presentation
     {
         public float Cell, StashCell;
         public float BagX, BagY, StashX, StashY, SuppliesY;
-        public float DebugY, DetailY, DetailHeight;
+        public float DebugY, DetailY, DetailHeight, PreviewY;
+        public float SuppliesX, SuppliesW, BattleX, BattleW;
+        public float FieldY, FieldHeight, BattleBagY, BattleFieldHeight;
     }
 }

@@ -1,0 +1,137 @@
+using System.Collections.Generic;
+using DoggoToss.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DoggoToss.Presentation
+{
+    /// <summary>Rough battle field: Doggo, enemies, projectiles and floating numbers. Reads the sim, never writes it.</summary>
+    public sealed class BattleView : MonoBehaviour
+    {
+        const float EnemySize = 0.07f;
+        const float ProjectileSize = 0.03f;
+        const float DoggoSize = 0.09f;
+
+        FieldMapper _map;
+        CombatDef _c;
+        Image _doggo;
+        Image _ground;
+        readonly List<EnemyView> _enemyViews = new List<EnemyView>();
+        Image[] _projectiles;
+        FloatingTextPool _texts;
+        RectTransform _enemyLayer;
+        Rect _rect;
+
+        public RectTransform Rect => (RectTransform)transform;
+        public int VisibleEnemyCount { get; private set; }
+
+        public static BattleView Create(Transform parent)
+        {
+            var rt = UiFactory.Rect("Battle", parent);
+            var v = rt.gameObject.AddComponent<BattleView>();
+            v._ground = UiFactory.Image("Ground", rt, new Color32(0xE9, 0xF2, 0xD8, 0xFF));
+            v._enemyLayer = UiFactory.Rect("Enemies", rt);
+            UiFactory.Stretch(v._enemyLayer);
+            v._enemyLayer.pivot = new Vector2(0f, 1f);
+            v._doggo = UiFactory.Image("Doggo", rt, new Color32(0xB0, 0x7A, 0x4E, 0xFF));
+            v._doggo.sprite = UiFactory.Circle;
+            var label = UiFactory.Text("Label", v._doggo.transform, "Dog", 24, TextAnchor.MiddleCenter, Color.white);
+            UiFactory.Stretch((RectTransform)label.transform);
+            v._projectiles = new Image[64];
+            for (int i = 0; i < v._projectiles.Length; i++)
+            {
+                v._projectiles[i] = UiFactory.Image($"P{i}", rt, Color.white);
+                v._projectiles[i].sprite = UiFactory.Circle;
+                v._projectiles[i].gameObject.SetActive(false);
+            }
+            v._texts = FloatingTextPool.Create(rt);
+            rt.gameObject.SetActive(false);
+            return v;
+        }
+
+        public void Layout(float x, float y, float w, float h)
+        {
+            UiFactory.Place(Rect, x, y, w, h);
+            _rect = new Rect(0, 0, w, h);
+            if (_c != null) _map = new FieldMapper(_c, _rect);
+        }
+
+        public void Begin(CombatSim sim)
+        {
+            _c = sim.Combat;
+            _map = new FieldMapper(_c, _rect);
+            foreach (var e in _enemyViews) e.Hide();
+            _texts.Clear();
+            gameObject.SetActive(true);
+
+            var top = _map.ToLocal(new Vec2(_c.FieldMinX, _c.FieldMinY));
+            var bottom = _map.ToLocal(new Vec2(_c.FieldMaxX, _c.FieldMaxY));
+            UiFactory.Place((RectTransform)_ground.transform, top.x, top.y, bottom.x - top.x, bottom.y - top.y);
+            float d = DoggoSize * _map.Scale;
+            var dp = _map.ToLocal(_c.DoggoPos);
+            UiFactory.Place((RectTransform)_doggo.transform, dp.x - d / 2f, dp.y - d / 2f, d, d);
+            _doggo.GetComponentInChildren<Text>().fontSize = Mathf.Max(12, Mathf.RoundToInt(d * 0.32f));
+            Sync(sim);
+        }
+
+        public void End()
+        {
+            gameObject.SetActive(false);
+        }
+
+        /// <summary>Turns this tick's events into floating feedback. Call after every sim tick.</summary>
+        public void Consume(CombatSim sim)
+        {
+            if (!gameObject.activeSelf) return;
+            for (int i = 0; i < sim.EventCount; i++)
+            {
+                ref readonly var e = ref sim.Event(i);
+                var at = _map.ToLocal(e.Pos);
+                switch (e.Type)
+                {
+                    case CombatEventType.Hit:
+                        if (e.Crit) _texts.Spawn("CRIT " + e.Amount, at, new Color32(0xFF, 0x8A, 0x00, 0xFF), 40);
+                        else _texts.Spawn(e.Amount.ToString(), at, ItemPalette.Ink, 28);
+                        break;
+                    case CombatEventType.Dodge:
+                        _texts.Spawn("DODGE", at, new Color32(0x55, 0x55, 0x99, 0xFF), 30);
+                        break;
+                    case CombatEventType.Heal:
+                        _texts.Spawn("+" + e.Amount, at, new Color32(0x2E, 0xA0, 0x4F, 0xFF), 34);
+                        break;
+                    case CombatEventType.Leak:
+                        _texts.Spawn("-" + e.Amount, _map.ToLocal(_c.DoggoPos), new Color32(0xD0, 0x30, 0x30, 0xFF), 40);
+                        break;
+                }
+            }
+        }
+
+        /// <summary>Moves enemies and projectiles to the sim's current state. Call once per frame.</summary>
+        public void Sync(CombatSim sim)
+        {
+            int used = 0;
+            for (int slot = 0; slot < sim.EnemyCapacity; slot++)
+            {
+                ref readonly var e = ref sim.Enemy(slot);
+                if (!e.Alive) continue;
+                if (used == _enemyViews.Count) _enemyViews.Add(EnemyView.Create(_enemyLayer));
+                var pos = sim.EnemyPos(slot);
+                _enemyViews[used++].Show(in e, _map.ToLocal(pos), EnemySize * _map.Scale * _map.DepthScale(pos.Y));
+            }
+            for (int i = used; i < _enemyViews.Count; i++) if (_enemyViews[i].EnemyId >= 0) _enemyViews[i].Hide();
+            VisibleEnemyCount = used;
+
+            float size = ProjectileSize * _map.Scale;
+            for (int i = 0; i < _projectiles.Length; i++)
+            {
+                ref readonly var p = ref sim.Projectile(i);
+                var img = _projectiles[i];
+                if (!p.Active) { if (img.gameObject.activeSelf) img.gameObject.SetActive(false); continue; }
+                if (!img.gameObject.activeSelf) { img.gameObject.SetActive(true); img.color = ItemPalette.For(p.Hit.Def.Id); }
+                var at = _map.ToLocal(p.Pos);
+                at.y -= p.Height * _map.Scale;
+                UiFactory.Place((RectTransform)img.transform, at.x - size / 2f, at.y - size / 2f, size, size);
+            }
+        }
+    }
+}

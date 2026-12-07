@@ -1,16 +1,26 @@
+using System;
 using DoggoToss.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace DoggoToss.Presentation
 {
-    /// <summary>HP as number + bar (no hearts, per GD) and coins.</summary>
+    /// <summary>HP as number + bar (no hearts, per GD), wave x/N, coins; Pause (+ speed in dev builds) in battle.</summary>
     public sealed class HudView : MonoBehaviour
     {
         Text _hp;
         Text _coins;
+        Text _wave;
         RectTransform _barFill;
         float _barWidth;
+        Button _pause;
+        Text _pauseLabel;
+        Button _speed;
+        Text _speedLabel;
+        int _shownHp = -1, _shownMaxHp = -1, _shownCoins = -1;
+
+        public Action PauseClicked;
+        public Action SpeedClicked;
 
         public static HudView Create(Transform parent)
         {
@@ -18,8 +28,12 @@ namespace DoggoToss.Presentation
             var view = rt.gameObject.AddComponent<HudView>();
             view._hp = UiFactory.Text("Hp", rt, "", 40, TextAnchor.MiddleLeft, ItemPalette.Ink);
             view._coins = UiFactory.Text("Coins", rt, "", 44, TextAnchor.MiddleRight, ItemPalette.Ink);
+            view._wave = UiFactory.Text("Wave", rt, "", 36, TextAnchor.MiddleCenter, ItemPalette.Ink);
             var bar = UiFactory.Image("HpBar", rt, ItemPalette.Panel);
             view._barFill = (RectTransform)UiFactory.Image("Fill", bar.transform, new Color32(0xE2, 0x5B, 0x5B, 0xFF)).transform;
+            view._pause = UiFactory.Button("Pause", rt, "Pause", ItemPalette.Panel, () => view.PauseClicked?.Invoke(), out view._pauseLabel);
+            view._speed = UiFactory.Button("Speed", rt, "1x", ItemPalette.Panel, () => view.SpeedClicked?.Invoke(), out view._speedLabel);
+            view.SetBattleControls(false, false, 1f);
             return view;
         }
 
@@ -27,17 +41,40 @@ namespace DoggoToss.Presentation
         {
             var m = LayoutMath.Margin;
             UiFactory.Place((RectTransform)transform, 0, 0, width, LayoutMath.HudHeight);
-            UiFactory.Place((RectTransform)_hp.transform, m, m, width * 0.5f, 50);
-            _barWidth = width * 0.45f;
+            UiFactory.Place((RectTransform)_hp.transform, m, m, width * 0.4f, 50);
+            _barWidth = width * 0.38f;
             UiFactory.Place((RectTransform)_hp.transform.parent.Find("HpBar"), m, m + 56, _barWidth, 18);
-            UiFactory.Place((RectTransform)_coins.transform, width * 0.5f, m, width * 0.5f - m, 60);
+            UiFactory.Place((RectTransform)_wave.transform, width * 0.4f, m, width * 0.2f, 50);
+            UiFactory.Place((RectTransform)_coins.transform, width * 0.6f, m, width * 0.4f - m, 50);
+            UiFactory.Place((RectTransform)_pause.transform, width - m - 150, m + 52, 150, 48);
+            UiFactory.Place((RectTransform)_speed.transform, width - m - 150 - 8 - 90, m + 52, 90, 48);
+            _shownHp = -1;
         }
 
         public void Render(RunState run)
         {
-            _hp.text = $"HP {run.Hp}/{run.MaxHp}";
-            _coins.text = $"Coins {run.Coins}";
-            UiFactory.Place(_barFill, 0, 0, _barWidth * run.Hp / Mathf.Max(1, run.MaxHp), 18);
+            if (run.Hp != _shownHp || run.MaxHp != _shownMaxHp)
+            {
+                _shownHp = run.Hp;
+                _shownMaxHp = run.MaxHp;
+                _hp.text = $"HP {Mathf.Max(0, run.Hp)}/{run.MaxHp}";
+                UiFactory.Place(_barFill, 0, 0, _barWidth * Mathf.Clamp01((float)run.Hp / Mathf.Max(1, run.MaxHp)), 18);
+            }
+            if (run.Coins != _shownCoins)
+            {
+                _shownCoins = run.Coins;
+                _coins.text = $"Coins {run.Coins}";
+            }
+        }
+
+        public void SetWave(int wave, int count) => _wave.text = $"Wave {wave}/{count}";
+
+        public void SetBattleControls(bool visible, bool paused, float speed)
+        {
+            _pause.gameObject.SetActive(visible);
+            _speed.gameObject.SetActive(visible && Debug.isDebugBuild);
+            _pauseLabel.text = paused ? "Resume" : "Pause";
+            _speedLabel.text = speed + "x";
         }
     }
 }

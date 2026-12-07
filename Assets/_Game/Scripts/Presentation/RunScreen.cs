@@ -1,0 +1,156 @@
+using System.Linq;
+using System.Text;
+using DoggoToss.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DoggoToss.Presentation
+{
+    /// <summary>
+    /// Drives a RunFlow on screen: Battle button + next-wave preview in Prepare, the fixed-step battle loop with
+    /// pause/speed, and the result overlay. Inventory editing stays with PrepareScreen (locked outside Prepare).
+    /// </summary>
+    [RequireComponent(typeof(PrepareScreen))]
+    public sealed class RunScreen : MonoBehaviour
+    {
+        const int MaxStepsPerFrame = 8;
+
+        PrepareScreen _screen;
+        RunFlow _flow;
+        double _accumulator;
+        bool _paused;
+
+        public Button BattleButton { get; private set; }
+        public Text PreviewText { get; private set; }
+        public BattleView Battle { get; private set; }
+        public ResultPanel Result { get; private set; }
+        public float Speed { get; private set; } = 1f;
+
+        public bool Paused
+        {
+            get => _paused;
+            set { _paused = value; RefreshHud(); }
+        }
+
+        public void Bind(RunFlow flow)
+        {
+            if (_screen == null) Build();
+            if (_flow != null)
+            {
+                _flow.PhaseChanged -= OnPhaseChanged;
+                _flow.Inventory.Changed -= RefreshPrepare;
+            }
+            _flow = flow;
+            _flow.PhaseChanged += OnPhaseChanged;
+            _flow.Inventory.Changed += RefreshPrepare;
+            _paused = false;
+            _accumulator = 0;
+            Relayout();
+            OnPhaseChanged();
+        }
+
+        void Build()
+        {
+            _screen = GetComponent<PrepareScreen>();
+            var stage = _screen.Stage;
+            BattleButton = UiFactory.Button("BattleButton", stage, "Battle", ItemPalette.Valid, StartBattle, out var label);
+            label.fontSize = 48;
+            PreviewText = UiFactory.Text("WavePreview", stage, "", 28, TextAnchor.MiddleLeft, ItemPalette.Ink);
+            Battle = BattleView.Create(stage);
+            Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
+            Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().NewRun());
+            _screen.LaidOut += Relayout;
+            _screen.Hud.PauseClicked = () => Paused = !Paused;
+            _screen.Hud.SpeedClicked = () => { Speed = Speed >= 4f ? 1f : Speed * 2f; RefreshHud(); };
+        }
+
+        void StartBattle() => _flow?.StartBattle();
+
+        void Relayout()
+        {
+            if (_flow == null) return;
+            var l = _screen.Layout;
+            var size = _screen.Stage.rect.size;
+            float m = LayoutMath.Margin;
+            UiFactory.Place((RectTransform)BattleButton.transform, l.BattleX, l.SuppliesY, l.BattleW, LayoutMath.SuppliesHeight);
+            UiFactory.Place((RectTransform)PreviewText.transform, m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight);
+            Battle.Layout(0f, l.FieldY, size.x, l.BattleFieldHeight);
+            Result.Layout(size.x, size.y);
+        }
+
+        void OnPhaseChanged()
+        {
+            var phase = _flow.Phase;
+            bool prepare = phase == RunPhase.Prepare;
+            _screen.Locked = !prepare;
+            _screen.SetChromeVisible(prepare);
+            BattleButton.gameObject.SetActive(prepare);
+            PreviewText.gameObject.SetActive(prepare);
+
+            if (phase == RunPhase.Battle)
+            {
+                _accumulator = 0;
+                _paused = false;
+                Battle.Begin(_flow.Battle);
+            }
+            else
+            {
+                Battle.End();
+            }
+
+            if (phase == RunPhase.Victory) Result.Show("Victory!");
+            else if (phase == RunPhase.Defeat) Result.Show($"Defeat — reached wave {_flow.Wave}");
+            else Result.Hide();
+
+            RefreshPrepare();
+            RefreshHud();
+        }
+
+        void RefreshPrepare()
+        {
+            if (_flow == null) return;
+            BattleButton.interactable = _flow.CanStartBattle;
+            if (_flow.Phase == RunPhase.Prepare) PreviewText.text = Preview(_flow);
+        }
+
+        void RefreshHud()
+        {
+            if (_flow == null) return;
+            var hud = _screen.Hud;
+            hud.SetWave(_flow.Wave, _flow.WaveCount);
+            hud.SetBattleControls(_flow.Phase == RunPhase.Battle, _paused, Speed);
+            hud.Render(_flow.Run);
+        }
+
+        /// <summary>"Next: Blue Slime ×5, Red Slime ×3" in first-appearance order (GD 9.1 wave preview).</summary>
+        public static string Preview(RunFlow flow)
+        {
+            var sb = new StringBuilder("Next: ");
+            var groups = flow.CurrentWave.SpawnCodes.GroupBy(c => c);
+            sb.Append(string.Join(", ", groups.Select(g => $"{flow.Balance.Enemy(g.Key).Name} ×{g.Count()}")));
+            return sb.ToString();
+        }
+
+        /// <summary>Advances the battle by n fixed ticks right now (tests, captures).</summary>
+        public void StepTicks(int n)
+        {
+            for (int i = 0; i < n && _flow.Phase == RunPhase.Battle; i++)
+            {
+                _flow.Tick();
+                Battle.Consume(_flow.Battle);
+            }
+            if (_flow.Phase == RunPhase.Battle) Battle.Sync(_flow.Battle);
+            _screen.Hud.Render(_flow.Run);
+        }
+
+        void Update()
+        {
+            if (_flow == null || _flow.Phase != RunPhase.Battle) return;
+            int steps = _paused ? 0 : FixedStepper.Steps(ref _accumulator, Time.unscaledDeltaTime, Speed, CombatSim.Dt, MaxStepsPerFrame);
+            StepTicks(steps);
+        }
+
+        void OnApplicationPause(bool paused) { if (paused && _flow?.Phase == RunPhase.Battle) Paused = true; }
+        void OnApplicationFocus(bool focus) { if (!focus && _flow?.Phase == RunPhase.Battle) Paused = true; }
+    }
+}

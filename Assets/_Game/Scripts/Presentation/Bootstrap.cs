@@ -1,3 +1,4 @@
+using System;
 using DoggoToss.Core;
 using DoggoToss.Data;
 using UnityEngine;
@@ -11,17 +12,18 @@ namespace DoggoToss.Presentation
         [SerializeField] PrepareScreen screen;
 
         public BalanceDef Balance { get; private set; }
-        public RunState Run { get; private set; }
-        public InventoryService Service { get; private set; }
+        public RunFlow Flow { get; private set; }
+        public RunState Run => Flow.Run;
+        public InventoryService Service => Flow.Inventory;
 
         void Awake() => NewRun();
 
         public void NewRun()
         {
             Balance ??= config.ToDef();
-            Run = RunFactory.NewRun(Balance);
-            Service = new InventoryService(Run);
-            screen.Bind(Service, Run);
+            Flow = new RunFlow(Balance, unchecked((uint)Environment.TickCount));
+            screen.Bind(Flow.Inventory, Flow.Run);
+            screen.GetComponent<RunScreen>()?.Bind(Flow);
         }
     }
 }
