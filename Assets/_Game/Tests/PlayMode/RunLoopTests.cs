@@ -122,6 +122,25 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DragInProgress_WhenBattleStarts_IsCancelled_NoSell()
+        {
+            var drag = _screen.GetComponent<DragController>();
+            int tennis = Flow.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Uid;
+            var tile = (RectTransform)_screen.ViewOf(tennis).transform.GetChild(1);
+            var cam = _screen.GetComponentInParent<Canvas>().rootCanvas.worldCamera;
+            var supplies = _screen.Supplies.Rect;
+            Vector2 Center(RectTransform rt) => RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
+            drag.Begin(tennis, 0, Center(tile));
+            drag.Move(0, Center(supplies));
+            _runScreen.BattleButton.onClick.Invoke(); // second finger taps Battle mid-drag
+            drag.End(0, Center(supplies));
+            yield return null;
+            Assert.That(Flow.Run.Bag.Get(tennis), Is.Not.Null, "item must not be sold during battle");
+            Assert.That(Flow.Run.Coins, Is.EqualTo(18));
+            Assert.That(drag.IsDragging, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator BattleView_ShowsEnemiesWhileFighting()
         {
             _runScreen.BattleButton.onClick.Invoke();

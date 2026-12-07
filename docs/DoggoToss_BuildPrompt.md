@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **1. Brainstorming M2** — spec viết xong, chờ duyệt |
-| Milestone | M2 — Combat core (branch `m2/combat-core`) |
+| Phase Superpowers đang ở | **M2 hoàn tất, đã merge vào `main`**. Bước kế: brainstorming M3 |
+| Milestone | M2 — Combat core (xong) → tiếp theo **M3 — Full content** (12 vũ khí, 12 quái, 5 wave, shop) |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-07-m2-combat-core-design.md` |
-| Plan mới nhất | `docs/superpowers/plans/2026-12-07-m1-data-inventory.md` (10/10 task xong) |
-| Task tiếp theo | Người dùng duyệt spec M2 → `superpowers:writing-plans`. (Song song: thử tay M1 trong Editor/điện thoại) |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-07-m2-combat-core.md` (11/11 task xong) |
+| Task tiếp theo | (1) Chơi thử Prepare→Battle→Victory/Defeat trong Editor (+ điện thoại). (2) `superpowers:brainstorming` cho M3. Nợ: `docs/superpowers/evidence/m1-execution-ledger.md`, `m2-execution-ledger.md` (dòng `minor (deferred)`) |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -210,7 +210,7 @@ Sim phát event (OnHit, OnCrit, OnDodge, OnKill, OnLeak, OnSummon…) → Presen
 
 Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
-| # | Milestone | M2 — Combat core (branch `m2/combat-core`) |
+| # | Milestone | M2 — Combat core (xong) → tiếp theo **M3 — Full content** (12 vũ khí, 12 quái, 5 wave, shop) |
 |---|---|---|
 | M1 | Data & Inventory | Tất cả SO; grid 4×4 + stash + drag/drop/merge/sell + adjacency + test |
 | M2 | Combat core | Sim fixed tick, 3 lane, targeting, throw batch; Tennis/Bone/Frisbee/Water; quái B/R/M; wave 1–2; win/lose |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-07** — M2 Combat core xong (11 task, TDD), merge vào `main`. Test: EditMode 205/205, PlayMode 19/19, sim 0 GC/tick (đo bằng `Is.Not.AllocatingGCMemory`). Balance smoke với đồ khởi đầu: wave 1 thắng 10/10 seed (HP 100, 0 lọt); wave 2 lọt 5, thua 4/10 seed — khớp GD 8. Final review: 0 Critical; 3 lỗi đã sửa (test 0-GC vô hiệu + spawn cấp phát; test HP lỏng; kéo-thả lúc bấm Battle bán được đồ giữa trận). Quyết định [Claude] cần designer xác nhận: hội tụ lane sau p 0.55; Tennis mất mục tiêu vẫn tốn lượt bay; biên sân 0–1.12 × 0.45–0.95.
 
 - **2026-12-07** — Sửa thêm 2 minor (panel đè ba lô trên màn thấp/tablet; Reset khi đang kéo khóa input). Test: EditMode 132/132, PlayMode 11/11. Merge `m1/data-inventory` → `main`. Cài CodeGraph (`codegraph init` đã chạy cho repo này; máy mới cần cài lại: xem README).
 

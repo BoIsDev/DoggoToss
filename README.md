@@ -11,7 +11,7 @@ trong `docs/superpowers/`, rồi `git log -10`.
 - CodeGraph (giảm token khi agent đọc code): `curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh`, rồi `codegraph install`, rồi `codegraph init` trong thư mục này.
 
 ## Mở & chạy
-- Mở thư mục này bằng Unity Hub (6000.0.71f1), mở `Assets/_Game/Scenes/Prepare.unity`, bấm Play.
+- Mở thư mục này bằng Unity Hub (6000.0.71f1), mở `Assets/_Game/Scenes/Prepare.unity`, bấm Play: xếp đồ → **Battle** → Doggo tự ném → hết wave nhận xu → wave 2 → Victory/Defeat. Dev build: HUD có nút tốc độ 1×/2×/4×.
 - Menu `DoggoToss/`: *Data/Rebuild v1 from GD* (sinh lại data asset), *Build Prepare Scene*, *Setup/Apply Project Settings*.
 
 ## Test (đóng Unity Editor trước)
@@ -22,7 +22,7 @@ PLATFORM=PlayMode tools/run-tests.sh    # PlayMode: kéo-thả trong Prepare.uni
 
 ## Cấu trúc
 ```
-Assets/_Game/Scripts/Core/          C# thuần (không UnityEngine): Def, GdV1 (số liệu GD), inventory, run state
+Assets/_Game/Scripts/Core/          C# thuần (không UnityEngine): Def, GdV1 (số liệu GD), inventory, combat sim, RunFlow
 Assets/_Game/Scripts/Data/          ScriptableObject bọc Def (BalanceConfig_v1)
 Assets/_Game/Scripts/Presentation/  màn Prepare uGUI (dựng UI bằng code), kéo-thả
 Assets/_Game/Scripts/Editor/        project setup, data importer, scene builder, screenshot capture

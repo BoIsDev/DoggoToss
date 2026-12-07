@@ -82,6 +82,9 @@ namespace DoggoToss.Presentation
         {
             var phase = _flow.Phase;
             bool prepare = phase == RunPhase.Prepare;
+            // Locking must also end a drag already in progress, or a second finger tapping Battle would let the
+            // drop sell/move an item that the battle snapshot still uses (coins for free).
+            if (!prepare) GetComponent<DragController>()?.Cancel();
             _screen.Locked = !prepare;
             _screen.SetChromeVisible(prepare);
             BattleButton.gameObject.SetActive(prepare);
