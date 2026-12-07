@@ -1,0 +1,175 @@
+using System;
+
+namespace DoggoToss.Core
+{
+    /// <summary>
+    /// One wave of combat (GD 6). Fixed 1/60 s ticks, deterministic for a seed, no allocations after construction.
+    /// Tick order (GD 6.4): timers/spawns → arrivals/hits (deaths resolved inside) → movement & leaks → outcome.
+    /// Reads RunState for the bag snapshot and writes only RunState.Hp.
+    /// </summary>
+    public sealed partial class CombatSim
+    {
+        public const float Dt = 1f / 60f;
+        const int MaxEnemies = 64;
+        const int MaxEvents = 256;
+
+        readonly BalanceDef _balance;
+        readonly CombatDef _c;
+        readonly RunState _run;
+        readonly WaveDef _wave;
+        readonly float[] _spawnTimes;
+        readonly EnemyState[] _enemies = new EnemyState[MaxEnemies];
+        readonly CombatEvent[] _events = new CombatEvent[MaxEvents];
+        XorShift _rng;
+        int _nextSpawn;
+        int _eventCount;
+
+        public float Time { get; private set; }
+        public CombatOutcome Outcome { get; private set; } = CombatOutcome.Running;
+        public WaveDef Wave => _wave;
+        public CombatDef Combat => _c;
+
+        public CombatSim(BalanceDef balance, RunState run, WaveDef wave, uint seed)
+        {
+            _balance = balance;
+            _c = balance.Combat;
+            _run = run;
+            _wave = wave;
+            _rng = new XorShift(seed);
+            _spawnTimes = BuildSpawnTimes(wave.SpawnCodes, _c);
+            InitItems();
+        }
+
+        public int EnemyCapacity => MaxEnemies;
+        public ref readonly EnemyState Enemy(int slot) => ref _enemies[slot];
+        public Vec2 EnemyPos(int slot) => Field.EnemyPos(_c, _enemies[slot].P, _enemies[slot].Lane);
+
+        public int EventCount => _eventCount;
+        public ref readonly CombatEvent Event(int i) => ref _events[i];
+
+        public void Tick()
+        {
+            if (Outcome != CombatOutcome.Running) { _eventCount = 0; return; }
+            _eventCount = 0;
+
+            SpawnDue();
+            UpdateThrowing();
+            UpdateProjectiles();
+            MoveEnemies();
+            ResolveOutcome();
+
+            Time += Dt;
+        }
+
+        // ---- spawning ----
+
+        static float[] BuildSpawnTimes(string codes, CombatDef c)
+        {
+            var times = new float[codes.Length];
+            for (int i = 1; i < codes.Length; i++)
+            {
+                float gap = codes[i] == 'K' ? c.BossGap
+                    : codes[i] == 'A' && codes[i - 1] == 'A' ? c.FlyerGroupGap
+                    : c.SpawnGap;
+                times[i] = times[i - 1] + gap;
+            }
+            return times;
+        }
+
+        void SpawnDue()
+        {
+            // Small epsilon: spawn times are sums of floats, ticks are multiples of Dt.
+            while (_nextSpawn < _spawnTimes.Length && _spawnTimes[_nextSpawn] <= Time + 1e-4f)
+            {
+                var def = _balance.Enemy(_wave.SpawnCodes[_nextSpawn]);
+                Spawn(def, 0f, _nextSpawn % _c.LaneY.Length);
+                _nextSpawn++;
+            }
+        }
+
+        int _nextEnemyId;
+
+        int Spawn(EnemyDef def, float p, int lane)
+        {
+            int slot = FreeSlot();
+            if (slot < 0) return -1;
+            int hp = def.FixedHp > 0
+                ? def.FixedHp
+                : (int)Math.Round(BalanceDef.WaveHp(_wave.Number) * def.HpFactor, MidpointRounding.AwayFromZero);
+            _enemies[slot] = new EnemyState
+            {
+                Id = _nextEnemyId++,
+                Def = def,
+                Alive = true,
+                Hp = hp,
+                MaxHp = hp,
+                P = p,
+                Lane = lane,
+                SlowMul = 1f,
+                DodgeAvailable = (def.Skills & EnemySkill.DodgeFirstHit) != 0,
+            };
+            Emit(CombatEventType.Spawn, enemyId: _enemies[slot].Id, pos: EnemyPos(slot));
+            return slot;
+        }
+
+        int FreeSlot()
+        {
+            for (int i = 0; i < MaxEnemies; i++) if (!_enemies[i].Alive) return i;
+            return -1;
+        }
+
+        // ---- movement & leaks ----
+
+        void MoveEnemies()
+        {
+            for (int i = 0; i < MaxEnemies; i++)
+            {
+                ref var e = ref _enemies[i];
+                if (!e.Alive) continue;
+                float speed = _c.BaseSpeed * e.Def.SpeedFactor;
+                if (e.Enraged) speed *= _c.EnrageSpeedMul;
+                if (Time < e.SlowUntil) speed *= e.SlowMul;
+                e.P += speed * Dt;
+                if (e.P < 1f) continue;
+
+                e.P = 1f;
+                e.Alive = false;
+                _run.Hp -= e.Def.LeakDamage;
+                Emit(CombatEventType.Leak, enemyId: e.Id, amount: e.Def.LeakDamage, pos: EnemyPos(i));
+            }
+        }
+
+        void ResolveOutcome()
+        {
+            if (_run.Hp <= 0) { Outcome = CombatOutcome.Defeat; return; }
+            if (_nextSpawn < _spawnTimes.Length) return;
+            for (int i = 0; i < MaxEnemies; i++) if (_enemies[i].Alive) return;
+            Outcome = CombatOutcome.WaveCleared;
+        }
+
+        void UpdateEnrage(ref EnemyState e)
+        {
+            if ((e.Def.Skills & EnemySkill.EnrageBelowHalf) != 0 && e.Hp < e.MaxHp * _c.EnrageHpRatio)
+                e.Enraged = true;
+        }
+
+        // ---- events ----
+
+        void Emit(CombatEventType type, int enemyId = -1, int itemUid = -1, int amount = 0, bool crit = false, Vec2 pos = default)
+        {
+            if (_eventCount >= MaxEvents) return;
+            _events[_eventCount++] = new CombatEvent
+            {
+                Type = type, EnemyId = enemyId, ItemUid = itemUid, Amount = amount, Crit = crit, Pos = pos,
+            };
+        }
+
+        // ---- test hooks ----
+
+        internal void DebugSetHp(int slot, int hp)
+        {
+            _enemies[slot].Hp = hp;
+            UpdateEnrage(ref _enemies[slot]);
+        }
+    }
+}
