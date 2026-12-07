@@ -11,6 +11,7 @@ namespace DoggoToss.Presentation
         PrepareScreen _screen;
         readonly Button[] _cards = new Button[3];
         readonly Text[] _names = new Text[3];
+        readonly Image[] _icons = new Image[3];
         readonly Text[] _prices = new Text[3];
         readonly GameObject[] _sold = new GameObject[3];
         Text _rerollLabel;
@@ -30,6 +31,10 @@ namespace DoggoToss.Presentation
                 int index = i;
                 v._cards[i] = UiFactory.Button($"Card{i}", rt, "", Color.white, () => v.Tap(index), out var name);
                 v._names[i] = name;
+                var icon = UiFactory.Image("Icon", v._cards[i].transform, Color.white);
+                icon.preserveAspect = true;
+                UiFactory.Stretch((RectTransform)icon.transform, 22f);
+                v._icons[i] = icon;
                 name.alignment = TextAnchor.UpperCenter;
                 v._prices[i] = UiFactory.Text("Price", v._cards[i].transform, "", 34, TextAnchor.LowerCenter, ItemPalette.Ink);
                 UiFactory.Stretch((RectTransform)v._prices[i].transform, 8f);
@@ -73,7 +78,8 @@ namespace DoggoToss.Presentation
             {
                 var card = shop.Cards[i];
                 var img = _cards[i].GetComponent<Image>();
-                img.color = ItemPalette.For(card.Item.Id);
+                img.color = Canvas32.Lighten(ItemPalette.For(card.Item.Id), 0.55f);
+                _icons[i].sprite = ProceduralArt.Item(card.Item.Id);
                 _names[i].text = ItemPalette.ShortName(card.Item);
                 _prices[i].text = card.Item.Price.ToString();
                 _prices[i].color = card.Item.Price > _flow.Run.Coins ? (Color)ItemPalette.Invalid : ItemPalette.Ink;

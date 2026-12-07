@@ -8,13 +8,14 @@ namespace DoggoToss.Presentation
     /// <summary>Rough battle field: Doggo, enemies, projectiles and floating numbers. Reads the sim, never writes it.</summary>
     public sealed class BattleView : MonoBehaviour
     {
-        const float EnemySize = 0.07f;
-        const float ProjectileSize = 0.03f;
-        const float DoggoSize = 0.09f;
+        const float EnemySize = 0.095f;
+        const float ProjectileSize = 0.055f;
+        const float DoggoSize = 0.16f;
 
         FieldMapper _map;
         CombatDef _c;
         Image _doggo;
+        Image _doggoShadow;
         Image _ground;
         readonly List<EnemyView> _enemyViews = new List<EnemyView>();
         Image[] _projectiles;
@@ -34,26 +35,23 @@ namespace DoggoToss.Presentation
             v._enemyLayer = UiFactory.Rect("Enemies", rt);
             UiFactory.Stretch(v._enemyLayer);
             v._enemyLayer.pivot = new Vector2(0f, 1f);
-            v._doggo = UiFactory.Image("Doggo", rt, new Color32(0xB0, 0x7A, 0x4E, 0xFF));
-            v._doggo.sprite = UiFactory.Circle;
-            var label = UiFactory.Text("Label", v._doggo.transform, "Dog", 24, TextAnchor.MiddleCenter, Color.white);
-            UiFactory.Stretch((RectTransform)label.transform);
+            v._doggoShadow = UiFactory.Image("DoggoShadow", rt, Color.white);
+            v._doggoShadow.sprite = ProceduralArt.Shadow;
+            v._doggo = UiFactory.Image("Doggo", rt, Color.white);
+            v._doggo.sprite = ProceduralArt.Doggo(0);
             v._projectiles = new Image[64];
             for (int i = 0; i < v._projectiles.Length; i++)
             {
                 v._projectiles[i] = UiFactory.Image($"P{i}", rt, Color.white);
-                v._projectiles[i].sprite = UiFactory.Circle;
-                // Dark rim: light items (Bone) were invisible on the pale ground.
-                var rim = v._projectiles[i].gameObject.AddComponent<Outline>();
-                rim.effectColor = new Color(0.15f, 0.1f, 0.05f, 0.85f);
-                rim.effectDistance = new Vector2(2f, -2f);
+                v._projectiles[i].preserveAspect = true; // toy icons carry their own dark outline
                 v._projectiles[i].gameObject.SetActive(false);
             }
             v._traps = new Image[32];
             for (int i = 0; i < v._traps.Length; i++)
             {
-                v._traps[i] = UiFactory.Image($"Trap{i}", rt, new Color32(0xF5, 0xD5, 0x2A, 0xFF));
-                v._traps[i].sprite = UiFactory.Circle;
+                v._traps[i] = UiFactory.Image($"Trap{i}", rt, Color.white);
+                v._traps[i].sprite = ProceduralArt.Item("banana-peel");
+                v._traps[i].preserveAspect = true;
                 v._traps[i].gameObject.SetActive(false);
                 v._traps[i].transform.SetSiblingIndex(1); // on the ground, under enemies
             }
@@ -82,8 +80,8 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)_ground.transform, top.x, top.y, bottom.x - top.x, bottom.y - top.y);
             float d = DoggoSize * _map.Scale;
             var dp = _map.ToLocal(_c.DoggoPos);
-            UiFactory.Place((RectTransform)_doggo.transform, dp.x - d / 2f, dp.y - d / 2f, d, d);
-            _doggo.GetComponentInChildren<Text>().fontSize = Mathf.Max(12, Mathf.RoundToInt(d * 0.32f));
+            UiFactory.Place((RectTransform)_doggo.transform, dp.x - d / 2f, dp.y - d * 0.62f, d, d);
+            UiFactory.Place((RectTransform)_doggoShadow.transform, dp.x - d * 0.4f, dp.y + d * 0.28f, d * 0.8f, d * 0.22f);
             Sync(sim);
         }
 
@@ -150,7 +148,7 @@ namespace DoggoToss.Presentation
             for (int i = used; i < _enemyViews.Count; i++) if (_enemyViews[i].EnemyId >= 0) _enemyViews[i].Hide();
             VisibleEnemyCount = used;
 
-            float trapSize = 2f * _c.TrapRadius * _map.Scale;
+            float trapSize = 2.2f * _c.TrapRadius * _map.Scale;
             for (int i = 0; i < _traps.Length; i++)
             {
                 ref readonly var t = ref sim.Trap(i);
@@ -158,7 +156,7 @@ namespace DoggoToss.Presentation
                 if (img.gameObject.activeSelf != t.Active) img.gameObject.SetActive(t.Active);
                 if (!t.Active) continue;
                 var at = _map.ToLocal(t.Pos);
-                UiFactory.Place((RectTransform)img.transform, at.x - trapSize / 2f, at.y - trapSize / 4f, trapSize, trapSize / 2f);
+                UiFactory.Place((RectTransform)img.transform, at.x - trapSize / 2f, at.y - trapSize / 2f, trapSize, trapSize);
             }
 
             for (int i = 0; i < _projectiles.Length; i++)
@@ -167,7 +165,13 @@ namespace DoggoToss.Presentation
                 float size = ProjectileSize * _map.Scale * (p.Kind == ProjectileKind.Pellet ? 0.55f : 1f);
                 var img = _projectiles[i];
                 if (!p.Active) { if (img.gameObject.activeSelf) img.gameObject.SetActive(false); continue; }
-                if (!img.gameObject.activeSelf) { img.gameObject.SetActive(true); img.color = ItemPalette.For(p.Hit.Def.Id); }
+                if (!img.gameObject.activeSelf)
+                {
+                    img.gameObject.SetActive(true);
+                    bool pellet = p.Kind == ProjectileKind.Pellet;
+                    img.sprite = pellet ? ProceduralArt.Particle : ProceduralArt.Item(p.Hit.Def.Id);
+                    img.color = pellet ? new Color32(0x7A, 0x4A, 0x24, 0xFF) : Color.white;
+                }
                 var at = _map.ToLocal(p.Pos);
                 at.y -= p.Height * _map.Scale;
                 UiFactory.Place((RectTransform)img.transform, at.x - size / 2f, at.y - size / 2f, size, size);
