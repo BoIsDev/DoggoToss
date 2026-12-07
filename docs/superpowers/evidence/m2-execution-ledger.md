@@ -45,3 +45,7 @@ Final: minor (deferred): BattleView.Layout mid-battle does not reposition ground
 Final: minor (deferred): floating numbers keep fading while paused
 Final: minor (deferred): enemy/projectile pool overflow (64) fails silently — add assert before M3 summons
 Final: minor (deferred): test gaps — Water splash on neighbours after target death, sim-level crit rate, support-only bag, 4x speed capped at low fps
+Playtest (UiBot, real EventSystem raycasts, 1080x1920): full run Prepare→drag/merge/buff/sell→wave1→wave2→Victory→Play again — all actions behaved correctly (log: docs/superpowers/evidence/playtest/playtest-log.txt)
+Playtest: fixed damage numbers piling up unreadably and covering HP bars (GD 9.1) — HitNumberStack merges hits per enemy within 0.3 s, shown above the head; HitNumberStackTests RED(compile)→GREEN, EditMode 211/211
+Playtest: fixed Bone projectile invisible on the pale ground — dark Outline rim on projectiles; verified by screenshot (visual only, no test)
+Playtest: note (not fixed): enemies in the same lane overlap when a faster one catches up (GD defines no separation); battle speed persists across waves (player choice)

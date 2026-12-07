@@ -3,11 +3,17 @@ using UnityEngine.UI;
 
 namespace DoggoToss.Presentation
 {
-    /// <summary>Pooled rising numbers/labels (damage, CRIT, DODGE, heal, leak). No allocations after creation.</summary>
+    /// <summary>
+    /// Pooled rising labels. Slots [0, HitSlots) show merged per-enemy damage (HitNumberStack); the rest are
+    /// round-robin for DODGE/heal/leak.
+    /// </summary>
     public sealed class FloatingTextPool : MonoBehaviour
     {
         const int Size = 32;
+        const int HitSlots = 24;
         const float Life = 0.7f;
+        const float MergeWindow = 0.3f;
+        readonly HitNumberStack _hits = new HitNumberStack(HitSlots, MergeWindow);
         readonly Text[] _texts = new Text[Size];
         readonly float[] _age = new float[Size];
         readonly Vector2[] _origin = new Vector2[Size];
@@ -28,10 +34,22 @@ namespace DoggoToss.Presentation
             return pool;
         }
 
+        public void ShowHit(int enemyId, int amount, bool crit, Vector2 at)
+        {
+            var n = _hits.Add(enemyId, amount, crit, Time.unscaledTime);
+            Show(n.Slot, n.Crit ? "CRIT " + n.Total : n.Total.ToString(),
+                n.Crit ? (Color)new Color32(0xFF, 0x8A, 0x00, 0xFF) : ItemPalette.Ink, n.Crit ? 40 : 30, at);
+        }
+
         public void Spawn(string text, Vector2 at, Color color, int fontSize)
         {
-            int i = _next;
-            _next = (_next + 1) % Size;
+            int i = HitSlots + _next;
+            _next = (_next + 1) % (Size - HitSlots);
+            Show(i, text, color, fontSize, at);
+        }
+
+        void Show(int i, string text, Color color, int fontSize, Vector2 at)
+        {
             var t = _texts[i];
             t.text = text;
             t.color = color;
@@ -44,6 +62,7 @@ namespace DoggoToss.Presentation
 
         public void Clear()
         {
+            _hits.Clear();
             for (int i = 0; i < Size; i++) { _age[i] = Life; _texts[i].gameObject.SetActive(false); }
         }
 

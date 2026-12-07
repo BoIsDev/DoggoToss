@@ -42,6 +42,10 @@ namespace DoggoToss.Presentation
             {
                 v._projectiles[i] = UiFactory.Image($"P{i}", rt, Color.white);
                 v._projectiles[i].sprite = UiFactory.Circle;
+                // Dark rim: light items (Bone) were invisible on the pale ground.
+                var rim = v._projectiles[i].gameObject.AddComponent<Outline>();
+                rim.effectColor = new Color(0.15f, 0.1f, 0.05f, 0.85f);
+                rim.effectDistance = new Vector2(2f, -2f);
                 v._projectiles[i].gameObject.SetActive(false);
             }
             v._texts = FloatingTextPool.Create(rt);
@@ -90,8 +94,8 @@ namespace DoggoToss.Presentation
                 switch (e.Type)
                 {
                     case CombatEventType.Hit:
-                        if (e.Crit) _texts.Spawn("CRIT " + e.Amount, at, new Color32(0xFF, 0x8A, 0x00, 0xFF), 40);
-                        else _texts.Spawn(e.Amount.ToString(), at, ItemPalette.Ink, 28);
+                        // Above the head so the number never covers the HP bar (GD 9.1).
+                        _texts.ShowHit(e.EnemyId, e.Amount, e.Crit, at - new Vector2(0f, EnemySize * _map.Scale * 0.9f));
                         break;
                     case CombatEventType.Dodge:
                         _texts.Spawn("DODGE", at, new Color32(0x55, 0x55, 0x99, 0xFF), 30);
