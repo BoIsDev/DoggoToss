@@ -52,5 +52,43 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(AudioPlayer.SfxVolume, Is.EqualTo(0.2f).Within(1e-5f));
             Assert.That(Juice.ReduceMotion, Is.True);
         }
+    
+        RunScreen Run => Object.FindFirstObjectByType<RunScreen>();
+
+        [UnityTest]
+        public IEnumerator SettingsButtons_ChangeAndSave()
+        {
+            var run = Run;
+            run.Hud.SettingsButton.onClick.Invoke();
+            yield return null;
+            var panel = run.Settings;
+            Assert.That(panel.gameObject.activeSelf, Is.True);
+            panel.MusicUp.onClick.Invoke();
+            Assert.That(_boot.Settings.MusicVolume, Is.EqualTo(0.4f).Within(1e-5f));
+            Assert.That(PlayerPrefs.GetFloat(GameSettings.MusicKey, -1f), Is.EqualTo(0.4f).Within(1e-5f), "saved at once");
+            Assert.That(panel.MusicLabel, Does.Contain("40%"));
+            panel.SfxDown.onClick.Invoke();
+            Assert.That(AudioPlayer.SfxVolume, Is.EqualTo(0.6f).Within(1e-5f));
+            panel.ReduceMotionButton.onClick.Invoke();
+            Assert.That(Juice.ReduceMotion, Is.True);
+            panel.CloseButton.onClick.Invoke();
+            Assert.That(panel.gameObject.activeSelf, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsInBattle_PausesAndRestores()
+        {
+            var run = Run;
+            run.BattleButton.onClick.Invoke();
+            yield return null;
+            run.Hud.SettingsButton.onClick.Invoke();
+            Assert.That(run.Paused, Is.True, "battle waits while settings are open");
+            run.Settings.CloseButton.onClick.Invoke();
+            Assert.That(run.Paused, Is.False);
+            run.Paused = true;
+            run.Hud.SettingsButton.onClick.Invoke();
+            run.Settings.CloseButton.onClick.Invoke();
+            Assert.That(run.Paused, Is.True, "a battle paused before stays paused");
+        }
     }
 }

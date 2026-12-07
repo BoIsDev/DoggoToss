@@ -43,6 +43,9 @@ namespace DoggoToss.Presentation
         public string BattleLabel => _battleLabel.text;
         public BattleView Battle { get; private set; }
         public ResultPanel Result { get; private set; }
+        public SettingsPanel Settings { get; private set; }
+        public HudView Hud => _screen.Hud;
+        bool _pausedBeforeSettings;
         public float Speed { get; private set; } = 1f;
 
         public bool Paused
@@ -97,11 +100,23 @@ namespace DoggoToss.Presentation
             Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
             Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().NewRun());
             _screen.LaidOut += Relayout;
+            Settings = SettingsPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
+            _screen.Hud.SettingsClicked = OpenSettings;
             _screen.Hud.PauseClicked = () => Paused = !Paused;
             _screen.Hud.SpeedClicked = () => { Speed = Speed >= 4f ? 1f : Speed * 2f; RefreshHud(); };
         }
 
         void StartBattle() => _flow?.StartBattle();
+
+        /// <summary>Settings over a running battle pause it; closing restores whatever pause state it had.</summary>
+        void OpenSettings()
+        {
+            if (Settings.gameObject.activeSelf) return;
+            bool battle = _flow != null && _flow.Phase == RunPhase.Battle;
+            _pausedBeforeSettings = Paused;
+            if (battle) Paused = true;
+            Settings.Show(() => { if (_flow != null && _flow.Phase == RunPhase.Battle) Paused = _pausedBeforeSettings; });
+        }
 
         void Relayout()
         {
@@ -116,6 +131,7 @@ namespace DoggoToss.Presentation
             Shop.Layout(m, l.ShopY, size.x - 2 * m, l.ShopCardSize);
             Battle.Layout(0f, l.FieldY, size.x, l.BattleFieldHeight);
             Result.Layout(size.x, size.y);
+            Settings.Layout(size.x, size.y);
         }
 
         RunPhase? _lastPhase;
