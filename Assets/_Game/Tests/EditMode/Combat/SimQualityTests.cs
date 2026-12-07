@@ -1,8 +1,9 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using DoggoToss.Core;
 using NUnit.Framework;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
 using static DoggoToss.Tests.Combat.SimHarness;
 
 namespace DoggoToss.Tests.Combat
@@ -41,14 +42,18 @@ namespace DoggoToss.Tests.Combat
         }
 
         [Test]
-        public void Tick_AllocatesZeroBytes()
+        public void AllocationCheck_Canary_DetectsAllocations()
+        {
+            // Proves the constraint below can fail: GC.GetAllocatedBytesForCurrentThread did not on Unity Mono.
+            Assert.That(() => { var _ = new int[16]; }, Is.AllocatingGCMemory());
+        }
+
+        [Test]
+        public void Tick_AllocatesZeroBytes_IncludingSpawns()
         {
             var sim = new CombatSim(B, StrongBag(), B.Waves[1], 3);
-            for (int i = 0; i < 120; i++) sim.Tick();
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 600; i++) sim.Tick();
-            long after = GC.GetAllocatedBytesForCurrentThread();
-            Assert.That(after - before, Is.EqualTo(0), "CombatSim.Tick must not allocate");
+            for (int i = 0; i < 30; i++) sim.Tick(); // warm-up; wave 2 still spawns at 1.5 s steps after this
+            Assert.That(() => { for (int i = 0; i < 600; i++) sim.Tick(); }, Is.Not.AllocatingGCMemory());
         }
     }
 

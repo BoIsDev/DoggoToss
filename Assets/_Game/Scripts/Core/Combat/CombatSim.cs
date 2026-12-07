@@ -18,6 +18,7 @@ namespace DoggoToss.Core
         readonly RunState _run;
         readonly WaveDef _wave;
         readonly float[] _spawnTimes;
+        readonly EnemyDef[] _spawnDefs; // resolved once: BalanceDef.Enemy() allocates a lambda per lookup
         readonly EnemyState[] _enemies = new EnemyState[MaxEnemies];
         readonly CombatEvent[] _events = new CombatEvent[MaxEvents];
         XorShift _rng;
@@ -37,6 +38,8 @@ namespace DoggoToss.Core
             _wave = wave;
             _rng = new XorShift(seed);
             _spawnTimes = BuildSpawnTimes(wave.SpawnCodes, _c);
+            _spawnDefs = new EnemyDef[wave.SpawnCodes.Length];
+            for (int i = 0; i < _spawnDefs.Length; i++) _spawnDefs[i] = balance.Enemy(wave.SpawnCodes[i]);
             InitItems();
         }
 
@@ -81,8 +84,7 @@ namespace DoggoToss.Core
             // Small epsilon: spawn times are sums of floats, ticks are multiples of Dt.
             while (_nextSpawn < _spawnTimes.Length && _spawnTimes[_nextSpawn] <= Time + 1e-4f)
             {
-                var def = _balance.Enemy(_wave.SpawnCodes[_nextSpawn]);
-                Spawn(def, 0f, _nextSpawn % _c.LaneY.Length);
+                Spawn(_spawnDefs[_nextSpawn], 0f, _nextSpawn % _c.LaneY.Length);
                 _nextSpawn++;
             }
         }
