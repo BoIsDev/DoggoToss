@@ -13,9 +13,10 @@ namespace DoggoToss.Core
         public int LeakDamage { get; }
         public int FromWave { get; }
         public bool Flying { get; }
+        public EnemySkill Skills { get; }
 
         public EnemyDef(string id, char code, string name, float hpFactor, int fixedHp, float speedFactor,
-            int armor, int leakDamage, int fromWave, bool flying)
+            int armor, int leakDamage, int fromWave, bool flying, EnemySkill skills = EnemySkill.None)
         {
             Id = id;
             Code = code;
@@ -27,6 +28,7 @@ namespace DoggoToss.Core
             LeakDamage = leakDamage;
             FromWave = fromWave;
             Flying = flying;
+            Skills = skills;
         }
     }
 }

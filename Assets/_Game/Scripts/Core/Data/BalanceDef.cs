@@ -11,15 +11,17 @@ namespace DoggoToss.Core
         public IReadOnlyList<EnemyDef> Enemies { get; }
         public IReadOnlyList<WaveDef> Waves { get; }
         public EconomyDef Economy { get; }
+        public CombatDef Combat { get; }
 
         public BalanceDef(int version, IEnumerable<ItemDef> items, IEnumerable<EnemyDef> enemies,
-            IEnumerable<WaveDef> waves, EconomyDef economy)
+            IEnumerable<WaveDef> waves, EconomyDef economy, CombatDef combat)
         {
             Version = version;
             Items = items.ToArray();
             Enemies = enemies.ToArray();
             Waves = waves.ToArray();
             Economy = economy;
+            Combat = combat;
         }
 
         public ItemDef Item(string id) => Items.First(i => i.Id == id);

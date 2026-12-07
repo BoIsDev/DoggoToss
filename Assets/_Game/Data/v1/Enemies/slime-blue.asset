@@ -22,3 +22,4 @@ MonoBehaviour:
   leakDamage: 20
   fromWave: 1
   flying: 0
+  skills: 0

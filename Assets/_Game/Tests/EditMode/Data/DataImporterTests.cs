@@ -82,8 +82,8 @@ namespace DoggoToss.Tests.Data
             {
                 var a = actual.Enemies[i];
                 var e = expected.Enemies[i];
-                Assert.That((a.Id, a.Code, a.Name, a.HpFactor, a.FixedHp, a.SpeedFactor, a.Armor, a.LeakDamage, a.FromWave, a.Flying),
-                    Is.EqualTo((e.Id, e.Code, e.Name, e.HpFactor, e.FixedHp, e.SpeedFactor, e.Armor, e.LeakDamage, e.FromWave, e.Flying)));
+                Assert.That((a.Id, a.Code, a.Name, a.HpFactor, a.FixedHp, a.SpeedFactor, a.Armor, a.LeakDamage, a.FromWave, a.Flying, a.Skills),
+                    Is.EqualTo((e.Id, e.Code, e.Name, e.HpFactor, e.FixedHp, e.SpeedFactor, e.Armor, e.LeakDamage, e.FromWave, e.Flying, e.Skills)));
             }
 
             Assert.That(actual.Waves.Select(w => (w.Number, w.SpawnCodes)),
@@ -94,6 +94,14 @@ namespace DoggoToss.Tests.Data
             Assert.That((ae.StartCoins, ae.StartHp, ae.SellRatio, ae.RerollBase),
                 Is.EqualTo((ee.StartCoins, ee.StartHp, ee.SellRatio, ee.RerollBase)));
             Assert.That(ae.WaveRewards, Is.EqualTo(ee.WaveRewards));
+
+            foreach (var f in typeof(CombatDef).GetFields())
+            {
+                var av = f.GetValue(actual.Combat);
+                var ev = f.GetValue(expected.Combat);
+                if (ev is float[] arr) Assert.That((float[])av, Is.EqualTo(arr), f.Name);
+                else Assert.That(av, Is.EqualTo(ev), f.Name);
+            }
         }
     }
 }

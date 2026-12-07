@@ -12,7 +12,34 @@ namespace DoggoToss.Core
 
         public static BalanceDef Build() => new BalanceDef(1, Items(), Enemies(), Waves(),
             new EconomyDef(startCoins: 18, startHp: 100, waveRewards: new[] { 14, 16, 18, 20 },
-                sellRatio: 0.75f, rerollBase: 2));
+                sellRatio: 0.75f, rerollBase: 2),
+            Combat());
+
+        static CombatDef Combat() => new CombatDef
+        {
+            // Field & path (GD 6.1). Convergence: lane kept until p 0.55, then lerp to y 0.70 at p 1 [Claude reading].
+            DoggoX = 0.16f, DoggoY = 0.70f,
+            PathStartX = 1.08f, PathEndX = 0.28f,
+            LaneY = new[] { 0.53f, 0.68f, 0.83f },
+            ConvergeFromP = 0.55f, ConvergeY = 0.70f,
+            BaseSpeed = 0.0384f,
+            FieldMinX = 0f, FieldMaxX = 1.12f, FieldMinY = 0.45f, FieldMaxY = 0.95f, // [Claude] GD gives no edge numbers
+            // Throwing (GD 6.1)
+            ThrowMotion = 0.9583f, ThrowRelease = 0.625f,
+            StartOffset = 0.3f, StartOffsetStep = 0.28f,
+            // Damage (GD 4.2)
+            CritCap = 0.5f, CritMultiplier = 2f,
+            // Projectiles (GD 4.2, 6.2)
+            ArcDuration = 0.48f, ArcHeight = 0.13f,
+            PierceDuration = 0.85f, PierceCurve = 0.018f, PierceRadius = 0.055f,
+            TennisHopDuration = 0.24f, TennisHopHeight = 0.07f, TennisHopRadius = 0.32f, TennisHopFactor = 0.72f,
+            WaterRadius = 0.18f, WaterSlow = 0.5f,
+            BoneHealCapPerWave = 10,
+            // Enemies & waves (GD 7, 8)
+            EnrageHpRatio = 0.5f, EnrageSpeedMul = 1.3f,
+            SpawnGap = 1.5f, FlyerGroupGap = 0.25f, BossGap = 2f,
+            RunWaveCount = 2, // [Claude] M2 plays waves 1-2; M3 sets 5
+        };
 
         static IEnumerable<ItemDef> Items() => new[]
         {
@@ -47,8 +74,8 @@ namespace DoggoToss.Core
         static IEnumerable<EnemyDef> Enemies() => new[]
         {
             new EnemyDef("slime-blue", 'B', "Blue Slime", 1f, 0, 1f, 0, 20, 1, false),
-            new EnemyDef("slime-red", 'R', "Red Slime", .8f, 0, 1.15f, 0, 20, 1, false),
-            new EnemyDef("monkey", 'M', "Monkey", .9f, 0, 1.1f, 0, 20, 2, false),
+            new EnemyDef("slime-red", 'R', "Red Slime", .8f, 0, 1.15f, 0, 20, 1, false, EnemySkill.EnrageBelowHalf),
+            new EnemyDef("monkey", 'M', "Monkey", .9f, 0, 1.1f, 0, 20, 2, false, EnemySkill.DodgeFirstHit),
             new EnemyDef("chicken", 'C', "Chicken", .7f, 0, 1.375f, 0, 20, 3, false),
             new EnemyDef("raccoon", 'Q', "Raccoon", 1f, 0, 1f, 0, 20, 3, false),
             new EnemyDef("bat", 'A', "Bat", .45f, 0, 1.3f, 0, 20, 3, true),
