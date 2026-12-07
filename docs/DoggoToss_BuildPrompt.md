@@ -12,12 +12,12 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **4. Execute** (plan M1 xong, chờ "go") |
-| Milestone | M1 — Data & Inventory |
+| Phase Superpowers đang ở | **8. Finishing** — M1 code xong + final review đã sửa; branch `m1/data-inventory` đã push, **chờ merge vào `main`** |
+| Milestone | M1 — Data & Inventory (xong) → tiếp theo **M2 — Combat core** |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-07-m1-data-inventory-design.md` |
-| Plan mới nhất | `docs/superpowers/plans/2026-12-07-m1-data-inventory.md` |
-| Task tiếp theo | M1 Task 1 — Project bootstrap (thực thi kiểu Native: `superpowers:executing-plans`) |
-| Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI), chưa có shop; người dùng giao Claude tự quyết theo quy tắc trong file này |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-07-m1-data-inventory.md` (10/10 task xong) |
+| Task tiếp theo | (1) Merge `m1/data-inventory` → `main`. (2) Thử kéo-thả tay trong Editor + trên điện thoại (xem `docs/superpowers/evidence/m1-manual-checklist.md`). (3) `superpowers:brainstorming` cho M2 |
+| Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
 
@@ -232,5 +232,6 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
 ## 14. Nhật ký (append, mới nhất ở trên)
 
+- **2026-12-07** — M1 thực thi xong (10 task, TDD). Test: EditMode 126/126, PlayMode 10/10 (`tools/run-tests.sh`, `PLATFORM=PlayMode tools/run-tests.sh`). Final review (reviewer độc lập): 0 Critical; 2 Important đã sửa (test không còn ghi đè asset v1; touch bị OS hủy không còn bị coi là thả); 8 Minor ghi nợ trong ledger. Chưa thử trên máy thật.
 - **2026-12-07** — Tách sang repo `DoggoToss`. Brainstorm M1 xong, spec đã chốt (Approach B: logic + màn Prepare thô). Bước tiếp: plan M1.
 - **2026-12-07** — Tạo prompt này; cài plugin Superpowers. Bước tiếp: `superpowers:brainstorming` cho M1.
