@@ -110,8 +110,10 @@ namespace DoggoToss.Core
             }
         }
 
-        bool CanTakeDot(in EnemyState e) => true; // Task 6: jumping fish skip ticks
+        /// <summary>A jumping fish skips ticks; the DoT does not get extended for it (GD 6.4).</summary>
+        static bool CanTakeDot(in EnemyState e) => !e.Jumping;
 
-        void OnControlled(ref EnemyState e) { } // Task 6: cancels a boar charge
+        /// <summary>Root/stun cancels a running boar charge for good (GD 6.4).</summary>
+        static void OnControlled(ref EnemyState e) => e.Charging = false;
     }
 }

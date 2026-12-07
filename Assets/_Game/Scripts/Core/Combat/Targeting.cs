@@ -20,6 +20,6 @@ namespace DoggoToss.Core
         }
 
         public static bool CanHit(in EnemyState e, TargetMask mask) =>
-            e.Alive && mask != TargetMask.None && (!e.Def.Flying || mask == TargetMask.GroundAndAir);
+            e.Alive && !e.Jumping && mask != TargetMask.None && (!e.Def.Flying || mask == TargetMask.GroundAndAir);
     }
 }

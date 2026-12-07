@@ -22,6 +22,8 @@ namespace DoggoToss.Core
         public CombatSim Battle { get; private set; }
         public uint BattleSeed { get; private set; }
         public int LastReward { get; private set; }
+        /// <summary>Coins taken off the last reward by raccoon leaks (GD 5.1).</summary>
+        public int LastPenalty { get; private set; }
         public BalanceDef Balance => _balance;
 
         public event Action PhaseChanged;
@@ -57,7 +59,9 @@ namespace DoggoToss.Core
                     break;
                 case CombatOutcome.WaveCleared:
                     var rewards = _balance.Economy.WaveRewards;
-                    LastReward = Wave <= rewards.Count ? rewards[Wave - 1] : 0;
+                    int baseReward = Wave <= rewards.Count ? rewards[Wave - 1] : 0;
+                    LastPenalty = _balance.Combat.RaccoonPenalty * Battle.RewardStealingLeaks;
+                    LastReward = Math.Max(0, baseReward - LastPenalty);
                     Run.Coins += LastReward;
                     if (Wave >= WaveCount)
                     {

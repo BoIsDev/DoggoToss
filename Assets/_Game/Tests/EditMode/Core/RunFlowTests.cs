@@ -111,6 +111,25 @@ namespace DoggoToss.Tests.Core
             Assert.That(flow.StartBattle(), Is.False);
         }
 
+        static BalanceDef WithWave1(string codes) =>
+            new BalanceDef(B.Version, B.Items, B.Enemies, new[] { new WaveDef(1, codes) }.Concat(B.Waves.Skip(1)), B.Economy, B.Combat);
+
+        [TestCase("QQ", 8, 6)]
+        [TestCase("QQQQQQ", 0, 18)]
+        public void Raccoon_Leak_ReducesReward_NotBelowZero(string codes, int reward, int penalty)
+        {
+            var flow = new RunFlow(WithWave1(codes), 1); // starter bag: Tennis + Bone; raccoons have 100 HP
+            foreach (var uid in flow.Run.Bag.Items.Select(i => i.Uid).ToList()) flow.Inventory.Sell(uid);
+            flow.Inventory.MoveToBag(flow.Run.Stash.Get(0).Uid, new Cell(0, 0)); // Water only: too weak to stop them
+            flow.Run.Hp = 1000; // six raccoon leaks would otherwise end the run
+            int coins = flow.Run.Coins;
+            flow.StartBattle();
+            PlayUntilNotBattle(flow);
+            Assert.That(flow.LastPenalty, Is.EqualTo(penalty));
+            Assert.That(flow.LastReward, Is.EqualTo(reward));
+            Assert.That(flow.Run.Coins, Is.EqualTo(coins + reward));
+        }
+
         [Test]
         public void WaveSeeds_DependOnRunSeed()
         {

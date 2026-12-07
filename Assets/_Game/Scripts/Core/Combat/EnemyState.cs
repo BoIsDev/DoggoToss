@@ -23,5 +23,14 @@ namespace DoggoToss.Core
         public int DotItemUid;
         public float DotNextTick;
         public float DotUntil;
+        // Boar (GD 7.1)
+        public bool Charging;
+        public bool ChargeUsed;
+        public float ChargeUntil;
+        // Jumping fish (GD 7.2)
+        public float JumpTimer;
+        public bool Jumping;
+        public float JumpStart;
+        public float JumpFromP;
     }
 }

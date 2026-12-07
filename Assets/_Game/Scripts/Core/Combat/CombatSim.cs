@@ -134,18 +134,66 @@ namespace DoggoToss.Core
             {
                 ref var e = ref _enemies[i];
                 if (!e.Alive) continue;
-                if (Controlled(in e)) continue; // rooted/stunned: no movement (GD 6.4)
-                float speed = _c.BaseSpeed * e.Def.SpeedFactor;
-                if (e.Enraged) speed *= _c.EnrageSpeedMul;
-                if (Time < e.SlowUntil) speed *= e.SlowMul;
-                e.P += speed * Dt;
-                if (e.P < 1f) continue;
+                if (!Move(ref e)) continue;
 
                 e.P = 1f;
                 e.Alive = false;
+                e.Jumping = false;
                 _run.Hp -= e.Def.LeakDamage;
+                if ((e.Def.Skills & EnemySkill.StealsReward) != 0) RewardStealingLeaks++;
                 Emit(CombatEventType.Leak, enemyId: e.Id, amount: e.Def.LeakDamage, pos: EnemyPos(i), code: e.Def.Code);
             }
+        }
+
+        /// <summary>Raccoon-type leaks this wave (RunFlow lowers the reward for each, GD 5.1).</summary>
+        public int RewardStealingLeaks { get; private set; }
+
+        /// <summary>Advances one enemy by a tick; true when it reached Doggo (p ≥ 1).</summary>
+        bool Move(ref EnemyState e)
+        {
+            bool controlled = Controlled(in e);
+
+            if ((e.Def.Skills & EnemySkill.Jumper) != 0)
+            {
+                if (e.Jumping)
+                {
+                    // Linear hop of FishJumpDistance over FishJumpDuration; no normal walking mid-air.
+                    float u = (Time + Dt - e.JumpStart) / _c.FishJumpDuration;
+                    if (u >= 1f - 1e-4f) { u = 1f; e.Jumping = false; }
+                    e.P = e.JumpFromP + _c.FishJumpDistance * u;
+                    return e.P >= 1f;
+                }
+                if (!controlled)
+                {
+                    e.JumpTimer += Dt;
+                    if (e.JumpTimer >= _c.FishJumpInterval - 1e-4f)
+                    {
+                        e.JumpTimer = 0f;
+                        e.Jumping = true;
+                        e.JumpStart = Time;
+                        e.JumpFromP = e.P;
+                        e.P = e.JumpFromP + _c.FishJumpDistance * (Dt / _c.FishJumpDuration);
+                        return e.P >= 1f;
+                    }
+                }
+            }
+
+            if (controlled) return false; // rooted/stunned: no movement (GD 6.4)
+
+            if ((e.Def.Skills & EnemySkill.ChargeOnce) != 0 && !e.ChargeUsed && e.P >= _c.BoarChargeAtP)
+            {
+                e.ChargeUsed = true;
+                e.Charging = true;
+                e.ChargeUntil = Time + _c.BoarChargeDuration;
+            }
+            if (e.Charging && Time >= e.ChargeUntil - 1e-4f) e.Charging = false;
+
+            float speed = _c.BaseSpeed * e.Def.SpeedFactor;
+            if (e.Enraged) speed *= _c.EnrageSpeedMul;
+            if (e.Charging) speed *= _c.BoarChargeMul;
+            if (Time < e.SlowUntil) speed *= e.SlowMul;
+            e.P += speed * Dt;
+            return e.P >= 1f;
         }
 
         void ResolveOutcome()
@@ -182,6 +230,8 @@ namespace DoggoToss.Core
         }
 
         // ---- test hooks ----
+
+        internal void DebugSetJumpTimer(int slot, float seconds) => _enemies[slot].JumpTimer = seconds;
 
         internal void DebugSetHp(int slot, int hp)
         {
