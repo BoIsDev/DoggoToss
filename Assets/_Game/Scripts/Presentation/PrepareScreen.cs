@@ -19,6 +19,8 @@ namespace DoggoToss.Presentation
         public SuppliesZone Supplies { get; private set; }
         public RectTransform ItemLayer { get; private set; }
         public IReadOnlyDictionary<int, Buffs> CurrentBuffs { get; private set; } = new Dictionary<int, Buffs>();
+        public ItemDetailPanel Detail { get; private set; }
+        DebugPanel _debug;
 
         readonly Dictionary<int, ItemView> _views = new Dictionary<int, ItemView>();
         HudView _hud;
@@ -33,6 +35,7 @@ namespace DoggoToss.Presentation
             Run = run;
             if (_hud == null) Build();
             Service.Changed += Refresh;
+            Detail.Hide();
             foreach (var v in _views.Values) Destroy(v.gameObject);
             _views.Clear();
             Relayout();
@@ -47,6 +50,8 @@ namespace DoggoToss.Presentation
             ItemLayer = UiFactory.Rect("Items", Stage);
             UiFactory.Stretch(ItemLayer);
             ItemLayer.pivot = new Vector2(0f, 1f);
+            _debug = DebugPanel.Create(Stage, this);
+            Detail = ItemDetailPanel.Create(Stage, this);
         }
 
         void OnRectTransformDimensionsChange()
@@ -73,6 +78,12 @@ namespace DoggoToss.Presentation
             Backpack.Layout((w - bagSize) / 2f, bagY, cell);
             StashRow.Layout((w - stashWidth) / 2f, stashY, stashCell);
             Supplies.Layout(m, suppliesY, w - 2 * m, LayoutMath.SuppliesHeight);
+
+            // Field area between HUD and backpack: debug buttons (dev builds) and the item detail panel.
+            float fieldY = LayoutMath.HudHeight;
+            _debug.Layout(m, fieldY, w - 2 * m);
+            float detailY = fieldY + (Debug.isDebugBuild ? DebugPanel.Height + g : 0f);
+            Detail.Layout(m, detailY, w - 2 * m, Mathf.Max(120f, bagY - g - detailY));
             Refresh();
         }
 
@@ -95,6 +106,7 @@ namespace DoggoToss.Presentation
                 if (item != null) PlaceInStash(ViewFor(item), item, slot);
             }
             _hud.Render(Run);
+            if (Detail.ShownUid >= 0) Detail.Show(Detail.ShownUid);
         }
 
         public ItemView ViewOf(int uid) => _views.TryGetValue(uid, out var v) ? v : null;
@@ -105,15 +117,9 @@ namespace DoggoToss.Presentation
             {
                 view = ItemView.Create(ItemLayer, item);
                 _views[item.Uid] = view;
-                OnItemViewCreated(view);
             }
             return view;
         }
-
-        /// <summary>Hook for input wiring (drag/tap) added by DragController.</summary>
-        public System.Action<ItemView> ItemViewCreated;
-
-        void OnItemViewCreated(ItemView view) => ItemViewCreated?.Invoke(view);
 
         void PlaceInBag(ItemView view, ItemInstance item)
         {

@@ -51,6 +51,7 @@ namespace DoggoToss.Editor
             UiFactory.Stretch(stage);
             stage.gameObject.AddComponent<SafeAreaFitter>();
             var screen = stage.gameObject.AddComponent<PrepareScreen>();
+            stage.gameObject.AddComponent<DragController>();
 
             var boot = canvasGo.AddComponent<Bootstrap>();
             var so = new SerializedObject(boot);

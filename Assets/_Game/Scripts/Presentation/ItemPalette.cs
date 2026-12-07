@@ -1,3 +1,4 @@
+using DoggoToss.Core;
 using UnityEngine;
 
 namespace DoggoToss.Presentation
@@ -39,5 +40,21 @@ namespace DoggoToss.Presentation
         public static Color Border(Color baseColor, int level) => Color.Lerp(baseColor, Ink, 0.25f + 0.15f * level);
 
         public static float BorderWidth(int level) => 2f * level;
+
+        /// <summary>One-word label that is unique per item ("Bone Biscuit" → "Biscuit", not "Bone").</summary>
+        public static string ShortName(ItemDef def)
+        {
+            switch (def.Id)
+            {
+                case "bone-biscuit": return "Biscuit";
+                case "rubber-chicken": return "Chicken";
+                case "treat-jar": return "Jar";
+                default:
+                    int space = def.Name.IndexOf(' ');
+                    return space > 0 ? def.Name.Substring(0, space) : def.Name;
+            }
+        }
+
+        public static string Percent(float value) => Mathf.RoundToInt(value * 100f) + "%";
     }
 }

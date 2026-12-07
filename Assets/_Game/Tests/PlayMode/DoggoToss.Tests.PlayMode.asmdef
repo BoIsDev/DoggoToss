@@ -1,0 +1,9 @@
+{
+    "name": "DoggoToss.Tests.PlayMode",
+    "rootNamespace": "DoggoToss.Tests",
+    "references": ["DoggoToss.Core", "DoggoToss.Data", "DoggoToss.Presentation", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

@@ -1,0 +1,204 @@
+using DoggoToss.Core;
+using UnityEngine;
+
+namespace DoggoToss.Presentation
+{
+    /// <summary>
+    /// Drag & drop on the Prepare screen. Only calls InventoryService.Preview while moving and Drop on release;
+    /// cancelling never touches the service, so an interrupted drag cannot change the run.
+    /// </summary>
+    [RequireComponent(typeof(PrepareScreen))]
+    public sealed class DragController : MonoBehaviour
+    {
+        /// <summary>
+        /// How far (in backpack cells) the grabbed cell floats above the finger. Every drop zone is judged at that
+        /// floating point, so it must stay small enough that the bottom bag row, the stash and Supplies all remain
+        /// reachable (a full cell put the finger on the stash while aiming at the bottom row).
+        /// </summary>
+        public const float LiftCells = 0.4f;
+        const float LiftScale = 1.1f;
+        const float ReturnSeconds = 0.15f;
+
+        PrepareScreen _screen;
+        Canvas _canvas;
+
+        int _uid = -1;
+        int _pointerId;
+        Cell _grab;
+        ItemView _view;
+        Vector2Int _screenSize;
+
+        ItemView _returning;
+        Vector2 _returnFrom, _returnTo;
+        float _returnT;
+
+        public bool IsDragging => _uid >= 0;
+
+        void Awake()
+        {
+            _screen = GetComponent<PrepareScreen>();
+            _canvas = GetComponentInParent<Canvas>().rootCanvas;
+        }
+
+        Camera Cam => _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera;
+
+        public void Tap(int uid)
+        {
+            if (IsDragging) return;
+            var panel = _screen.Detail;
+            if (panel.ShownUid == uid) panel.Hide();
+            else panel.Show(uid);
+        }
+
+        public void Begin(int uid, int pointerId, Vector2 screen)
+        {
+            if (IsDragging) return; // a second finger is ignored while one drag is active
+            var run = _screen.Run;
+            var view = _screen.ViewOf(uid);
+            if (view == null) return;
+
+            _uid = uid;
+            _pointerId = pointerId;
+            _view = view;
+            _screenSize = new Vector2Int(Screen.width, Screen.height);
+            _screen.Detail.Hide();
+
+            var fp = view.Item.Def.Footprint;
+            if (run.Bag.TryGetAnchor(uid, out var anchor) && _screen.Backpack.TryScreenToCell(screen, Cam, out var cell))
+                _grab = DragMath.GrabOffset(fp, anchor, cell);
+            else
+                _grab = fp.Cells[0];
+
+            FinishReturn();
+            view.Rect.SetAsLastSibling();
+            view.SetRaycast(false);
+            view.Render(view.Item, _screen.CurrentBuffs.ContainsKey(uid), _screen.Backpack.Cell);
+            Move(pointerId, screen);
+        }
+
+        public void Move(int pointerId, Vector2 screen)
+        {
+            if (!IsDragging || pointerId != _pointerId) return;
+            float cell = _screen.Backpack.Cell;
+            float step = cell + LayoutMath.Spacing;
+
+            // The piece floats a little above the finger so the finger does not hide it.
+            var hot = Hot(screen);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_screen.ItemLayer, hot, Cam, out var local);
+            var grabCenter = new Vector2(_grab.X * step + cell / 2f, _grab.Y * step + cell / 2f) * LiftScale;
+            _view.Rect.localScale = new Vector3(LiftScale, LiftScale, 1f);
+            _view.Rect.anchoredPosition = new Vector2(local.x - grabCenter.x, local.y + grabCenter.y);
+
+            ShowPreview(Resolve(screen, hot));
+        }
+
+        public void End(int pointerId, Vector2 screen)
+        {
+            if (!IsDragging || pointerId != _pointerId) return;
+            var target = Resolve(screen, Hot(screen));
+            var uid = _uid;
+            var from = _view.Rect.anchoredPosition;
+            var view = _view;
+            Clear();
+
+            bool ok = target.HasValue && _screen.Service.Drop(uid, target.Value).Ok;
+            if (!ok)
+            {
+                _screen.Refresh();
+                StartReturn(view, from);
+            }
+        }
+
+        public void Cancel()
+        {
+            if (!IsDragging) return;
+            var view = _view;
+            var from = view.Rect.anchoredPosition;
+            Clear();
+            _screen.Refresh();
+            StartReturn(view, from);
+        }
+
+        void Update()
+        {
+            if (IsDragging && (Screen.width != _screenSize.x || Screen.height != _screenSize.y)) Cancel();
+
+            if (_returning == null) return;
+            _returnT += Time.unscaledDeltaTime / ReturnSeconds;
+            _returning.Rect.anchoredPosition = Vector2.Lerp(_returnFrom, _returnTo, Mathf.SmoothStep(0f, 1f, _returnT));
+            if (_returnT >= 1f) FinishReturn();
+        }
+
+        void OnApplicationFocus(bool focus) { if (!focus) Cancel(); }
+        void OnApplicationPause(bool paused) { if (paused) Cancel(); }
+        void OnDisable() => Cancel();
+
+        Vector2 Hot(Vector2 finger) => finger + new Vector2(0f, LiftCells * _screen.Backpack.Cell * _canvas.scaleFactor);
+
+        /// <summary>Zones are judged where the piece is (hot point); Supplies also accepts the finger itself.</summary>
+        DropTarget? Resolve(Vector2 finger, Vector2 hot)
+        {
+            bool overSupplies = _screen.Supplies.Contains(finger, Cam) || _screen.Supplies.Contains(hot, Cam);
+            int hotSlot = _screen.StashRow.TryScreenToSlot(hot, Cam, out var hs) ? hs : -1;
+            int fingerSlot = _screen.StashRow.TryScreenToSlot(finger, Cam, out var fs) ? fs : -1;
+            bool overBag = _screen.Backpack.TryScreenToCell(hot, Cam, out var cell);
+            return DragMath.ResolveTarget(overSupplies, hotSlot, fingerSlot, overBag, cell, _grab);
+        }
+
+        void ShowPreview(DropTarget? target)
+        {
+            _screen.Backpack.ClearHighlight();
+            _screen.StashRow.ClearHighlight();
+            _screen.Supplies.ShowSellPrice(null);
+            if (!target.HasValue) return;
+
+            var t = target.Value;
+            var p = _screen.Service.Preview(_uid, t);
+            var bag = _screen.Run.Bag;
+            switch (t.Kind)
+            {
+                case DropTargetKind.Supplies:
+                    _screen.Supplies.ShowSellPrice(p.SellPrice);
+                    break;
+                case DropTargetKind.StashSlot:
+                    _screen.StashRow.Highlight(t.Slot, p.Kind == DropKind.Stash ? ItemPalette.Valid : ItemPalette.Invalid);
+                    break;
+                default:
+                    if (p.Kind == DropKind.Merge)
+                    {
+                        foreach (var c in bag.CellsOf(p.TargetUid)) _screen.Backpack.Highlight(c, ItemPalette.Merge);
+                        break;
+                    }
+                    var color = p.Kind == DropKind.Place ? ItemPalette.Valid : ItemPalette.Invalid;
+                    foreach (var offset in _view.Item.Def.Footprint.Cells) _screen.Backpack.Highlight(t.Anchor + offset, color);
+                    break;
+            }
+        }
+
+        void Clear()
+        {
+            _screen.Backpack.ClearHighlight();
+            _screen.StashRow.ClearHighlight();
+            _screen.Supplies.ShowSellPrice(null);
+            if (_view != null) _view.SetRaycast(true);
+            _uid = -1;
+            _view = null;
+        }
+
+        void StartReturn(ItemView view, Vector2 from)
+        {
+            if (view == null) return;
+            _returning = view;
+            _returnTo = view.Rect.anchoredPosition; // Refresh already put it back at its home position
+            _returnFrom = from;
+            _returnT = 0f;
+            view.Rect.anchoredPosition = from;
+        }
+
+        void FinishReturn()
+        {
+            if (_returning != null) _returning.Rect.anchoredPosition = _returnTo;
+            _returning = null;
+        }
+    }
+}

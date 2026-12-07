@@ -31,7 +31,8 @@ namespace DoggoToss.Presentation
                 var fill = UiFactory.Image("Fill", border.transform, Color.white);
                 view._tiles.Add((border, fill, glow, c));
             }
-            view._label = UiFactory.Text("Label", rt, ShortName(item.Def.Name), 30, TextAnchor.MiddleCenter, ItemPalette.Ink);
+            rt.gameObject.AddComponent<ItemInput>();
+            view._label = UiFactory.Text("Label", rt, ItemPalette.ShortName(item.Def), 30, TextAnchor.MiddleCenter, ItemPalette.Ink);
             return view;
         }
 
@@ -59,8 +60,13 @@ namespace DoggoToss.Presentation
                 glow.enabled = buffed;
                 border.color = ItemPalette.Border(baseColor, item.Level);
                 fill.color = baseColor;
+                // Border only on the piece's outer edges: inner edges run the fill to the tile edge.
                 var fr = (RectTransform)fill.transform;
-                UiFactory.Stretch(fr, bw);
+                UiFactory.Stretch(fr);
+                fr.offsetMin = new Vector2(occupied.Contains(c + new Cell(-1, 0)) ? 0f : bw,
+                    occupied.Contains(c + new Cell(0, 1)) ? 0f : bw);
+                fr.offsetMax = new Vector2(occupied.Contains(c + new Cell(1, 0)) ? 0f : -bw,
+                    occupied.Contains(c + new Cell(0, -1)) ? 0f : -bw);
             }
 
             var first = fp.Cells[0];
@@ -71,12 +77,6 @@ namespace DoggoToss.Presentation
         public void SetRaycast(bool on)
         {
             foreach (var t in _tiles) t.border.raycastTarget = on;
-        }
-
-        static string ShortName(string name)
-        {
-            int space = name.IndexOf(' ');
-            return space > 0 ? name.Substring(0, space) : name;
         }
     }
 }

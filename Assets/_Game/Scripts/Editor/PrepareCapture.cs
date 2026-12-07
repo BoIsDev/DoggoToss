@@ -17,9 +17,25 @@ namespace DoggoToss.Editor
         {
             Capture("docs/superpowers/evidence/m1-prepare-1080x1920.png", 1080, 1920);
             Capture("docs/superpowers/evidence/m1-prepare-1170x2532.png", 1170, 2532);
+            Capture("docs/superpowers/evidence/m1-prepare-buff-detail.png", 1080, 1920, BuffAndDetailScenario);
         }
 
-        public static void Capture(string outPath, int width, int height)
+        /// <summary>Biscuit under Tennis (buff outline), a merged Tennis L2, and Tennis' detail panel open.</summary>
+        static void BuffAndDetailScenario(Bootstrap boot, PrepareScreen screen)
+        {
+            var svc = boot.Service;
+            var run = boot.Run;
+            var biscuit = svc.AddToStash(run.Balance.Item("bone-biscuit"));
+            svc.MoveToBag(biscuit.Uid, new DoggoToss.Core.Cell(2, 1));
+            var extra = svc.AddToStash(run.Balance.Item("tennis-ball"));
+            int tennis = System.Linq.Enumerable.First(run.Bag.Items, i => i.Def.Id == "tennis-ball").Uid;
+            svc.Merge(extra.Uid, tennis);
+            svc.AddToStash(run.Balance.Item("frisbee"));
+            screen.Detail.Show(tennis);
+        }
+
+        public static void Capture(string outPath, int width, int height,
+            System.Action<Bootstrap, PrepareScreen> scenario = null)
         {
             EditorSceneManager.OpenScene(PrepareSceneBuilder.ScenePath);
             var cam = Camera.main;
@@ -37,9 +53,12 @@ namespace DoggoToss.Editor
             canvasRt.sizeDelta = new Vector2(width / scale, height / scale);
             canvas.scaleFactor = scale;
 
-            Object.FindFirstObjectByType<Bootstrap>().NewRun();
+            var boot = Object.FindFirstObjectByType<Bootstrap>();
+            boot.NewRun();
             Canvas.ForceUpdateCanvases();
-            Object.FindFirstObjectByType<PrepareScreen>().Relayout();
+            var screen = Object.FindFirstObjectByType<PrepareScreen>();
+            screen.Relayout();
+            scenario?.Invoke(boot, screen);
             Canvas.ForceUpdateCanvases();
             cam.Render();
 
