@@ -44,6 +44,7 @@ namespace DoggoToss.Presentation
         public BattleView Battle { get; private set; }
         public ResultPanel Result { get; private set; }
         public SettingsPanel Settings { get; private set; }
+        public TutorialOverlay Tutorial { get; private set; }
         public HudView Hud => _screen.Hud;
         bool _pausedBeforeSettings;
         public float Speed { get; private set; } = 1f;
@@ -73,6 +74,19 @@ namespace DoggoToss.Presentation
             _accumulator = 0;
             Relayout();
             OnPhaseChanged();
+            StartTutorialIfNeeded();
+        }
+
+        Bootstrap Boot => GetComponentInParent<Bootstrap>();
+
+        /// <summary>First run only (or after "Replay tutorial"), and only while preparing.</summary>
+        void StartTutorialIfNeeded()
+        {
+            var boot = Boot;
+            Tutorial.Stop();
+            if (boot == null || boot.Settings == null || boot.Settings.TutorialDone || _flow.Phase != RunPhase.Prepare) return;
+            Tutorial.Begin(() => _flow.Phase);
+            Settings.transform.SetAsLastSibling();
         }
 
         void Build()
@@ -102,6 +116,14 @@ namespace DoggoToss.Presentation
             _screen.LaidOut += Relayout;
             Settings = SettingsPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
             _screen.Hud.SettingsClicked = OpenSettings;
+            Tutorial = TutorialOverlay.Create(stage, _screen, this);
+            Tutorial.Finished += () => { var b = Boot; if (b == null) return; b.Settings.TutorialDone = true; b.SaveSettings(); };
+            Settings.ReplayTutorialRequested += () =>
+            {
+                var b = Boot;
+                if (b != null) { b.Settings.TutorialDone = false; b.SaveSettings(); }
+                StartTutorialIfNeeded();
+            };
             _screen.Hud.PauseClicked = () => Paused = !Paused;
             _screen.Hud.SpeedClicked = () => { Speed = Speed >= 4f ? 1f : Speed * 2f; RefreshHud(); };
         }
