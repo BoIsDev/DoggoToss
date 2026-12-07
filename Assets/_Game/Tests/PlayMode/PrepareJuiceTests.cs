@@ -20,6 +20,7 @@ namespace DoggoToss.Tests.PlayMode
         public IEnumerator SetUp()
         {
             Juice.ReduceMotion = false;
+            SettingsTests.ResetPrefs(tutorialDone: true); // never inherit the developer's saved settings
             SceneManager.LoadScene("Prepare");
             yield return null;
             yield return null;

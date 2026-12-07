@@ -24,6 +24,8 @@ namespace DoggoToss.Presentation
         public Action PauseClicked;
         public Action DevClicked;
         public Button DevButton { get; private set; }
+        public Button SettingsButton { get; private set; }
+        public Action SettingsClicked;
         public Action SpeedClicked;
 
         public static HudView Create(Transform parent)
@@ -40,6 +42,8 @@ namespace DoggoToss.Presentation
             view._speed = UiFactory.Button("Speed", rt, "1x", ItemPalette.Panel, () => view.SpeedClicked?.Invoke(), out view._speedLabel);
             view.DevButton = UiFactory.Button("Dev", rt, "DEV", ItemPalette.Panel, () => view.DevClicked?.Invoke(), out _);
             view.DevButton.gameObject.SetActive(Debug.isDebugBuild);
+            view.SettingsButton = UiFactory.Button("Settings", rt, "Settings", ItemPalette.Panel, () => view.SettingsClicked?.Invoke(), out var settingsLabel);
+            settingsLabel.fontSize = 26;
             view.SetBattleControls(false, false, 1f);
             return view;
         }
@@ -56,6 +60,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)_pause.transform, width - m - 150, m + 52, 150, 48);
             UiFactory.Place((RectTransform)_speed.transform, width - m - 150 - 8 - 90, m + 52, 90, 48);
             UiFactory.Place((RectTransform)DevButton.transform, width * 0.45f, m + 52, 90, 44);
+            UiFactory.Place((RectTransform)SettingsButton.transform, width * 0.45f + 100f, m + 52, 130, 44);
             _shownHp = -1;
         }
 

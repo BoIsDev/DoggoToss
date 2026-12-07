@@ -34,6 +34,7 @@ namespace DoggoToss.Tests.PlayMode
         [UnityTest]
         public IEnumerator PlayRunWithShopOnly()
         {
+            SettingsTests.ClearPrefs(); // first launch: the tutorial shows
             SceneManager.LoadScene("Prepare");
             yield return null;
             _bot = new UiBot(1080, 1920, "docs/superpowers/evidence/playtest-shop");
@@ -42,6 +43,12 @@ namespace DoggoToss.Tests.PlayMode
             _boot = Object.FindFirstObjectByType<Bootstrap>();
             _screen = Object.FindFirstObjectByType<PrepareScreen>();
             _run = Object.FindFirstObjectByType<RunScreen>();
+
+            _bot.Note($"tutorial shown={_run.Tutorial.IsShown} text='{_run.Tutorial.Text}'");
+            _bot.Screenshot("tutorial");
+            _bot.Tap(_bot.ScreenOf((RectTransform)_run.Tutorial.SkipButton.transform));
+            yield return null;
+            _bot.Note($"after Skip tutorial shown={_run.Tutorial.IsShown}");
 
             while (Flow.Phase == RunPhase.Prepare)
             {

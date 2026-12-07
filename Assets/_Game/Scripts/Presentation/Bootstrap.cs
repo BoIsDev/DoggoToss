@@ -16,7 +16,31 @@ namespace DoggoToss.Presentation
         public RunState Run => Flow.Run;
         public InventoryService Service => Flow.Inventory;
 
-        void Awake() => NewRun();
+        public GameSettings Settings { get; private set; }
+        static readonly PlayerPrefsStore Store = new PlayerPrefsStore();
+
+        void Awake()
+        {
+            Settings = GameSettings.Load(Store);
+            ApplySettings();
+            NewRun();
+        }
+
+        /// <summary>Pushes the settings into the audio and juice systems (call after any change).</summary>
+        public void ApplySettings()
+        {
+            AudioPlayer.SfxVolume = Settings.SfxVolume;
+            AudioPlayer.MusicVolume = Settings.MusicVolume;
+            AudioPlayer.RefreshMusicVolume();
+            Juice.ReduceMotion = Settings.ReduceMotion;
+        }
+
+        public void SaveSettings()
+        {
+            ApplySettings();
+            Settings.Save(Store);
+            PlayerPrefs.Save();
+        }
 
         public void NewRun()
         {

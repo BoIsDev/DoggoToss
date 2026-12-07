@@ -12,6 +12,7 @@ namespace DoggoToss.Tests.PlayMode
         [UnityTest]
         public IEnumerator AudioPool_ManyPlays_NoThrow()
         {
+            SettingsTests.ResetPrefs(tutorialDone: true); // never inherit the developer's saved settings
             SceneManager.LoadScene("Prepare");
             yield return null;
             yield return null;

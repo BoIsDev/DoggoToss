@@ -1,0 +1,101 @@
+using System.Collections;
+using DoggoToss.Core;
+using DoggoToss.Presentation;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace DoggoToss.Tests.PlayMode
+{
+    public class SettingsTests
+    {
+        Bootstrap _boot;
+
+        /// <summary>Known settings before a scene loads (defaults; tutorial already seen unless a test wants it).</summary>
+        public static void ResetPrefs(bool tutorialDone)
+        {
+            ClearPrefs();
+            if (tutorialDone) PlayerPrefs.SetInt(GameSettings.TutorialDoneKey, 1);
+        }
+
+        public static void ClearPrefs()
+        {
+            foreach (var k in new[] { GameSettings.MusicKey, GameSettings.SfxKey, GameSettings.ReduceMotionKey, GameSettings.TutorialDoneKey })
+                PlayerPrefs.DeleteKey(k);
+            Juice.ReduceMotion = false;
+        }
+
+        IEnumerator Load()
+        {
+            SceneManager.LoadScene("Prepare");
+            yield return null;
+            yield return null;
+            _boot = Object.FindFirstObjectByType<Bootstrap>();
+        }
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            ClearPrefs();
+            yield return Load();
+        }
+
+        [TearDown]
+        public void TearDown() => ClearPrefs();
+
+        [UnityTest]
+        public IEnumerator Settings_SurviveSceneReload()
+        {
+            Assert.That(_boot.Settings.MusicVolume, Is.EqualTo(GameSettings.DefaultMusic).Within(1e-5f));
+            _boot.Settings.MusicVolume = 0.5f;
+            _boot.Settings.SfxVolume = 0.2f;
+            _boot.Settings.ReduceMotion = true;
+            _boot.SaveSettings();
+            Juice.ReduceMotion = false;
+            yield return Load();
+            Assert.That(_boot.Settings.MusicVolume, Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(AudioPlayer.MusicVolume, Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(AudioPlayer.SfxVolume, Is.EqualTo(0.2f).Within(1e-5f));
+            Assert.That(Juice.ReduceMotion, Is.True);
+        }
+    
+        RunScreen Run => Object.FindFirstObjectByType<RunScreen>();
+
+        [UnityTest]
+        public IEnumerator SettingsButtons_ChangeAndSave()
+        {
+            var run = Run;
+            run.Hud.SettingsButton.onClick.Invoke();
+            yield return null;
+            var panel = run.Settings;
+            Assert.That(panel.gameObject.activeSelf, Is.True);
+            panel.MusicUp.onClick.Invoke();
+            Assert.That(_boot.Settings.MusicVolume, Is.EqualTo(0.4f).Within(1e-5f));
+            Assert.That(PlayerPrefs.GetFloat(GameSettings.MusicKey, -1f), Is.EqualTo(0.4f).Within(1e-5f), "saved at once");
+            Assert.That(panel.MusicLabel, Does.Contain("40%"));
+            panel.SfxDown.onClick.Invoke();
+            Assert.That(AudioPlayer.SfxVolume, Is.EqualTo(0.6f).Within(1e-5f));
+            panel.ReduceMotionButton.onClick.Invoke();
+            Assert.That(Juice.ReduceMotion, Is.True);
+            panel.CloseButton.onClick.Invoke();
+            Assert.That(panel.gameObject.activeSelf, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsInBattle_PausesAndRestores()
+        {
+            var run = Run;
+            run.BattleButton.onClick.Invoke();
+            yield return null;
+            run.Hud.SettingsButton.onClick.Invoke();
+            Assert.That(run.Paused, Is.True, "battle waits while settings are open");
+            run.Settings.CloseButton.onClick.Invoke();
+            Assert.That(run.Paused, Is.False);
+            run.Paused = true;
+            run.Hud.SettingsButton.onClick.Invoke();
+            run.Settings.CloseButton.onClick.Invoke();
+            Assert.That(run.Paused, Is.True, "a battle paused before stays paused");
+        }
+    }
+}
