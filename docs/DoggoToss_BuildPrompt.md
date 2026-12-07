@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **3. Writing plans** (spec M1 đã chốt) |
+| Phase Superpowers đang ở | **4. Execute** (plan M1 xong, chờ "go") |
 | Milestone | M1 — Data & Inventory |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-07-m1-data-inventory-design.md` |
-| Plan mới nhất | _chưa có_ (`docs/superpowers/plans/…`) |
-| Task tiếp theo | Viết plan M1 bằng `superpowers:writing-plans` |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-07-m1-data-inventory.md` |
+| Task tiếp theo | M1 Task 1 — Project bootstrap (thực thi kiểu Native: `superpowers:executing-plans`) |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI), chưa có shop; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
