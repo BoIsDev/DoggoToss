@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc71b9b01525042ecbbfa72ae9cc5a11, type: 3}
+  m_Name: BalanceConfig_v1
+  m_EditorClassIdentifier: 
+  version: 1
+  items:
+  - {fileID: 11400000, guid: a71064d8fbfbe4ec792b40b33cfc71be, type: 2}
+  - {fileID: 11400000, guid: e96297bb56fd84c9a9c4baf03aa5493c, type: 2}
+  - {fileID: 11400000, guid: e0eefe1138a9542578f21514067a27fb, type: 2}
+  - {fileID: 11400000, guid: d8024773433474d4f91514bda0bb5104, type: 2}
+  - {fileID: 11400000, guid: e5fc1a0d446c64eeab136d2eb34f0acd, type: 2}
+  - {fileID: 11400000, guid: 24d7628932ac04966afa10ac89dbd0cc, type: 2}
+  - {fileID: 11400000, guid: 6c12c000868274660aad6478224d5924, type: 2}
+  - {fileID: 11400000, guid: f28520d8a6e0345e09386d1a6cf5ee23, type: 2}
+  - {fileID: 11400000, guid: d42f0844c82f4437c9ac16fb3564d57d, type: 2}
+  - {fileID: 11400000, guid: 21c08e6cf70ba477fb2bbd3ba0509426, type: 2}
+  - {fileID: 11400000, guid: 99f56bb90ee5b4912949d8f39b74d5bc, type: 2}
+  - {fileID: 11400000, guid: 9e908216a6f7a43d8b3e5a42fb6faec8, type: 2}
+  enemies:
+  - {fileID: 11400000, guid: 93235984f4aa543198a2380188762c20, type: 2}
+  - {fileID: 11400000, guid: 0827fa597725b4e7f8042361c4b14402, type: 2}
+  - {fileID: 11400000, guid: 0735d0f474b0a42778cb233b3cdc116a, type: 2}
+  - {fileID: 11400000, guid: 423a49b5a03b04378964d4d2e658806e, type: 2}
+  - {fileID: 11400000, guid: ed7b51669c47a4f7c89c2081b32c9b60, type: 2}
+  - {fileID: 11400000, guid: b41d53de8003f4c7a9b22ca3c2d8ced2, type: 2}
+  - {fileID: 11400000, guid: e26ef1f99671b4cd5806565e14e94bc1, type: 2}
+  - {fileID: 11400000, guid: c034ba8164ff745e4ba2c615b06c4d39, type: 2}
+  - {fileID: 11400000, guid: 32cb875fd9bb54d878691be399399e19, type: 2}
+  - {fileID: 11400000, guid: 4412dd8c26de445f985377b537dfeb67, type: 2}
+  - {fileID: 11400000, guid: 5ed54b494730e480c81a8866118914b0, type: 2}
+  - {fileID: 11400000, guid: de34258cfa1454bcb983e5cddacd5ee7, type: 2}
+  waves:
+  - {fileID: 11400000, guid: 45d63719de8144e6b958a932d27f5f81, type: 2}
+  - {fileID: 11400000, guid: a722670c7fa104d69948b332d45b6aef, type: 2}
+  - {fileID: 11400000, guid: 315e28a5d36534ffe818056fda306f73, type: 2}
+  - {fileID: 11400000, guid: 6d971023bff2d46a7a67ec8b0fd8bb15, type: 2}
+  - {fileID: 11400000, guid: b23b181d80e55405f9c3ed2858eaaac5, type: 2}
+  economy: {fileID: 11400000, guid: 7815c074044054f25a644ff3a6fac617, type: 2}

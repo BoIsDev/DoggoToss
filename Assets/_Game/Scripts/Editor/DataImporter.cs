@@ -1,0 +1,60 @@
+using System.IO;
+using System.Linq;
+using DoggoToss.Core;
+using DoggoToss.Data;
+using UnityEditor;
+using UnityEngine;
+
+namespace DoggoToss.Editor
+{
+    /// <summary>
+    /// Writes the GD v1 table (Core/Data/GdV1.cs) into ScriptableObject assets. Existing assets are updated in
+    /// place so GUIDs and references survive; running it twice changes nothing.
+    /// Run: menu DoggoToss/Data/Rebuild v1 from GD, or -executeMethod DoggoToss.Editor.DataImporter.RebuildV1
+    /// </summary>
+    public static class DataImporter
+    {
+        public const string DataRoot = "Assets/_Game/Data/v1";
+        public const string ConfigPath = DataRoot + "/BalanceConfig_v1.asset";
+
+        [MenuItem("DoggoToss/Data/Rebuild v1 from GD")]
+        public static void RebuildV1()
+        {
+            var def = GdV1.Build();
+
+            var items = def.Items.Select(d => Upsert<ItemSO>($"{DataRoot}/Items/{d.Id}.asset", so => so.FromDef(d))).ToArray();
+            var enemies = def.Enemies.Select(d => Upsert<EnemySO>($"{DataRoot}/Enemies/{d.Id}.asset", so => so.FromDef(d))).ToArray();
+            var waves = def.Waves.Select(d => Upsert<WaveSO>($"{DataRoot}/Waves/wave-{d.Number}.asset", so => so.FromDef(d))).ToArray();
+            var economy = Upsert<EconomySO>($"{DataRoot}/Economy.asset", so => so.FromDef(def.Economy));
+
+            Upsert<BalanceConfigSO>(ConfigPath, so =>
+            {
+                so.version = def.Version;
+                so.items = items;
+                so.enemies = enemies;
+                so.waves = waves;
+                so.economy = economy;
+            });
+
+            AssetDatabase.SaveAssets();
+        }
+
+        static T Upsert<T>(string path, System.Action<T> fill) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                asset = ScriptableObject.CreateInstance<T>();
+                fill(asset);
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            else
+            {
+                fill(asset);
+                EditorUtility.SetDirty(asset);
+            }
+            return asset;
+        }
+    }
+}

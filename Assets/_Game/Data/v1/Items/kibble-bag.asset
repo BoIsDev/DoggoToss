@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bef46bc26bf0444f9823c7a8c039ef89, type: 3}
+  m_Name: kibble-bag
+  m_EditorClassIdentifier: 
+  id: kibble-bag
+  displayName: Kibble Bag
+  kind: 0
+  footprint:
+  - {x: 0, y: 0}
+  - {x: 1, y: 0}
+  - {x: 0, y: 1}
+  - {x: 1, y: 1}
+  price: 10
+  baseDamage: 6
+  cooldown: 2.2
+  range: 0.45
+  targets: 2
+  levelStats:
+  - key: pellets
+    values:
+    - 5
+    - 6
+    - 7
+    - 8
