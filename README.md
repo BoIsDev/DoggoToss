@@ -1,0 +1,28 @@
+# Doggo Toss
+
+Game mobile dọc thể loại auto-battler xếp ba lô (Unity 6000.0.71f1, URP 2D).
+Game Design: https://zoo-shoot-game-docs.vercel.app/gd.html
+
+**Bắt đầu một phiên làm việc:** đọc `docs/DoggoToss_BuildPrompt.md` mục 0 (bảng trạng thái), spec và plan mới nhất
+trong `docs/superpowers/`, rồi `git log -10`.
+
+## Mở & chạy
+- Mở thư mục này bằng Unity Hub (6000.0.71f1), mở `Assets/_Game/Scenes/Prepare.unity`, bấm Play.
+- Menu `DoggoToss/`: *Data/Rebuild v1 from GD* (sinh lại data asset), *Build Prepare Scene*, *Setup/Apply Project Settings*.
+
+## Test (đóng Unity Editor trước)
+```bash
+tools/run-tests.sh                      # EditMode: core, data, layout
+PLATFORM=PlayMode tools/run-tests.sh    # PlayMode: kéo-thả trong Prepare.unity
+```
+
+## Cấu trúc
+```
+Assets/_Game/Scripts/Core/          C# thuần (không UnityEngine): Def, GdV1 (số liệu GD), inventory, run state
+Assets/_Game/Scripts/Data/          ScriptableObject bọc Def (BalanceConfig_v1)
+Assets/_Game/Scripts/Presentation/  màn Prepare uGUI (dựng UI bằng code), kéo-thả
+Assets/_Game/Scripts/Editor/        project setup, data importer, scene builder, screenshot capture
+Assets/_Game/Data/v1/               asset sinh từ GdV1 — không sửa tay, sửa GdV1.cs rồi Rebuild
+Assets/_Game/Tests/                 EditMode + PlayMode
+docs/superpowers/                   spec, plan, bằng chứng
+```
