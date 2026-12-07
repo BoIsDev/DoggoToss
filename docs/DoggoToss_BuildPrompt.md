@@ -1,0 +1,236 @@
+# PROMPT — Build "Doggo Toss" (Mobile, Unity 6 LTS 6000.0.71f1, 2D URP) · theo quy trình Superpowers
+
+> **Cách dùng:** mở project này bằng Claude Code (đã cài plugin `superpowers@superpowers-marketplace`), rồi gửi:
+> `Đọc docs/DoggoToss_BuildPrompt.md và làm tiếp theo mục "Trạng thái hiện tại".`
+>
+> Cài plugin trên máy mới (một lần):
+> `/plugin marketplace add obra/superpowers-marketplace` → `/plugin install superpowers@superpowers-marketplace` → mở session mới.
+
+---
+
+## 0. Trạng thái hiện tại (HANDOFF — cập nhật sau mỗi phiên làm việc)
+
+| Mục | Giá trị |
+|---|---|
+| Phase Superpowers đang ở | **3. Writing plans** (spec M1 đã chốt) |
+| Milestone | M1 — Data & Inventory |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-07-m1-data-inventory-design.md` |
+| Plan mới nhất | _chưa có_ (`docs/superpowers/plans/…`) |
+| Task tiếp theo | Viết plan M1 bằng `superpowers:writing-plans` |
+| Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI), chưa có shop; người dùng giao Claude tự quyết theo quy tắc trong file này |
+
+**Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
+
+---
+
+## 1. Vai trò & nguyên tắc
+
+Bạn là **Senior Unity Mobile Gameplay Engineer + Technical Artist**. Nhiệm vụ: xây dựng **Doggo Toss** cho mobile (iOS/Android, màn hình **dọc 9:16 → 9:19.5+**), bám **chính xác** Game Design:
+**https://zoo-shoot-game-docs.vercel.app/gd.html** (nguồn sự thật — đọc lại khi có nghi ngờ).
+
+1. **GD là nguồn sự thật.** Không tự bịa số. Mọi số liệu (HP, damage, cooldown, tầm, tốc, giá, thưởng, lịch wave) nằm trong **ScriptableObject / RunConfig có version**, không hard-code.
+2. Giá trị có dấu **†** trong GD là baseline chưa playtest → đánh dấu `[Tunable]`, gom vào `BalanceConfig_v1`.
+3. **Logic tách khỏi presentation.** Combat chạy trên **tọa độ sân logic (0..1)** + **fixed timestep**, pure C#, test được bằng EditMode test. View chỉ nghe event và hiển thị.
+4. **Deterministic**: 2 seed riêng `shopSeed` / `combatSeed`.
+5. Tái sử dụng code có sẵn trong repo (Pool, Inventory, ItemProfileSO, ItemLooter…) nếu phù hợp; nếu thay thì ghi lý do trong spec.
+
+---
+
+## 2. QUY TRÌNH BẮT BUỘC — Superpowers
+
+Không được nhảy thẳng vào code. Mỗi milestone (mục 12) đi đủ vòng sau:
+
+1. **`superpowers:brainstorming`** — hỏi từng câu, làm rõ phạm vi milestone, đối chiếu GD, chỉ ra chỗ GD mâu thuẫn/thiếu. Kết quả: spec `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, **commit**. Chờ tôi duyệt.
+2. **`superpowers:using-git-worktrees`** — làm việc trên branch/worktree riêng cho milestone.
+3. **`superpowers:writing-plans`** — plan chi tiết từng task nhỏ (2–5 phút), có file path, test cần viết, lệnh verify. Lưu `docs/superpowers/plans/YYYY-MM-DD-<feature>.md`, **commit**. Chờ tôi nói "go".
+4. **`superpowers:subagent-driven-development`** (hoặc `executing-plans`) — thực thi từng task, mỗi task theo **`superpowers:test-driven-development`**: RED (viết Unity EditMode test fail) → GREEN → REFACTOR. Commit nhỏ sau mỗi task.
+5. Gặp bug → **`superpowers:systematic-debugging`**, không đoán mò.
+6. **`superpowers:requesting-code-review`** sau mỗi nhóm task; xử lý feedback bằng `receiving-code-review`.
+7. **`superpowers:verification-before-completion`** — chạy test thật, đưa bằng chứng (output test, screenshot, profiler) trước khi nói "xong".
+8. **`superpowers:finishing-a-development-branch`** — merge/PR, rồi **cập nhật mục 0 + Nhật ký, commit, push**.
+
+Chạy test Unity headless (điều chỉnh đường dẫn Unity cho máy):
+```bash
+"/Applications/Unity/Hub/Editor/6000.0.71f1/Unity.app/Contents/MacOS/Unity" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults ./TestResults.xml -logFile -
+```
+
+---
+
+## 3. Core loop
+
+Auto-battler + backpack inventory. Doggo đứng trái, **tự ném đồ chơi**; quái đi phải → trái trên **3 lane có chiều sâu**. Người chơi chỉ quyết định **mua gì, ghép gì, đặt ở đâu**.
+
+`Xem đợt tới → Mua & xếp đồ → Battle (tự chạy) → Nhận thưởng` × **5 đợt**.
+
+- Start: **100/100 HP**, **18 xu**; Bag: Tennis Ball L1 + Bone Boomerang L1; Stash: Water Balloon L1.
+- Quái lọt: thường −20, to −40, boss −60, slime con −10. HP ≤ 0 → **Defeat** ngay (thua ưu tiên nếu cùng tick). Hết đợt 5 còn HP → **Victory** (không bắt buộc giết boss).
+- HP không tự hồi; chỉ Bone hồi khi kết liễu (cap 10 HP/đợt, max 100).
+
+State machine: `Prepare → Battle → WaveEnd(1–4) → Prepare…` | `Wave5 clear → Victory` | `HP≤0 → Defeat`
+- Prepare không giới hạn thời gian; Battle bật khi bag có ≥1 món tấn công.
+- Battle khóa bag & kinh tế; chỉ Pause/Resume/xem info.
+- Wave kết thúc khi đã spawn hết lịch **và** không còn quái sống (kể cả con tách/gọi). Bẫy/VFX không giữ wave.
+- Mất focus → **auto Pause**, không fast-forward.
+
+---
+
+## 4. Inventory
+
+- **Backpack 4×4 = 16 ô vuông**, cố định cả run. Không xoay, footprint không đổi theo cấp. Bone hình **L**: (0,0),(1,0),(0,1); ô khuyết (1,1) đặt món khác được. Anchor = ô trên-trái của bounding box.
+- **Stash 5 slot** (mỗi slot 1 món bất kể size). Đồ mua vào stash, **không hoạt động**.
+- Drag & drop: preview **xanh** hợp lệ / **đỏ** không hợp lệ → trả về, không đổi data. Kéo vào món **cùng loại & cấp** (<4) → **Merge** (báo trước vùng ghép). Kéo xuống **Supplies** → **Bán** (hiện giá trước khi thả). Hủy kéo / mất pointer / đổi orientation → rollback.
+- Merge L1+L1→L2 … L3+L3→L4: giữ vị trí món đích, xóa nguồn, cộng giá trị đầu tư. Món đích phải ở bag.
+- **Adjacency**: chỉ cạnh trên/dưới/trái/phải của ô thật (không chéo, không ô khuyết L). Một nguồn support tính 1 lần; nhiều Biscuit/Jar → lấy mạnh nhất; Biscuit + Jar cùng buff được.
+- Không hiển thị sao; cấp phân biệt bằng **art**.
+- Mọi thao tác inventory là **transaction** — không mất/nhân đôi item hay xu.
+
+---
+
+## 5. Vũ khí (12) — `WeaponSO`
+
+`M(level) = 1 + 0.6 × (level − 1)` → 1 / 1.6 / 2.2 / 2.8. Tầm 0.68 (Kibble 0.45).
+
+| ID | Footprint | Giá | Dmg L1 | CD (s) | Target | Kiểu |
+|---|---|---|---|---|---|---|
+| tennis-ball | 1×1 | 6 | 12 | 1.15 | Ground | Arc + bounce |
+| bone-boomerang | L(3) | 9 | 12 | 2.8 | Ground | Pierce đi-về |
+| frisbee | 2×2 | 10 | 16 | 2.4 | Ground+Air | Pierce 1 chiều |
+| fish-toy | 2×1 | 7 | 22 | 1.8 | Ground | Arc single, bỏ giáp |
+| water-balloon | 1×1 | 9 | 7 | 3.0 | Ground | Arc + AoE slow |
+| banana-peel | 2×2 | 8 | 8/trap | 3.2 | Ground | Arc → bẫy |
+| rubber-chicken | 1×2 | 8 | 8 | 2.6 | Ground | Arc + AoE knockback |
+| kibble-bag | 2×2 | 10 | 6/hạt | 2.2 | Ground+Air | Fan 30° |
+| mud-ball | 1×1 | 7 | 6+DoT | 2.0 | Ground | Arc + weaken + DoT |
+| rope-knot | 2×1 | 9 | 10 | 3.4 | Ground | Arc + root + pull |
+| bone-biscuit | 2×1 | 7 | — | — | Support | −CD kề cạnh 20/25/30/35% |
+| treat-jar | 2×2 | 10 | — | — | Support | +Dmg 25/35/45/55%, +Crit 5/8/11/14 |
+
+Skill & scaling theo cấp: **đúng bảng 4.2 GD** (Tennis 3/3/4/4 mục tiêu ×0.72/hop; Bone heal 1/2/3/4; Fish crit 15→30%; Water slow 50% 2.2→3.1 s; Banana root 1→1.6 s; Chicken push 0.04→0.07; Kibble 5→8 hạt; Mud weaken 25→40% + DoT 4 tick; Rope root 1.2→1.8 s + pull 0.03).
+Crit: base 0% (Tennis 10%), cap 50%, ×2. DoT không crit.
+
+```
+Hit pipeline: canHit → dodge/immune → calc dmg → apply effects → resolve death
+Raw   = base × M(lv) × (1 + jarDmg) × 0.72^hop × (crit ? 2 : 1)
+Final = max(1, round( max(1, Raw − armor) × (1 + weaken) ))   // Fish: armor = 0
+```
+Projectile **snapshot** level/buff lúc phóng. Test bắt buộc theo ví dụ GD: Fish L2 → 35, crit → 70; hit 22 vào giáp 3 + weaken 25% → 24.
+
+---
+
+## 6. Combat simulation
+
+- Sân logic: Doggo (0.16, 0.70); quái x 1.08 → 0.28 theo progress `p ∈ [0,1]`; lane y 0.53/0.68/0.83, hội tụ về y 0.70 sau p 0.55. Tốc chuẩn **0.0384 p/s**. p = 1 → leak.
+- Khoảng cách Euclid trong không gian logic, không theo pixel.
+- Target: quái sống, hit được, đúng Ground/Air, trong tầm, **p lớn nhất**; hòa → spawn ID sớm hơn. CD chỉ chạy khi có target.
+- **Throw batch**: anim 0.9583 s, **release 0.625 s**; món ready gom chung 1 động tác; release mà mất target → giữ ready. `effectiveCD = max(0.9583, baseCD × (1 − biscuit))`. Offset đầu wave `0.3 + 0.28 × index` (sort y→x→ID).
+- Projectile (6.2 GD): pierce 0.85 s/chiều, curve 0.018, **swept collision** bán kính 0.055; arc 0.48 s cao 0.13; Tennis hop 0.24 s cao 0.07; Kibble 1.4 u/s max 0.45.
+- Status (6.4 GD): Slow lấy mạnh nhất; Root/Stun lấy hạn muộn nhất; Push/Pull dịch p ngay (Bat & Ice Cube miễn, boss/armored ½); Weaken 1 mức mạnh nhất; DoT refresh hạn không reset nhịp tick; boss ½ thời lượng CC.
+- **Thứ tự 1 step**: timers/spawn → hits/traps/DoT theo ID → death & summons → move/jump & leak → HP Doggo/kết quả.
+- Sim chạy **FixedTick 1/60 s** (accumulator), độc lập frame rate.
+
+---
+
+## 7. Quái (12) & 5 wave — `EnemySO`, `WaveSO`
+
+`H(wave) = 45 + 55 × wave` → 100/155/210/265/320. HP = round(H × hệ số); Boss 1450.
+Theo bảng 7.1 GD: slime-blue, slime-red (enrage <50%), monkey (né hit đầu), chicken (nhanh), raccoon (−3 xu thưởng khi lọt), bat (bay, nhóm 3, miễn push/trap), turtle (giáp 3, to), boar (charge ×2.5 ở p≥0.32), fish (nhảy mỗi 3 s, miễn hit khi nhảy), slime-purple (chết tách 2), ice-cube (miễn CC, giáp 1), gorilla boss (gọi 2 khỉ ở 60% & 30%).
+
+```
+W1 (8):  B B R B R B R B
+W2 (10): B R M B M R B M R B
+W3 (12): B R M C Q A A A B M R C
+W4 (14): B R M T C Q O F P B M T C P
+W5 (16): R M C A A A Q T O P I R M C I K
+```
+Spawn t=0, cách 1.5 s; AAA cách 0.25 s; boss cách 2 s. Lane luân phiên 0.53→0.68→0.83.
+
+---
+
+## 8. Kinh tế & Shop
+
+- 3 thẻ, chỉ L1; mua → SOLD tới lần refresh, vào stash. Thiếu xu / stash đầy / SOLD → từ chối nguyên giao dịch.
+- Shop đầu: Tennis / Biscuit / Frisbee. Reroll `2 + số lần đã reroll` (reset mỗi wave).
+- Thưởng sau wave 1–4: **14/16/18/20**. Bán = `floor(75% × tổng giá trị đầu tư)`.
+- Pool: W1 {Tennis, Bone, Frisbee, Fish, Water, Banana, Biscuit}; W2 +{Chicken, Kibble, Rope}; W3+ +{Mud, Jar}.
+- Shop đầu W3: chưa có Frisbee/Kibble → thẻ 3 = Frisbee. Thiếu anti-air khi wave có dơi → cảnh báo cạnh Battle (không chặn).
+
+---
+
+## 9. VISUAL — "cute, readable, premium casual"
+
+- Cartoon 2D, outline dày, màu bão hòa nhẹ; nền pastel ít chi tiết để quái & projectile **nổi bật**. 12 quái phân biệt được ở thumbnail 48 px.
+- **2.5D giả**: lane xa scale ~0.85×, sort theo y (`SortingGroup` + Transparency Sort Axis (0,1,0)). Bóng ellipse dưới mọi actor/projectile (co lại khi projectile lên cao → đọc được arc).
+- Doggo: idle thở, anticipation → throw (release đúng 0.625 s) → follow-through; giật khi bị lọt; vui khi kill streak.
+- Item art đổi theo cấp L1→L4 (màu/viền/glow), không dùng sao.
+- Layout (mục 2 GD): Battle chỉ hiện backpack dưới, sân rộng trên. Prepare → backpack + stash + supplies + Battle **trượt lên** (ease-out 0.25 s), dim sân. Safe area + lề ≥14 px, stash vuông, Reroll gần vuông, Battle cao 72–80 px, touch ≥44 px; màn thấp cho cuộn, không cắt nút.
+- HUD: HP số + thanh (không tim), Wave x/5, xu, Pause. Nhãn: Backpack, Stash, Supplies, Reroll, Battle.
+
+## 10. GAME FEEL / JUICE
+
+Feedback rõ nhưng không ồn; có toggle **Reduce Motion**.
+- **Drag**: nhấc item scale 1.1 + shadow, offset khỏi ngón tay; snap ease-back; xanh/đỏ + lắc nhẹ item khi sai. Haptic light khi snap.
+- **Merge**: nguồn bay vào đích → squash & stretch → flash trắng + burst → đổi art → haptic medium. Viền sáng giữa support và món được buff.
+- **Throw**: anticipation rõ, trail ngắn, xoay đúng kiểu (frisbee quay, xương đi-về).
+- **Hit**: flash trắng 60–80 ms, knockback hình ảnh nhỏ, **hit-stop 30–50 ms chỉ khi crit/kill boss**. Damage number pop 1.3→1; crit to + màu khác + **CRIT**; né **DODGE**; gộp số nổi, không che thanh HP.
+- **Status VFX**: slow giọt nước + tint xanh; root dây/vỏ chuối; mud vết bùn; stun sao quay.
+- **Death**: poof bụi nhẹ; slime tím tách có pop. **Leak**: Doggo giật, viền đỏ mờ, thanh HP có trail chậm, shake rất nhẹ (tắt được).
+- **Boss**: intro ngắn + thanh HP riêng; telegraph khi gọi đệ.
+- **Audio**: SFX pick/drop/merge/sell/buy/throw/hit/crit/death/leak, pitch random ±5%; nhạc prepare chill, battle nhanh hơn.
+- Tutorial 3 bước tại chỗ (Water vào bag → chạm shop xem giá → Battle), có Skip.
+
+---
+
+## 11. TỐI ƯU HIỆU NĂNG — 60 FPS trên máy yếu (Android ~3 GB RAM / iPhone 8)
+
+- **0 B GC/frame trong Battle**: không Instantiate/Destroy, không LINQ, không string concat, không boxing/closure mỗi frame. Damage number: TMP pool + `SetText` số.
+- **Object Pool** cho quái, projectile, VFX, damage number, bẫy (prewarm theo wave lớn nhất).
+- **Không dùng Physics2D cho combat** — swept segment/circle tự tính trong sim.
+- **1 manager Update** cho sim; state enemy/projectile dạng struct/array.
+- Rendering: Sprite Atlas theo nhóm (Battle/UI/Items/VFX); ít material; tắt Raycast Target UI không tương tác; tách Canvas tĩnh/động; không Layout Group trên UI cập nhật liên tục; particle ít, không collision.
+- Texture ASTC, tắt mipmap 2D/UI. Audio: SFX Decompress On Load, nhạc Streaming/Vorbis.
+- `Application.targetFrameRate = 60` (tùy chọn 30 tiết kiệm pin). Kiểm overdraw.
+- Build: IL2CPP, ARM64, Managed Stripping Medium.
+
+---
+
+## 12. Kiến trúc & Milestones
+
+```
+Assets/_Game/
+  Data/          WeaponSO, EnemySO, WaveSO, ShopConfigSO, BalanceConfig_v1
+  Core/          RunState, GameStateMachine, SeededRandom
+  Inventory/     GridModel, StashModel, InventoryService (transaction), AdjacencyResolver
+  Economy/       ShopService, EconomyService
+  Combat/        CombatSim, Targeting, ThrowBatch, Projectiles, DamageCalculator, Status, Enemies, WaveSpawner
+  Presentation/  BattleView, EnemyView, ProjectileView, DoggoAnimator, FeedbackFX, DamageNumberPool
+  UI/            HUD, PrepareScreen, DragDropController, ItemDetailPanel, ResultScreen, PauseModal, Tutorial
+  Tests/EditMode Inventory, Merge, Adjacency, DamageFormula, Status, Economy, WaveEnd, Determinism
+```
+Sim phát event (OnHit, OnCrit, OnDodge, OnKill, OnLeak, OnSummon…) → Presentation nghe. View không gọi ngược vào logic.
+
+Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
+
+| # | Milestone | Nội dung |
+|---|---|---|
+| M1 | Data & Inventory | Tất cả SO; grid 4×4 + stash + drag/drop/merge/sell + adjacency + test |
+| M2 | Combat core | Sim fixed tick, 3 lane, targeting, throw batch; Tennis/Bone/Frisbee/Water; quái B/R/M; wave 1–2; win/lose |
+| M3 | Full content | 12 vũ khí, 12 quái, status, boss, summons, 5 wave, shop/economy đầy đủ |
+| M4 | Visual & Feel | Layout mobile, animation, VFX, damage number, haptic, audio, tutorial, Reduce Motion |
+| M5 | Optimize & QA | Profiler (0 GC, 60 FPS), atlas, build Android/iOS, checklist 10.1 GD, headless sim 30 seed + report balance |
+
+## 13. Definition of Done (checklist 10.1 GD)
+
+- **Inventory**: chỉ đặt trong 16 ô; ô khuyết L dùng được; merge/bán/hủy kéo không mất hay nhân đôi; L4 không ghép tiếp.
+- **Combat**: target đúng tầm/đất/bay; release 0.625 s; mỗi chiều hit 1 lần; giáp/crit/buff đúng công thức.
+- **Status**: refresh không cộng vô hạn; miễn CC đúng; boss ½; cá nhảy không nhận hit; quái chết không lọt.
+- **Kinh tế**: mua/reroll/bán/thưởng đúng; mua lỗi không trừ xu; raccoon không làm xu âm; shop seed không lệch do crit.
+- **Wave**: 8/10/12/14/16; quái con tính vào điều kiện kết thúc; boss lọt −60; thua ưu tiên; Restart xóa sạch state.
+- **UI**: combat chỉ hiện bag; safe area; không sao/toast; không cắt nút màn thấp; touch ≥44 px.
+- **Perf**: 60 FPS, 0 B GC/frame trong battle trên thiết bị mục tiêu.
+
+---
+
+## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-07** — Tách sang repo `DoggoToss`. Brainstorm M1 xong, spec đã chốt (Approach B: logic + màn Prepare thô). Bước tiếp: plan M1.
+- **2026-12-07** — Tạo prompt này; cài plugin Superpowers. Bước tiếp: `superpowers:brainstorming` cho M1.
