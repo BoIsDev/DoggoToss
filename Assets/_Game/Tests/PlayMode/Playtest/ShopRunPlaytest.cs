@@ -138,6 +138,9 @@ namespace DoggoToss.Tests.PlayMode
         IEnumerator Battle()
         {
             yield return null;
+            // A person waits for the Prepare slide to land before aiming at Battle (M4a slide, 0.25 s).
+            var tweens = Object.FindFirstObjectByType<Tweener>();
+            for (float t = 0f; tweens != null && tweens.ActiveCount > 0 && t < 2f; t += Time.unscaledDeltaTime) yield return null;
             _bot.Tap(_bot.ScreenOf((RectTransform)_run.BattleButton.transform));
             yield return null;
             for (int i = 0; i < 3 && _run.Speed < 4f; i++) _bot.Tap(_bot.ScreenOf((RectTransform)_screen.Hud.transform.Find("Speed")));

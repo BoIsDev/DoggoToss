@@ -79,6 +79,12 @@ namespace DoggoToss.Presentation
             PreviewText = UiFactory.Text("WavePreview", stage, "", 28, TextAnchor.MiddleLeft, ItemPalette.Ink);
             SummaryText = UiFactory.Text("WaveSummary", stage, "", 28, TextAnchor.MiddleLeft, new Color32(0x2E, 0x7D, 0x32, 0xFF));
             ThreatText = UiFactory.Text("Threats", stage, "", 24, TextAnchor.MiddleLeft, new Color32(0x8A, 0x40, 0x10, 0xFF));
+            // Late waves list up to ten enemy kinds: shrink to fit instead of spilling onto the threat line.
+            PreviewText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            PreviewText.verticalOverflow = VerticalWrapMode.Truncate;
+            PreviewText.resizeTextForBestFit = true;
+            PreviewText.resizeTextMinSize = 16;
+            PreviewText.resizeTextMaxSize = 28;
             ThreatText.horizontalOverflow = HorizontalWrapMode.Wrap;
             ThreatText.resizeTextForBestFit = true;
             ThreatText.resizeTextMinSize = 14;

@@ -154,12 +154,12 @@ namespace DoggoToss.Presentation
             {
                 if (!v.gameObject.activeSelf) continue;
                 float rest = v.Rect.localScale.x;
-                t.Scale(v.Rect, rest * 0.5f, rest, 0.25f, Ease.OutBack);
+                t.Scale(v.Rect, rest * 0.5f, rest, 0.25f, Ease.OutBack, centered: true);
             }
             foreach (var v in _squashed)
             {
                 float rest = v.Rect.localScale.x;
-                t.Scale(v.Rect, rest * 1.25f, rest, 0.3f, Ease.OutBack);
+                t.Scale(v.Rect, rest * 1.25f, rest, 0.3f, Ease.OutBack, centered: true);
                 if (Particles == null) Particles = ParticleBurst.Create(ItemLayer, 32);
                 Particles.transform.SetAsLastSibling();
                 var r = v.Rect.rect;

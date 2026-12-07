@@ -145,5 +145,33 @@ namespace DoggoToss.Tests.PlayMode
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.That(card.localScale.x, Is.EqualTo(1f).Within(1e-4f));
         }
+    
+        static Vector2 Center(RectTransform rt) => (Vector2)rt.TransformPoint(rt.rect.center);
+
+        [UnityTest]
+        public IEnumerator Pop_ScalesAroundCenter()
+        {
+            var item = _screen.Service.AddToStash(_screen.Run.Balance.Item("tennis-ball"));
+            yield return null;
+            var rt = _screen.ViewOf(item.Uid).Rect;
+            var early = Center(rt);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(Vector2.Distance(early, Center(rt)), Is.LessThan(0.01f), "pop must not drift toward a corner");
+        }
+
+        [UnityTest]
+        public IEnumerator LongWavePreview_FitsItsBox()
+        {
+            var text = _run.PreviewText;
+            text.text = "Next: Red Slime ×2, Monkey ×2, Chicken ×2, Bat ×3, Raccoon ×1, Turtle ×1, Boar ×1, Purple Slime ×1, Ice Cube ×2, Gorilla King ×1";
+            var rt = text.rectTransform;
+            rt.sizeDelta = new Vector2(1080f - 2f * LayoutMath.Margin, rt.sizeDelta.y); // phone portrait width
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            var gen = text.cachedTextGenerator;
+            var last = gen.lines[gen.lineCount - 1];
+            float used = (gen.lines[0].topY - (last.topY - last.height)) / text.pixelsPerUnit;
+            Assert.That(used, Is.LessThanOrEqualTo(text.rectTransform.rect.height + 1f), "preview text overflows into the threat line");
+        }
     }
 }
