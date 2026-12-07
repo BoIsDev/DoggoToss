@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **M1 hoàn tất, đã merge vào `main`**. Bước kế: brainstorming M2 |
-| Milestone | M1 — Data & Inventory (xong) → tiếp theo **M2 — Combat core** |
-| Spec mới nhất | `docs/superpowers/specs/2026-12-07-m1-data-inventory-design.md` |
+| Phase Superpowers đang ở | **1. Brainstorming M2** — spec viết xong, chờ duyệt |
+| Milestone | M2 — Combat core (branch `m2/combat-core`) |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-07-m2-combat-core-design.md` |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-07-m1-data-inventory.md` (10/10 task xong) |
-| Task tiếp theo | (1) Thử kéo-thả tay trong Editor + trên điện thoại (xem `docs/superpowers/evidence/m1-manual-checklist.md`). (2) `superpowers:brainstorming` cho M2 — Combat core |
+| Task tiếp theo | Người dùng duyệt spec M2 → `superpowers:writing-plans`. (Song song: thử tay M1 trong Editor/điện thoại) |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -210,7 +210,7 @@ Sim phát event (OnHit, OnCrit, OnDodge, OnKill, OnLeak, OnSummon…) → Presen
 
 Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
-| # | Milestone | Nội dung |
+| # | Milestone | M2 — Combat core (branch `m2/combat-core`) |
 |---|---|---|
 | M1 | Data & Inventory | Tất cả SO; grid 4×4 + stash + drag/drop/merge/sell + adjacency + test |
 | M2 | Combat core | Sim fixed tick, 3 lane, targeting, throw batch; Tennis/Bone/Frisbee/Water; quái B/R/M; wave 1–2; win/lose |
