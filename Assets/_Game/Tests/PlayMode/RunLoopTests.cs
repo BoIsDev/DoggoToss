@@ -126,7 +126,7 @@ namespace DoggoToss.Tests.PlayMode
         {
             var drag = _screen.GetComponent<DragController>();
             int tennis = Flow.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Uid;
-            var tile = (RectTransform)_screen.ViewOf(tennis).transform.GetChild(1);
+            var tile = _screen.ViewOf(tennis).FirstTile;
             var cam = _screen.GetComponentInParent<Canvas>().rootCanvas.worldCamera;
             var supplies = _screen.Supplies.Rect;
             Vector2 Center(RectTransform rt) => RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));

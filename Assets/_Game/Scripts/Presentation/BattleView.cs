@@ -18,6 +18,7 @@ namespace DoggoToss.Presentation
         Image _ground;
         readonly List<EnemyView> _enemyViews = new List<EnemyView>();
         Image[] _projectiles;
+        Image[] _traps;
         FloatingTextPool _texts;
         RectTransform _enemyLayer;
         Rect _rect;
@@ -47,6 +48,14 @@ namespace DoggoToss.Presentation
                 rim.effectColor = new Color(0.15f, 0.1f, 0.05f, 0.85f);
                 rim.effectDistance = new Vector2(2f, -2f);
                 v._projectiles[i].gameObject.SetActive(false);
+            }
+            v._traps = new Image[32];
+            for (int i = 0; i < v._traps.Length; i++)
+            {
+                v._traps[i] = UiFactory.Image($"Trap{i}", rt, new Color32(0xF5, 0xD5, 0x2A, 0xFF));
+                v._traps[i].sprite = UiFactory.Circle;
+                v._traps[i].gameObject.SetActive(false);
+                v._traps[i].transform.SetSiblingIndex(1); // on the ground, under enemies
             }
             v._texts = FloatingTextPool.Create(rt);
             rt.gameObject.SetActive(false);
@@ -105,6 +114,7 @@ namespace DoggoToss.Presentation
                         break;
                     case CombatEventType.Leak:
                         _texts.Spawn("-" + e.Amount, _map.ToLocal(_c.DoggoPos), new Color32(0xD0, 0x30, 0x30, 0xFF), 40);
+                        if (e.Code == 'Q') _texts.Spawn("-3 coins", _map.ToLocal(_c.DoggoPos) + new Vector2(0f, 50f), new Color32(0x8A, 0x60, 0x10, 0xFF), 30);
                         break;
                 }
             }
@@ -120,15 +130,34 @@ namespace DoggoToss.Presentation
                 if (!e.Alive) continue;
                 if (used == _enemyViews.Count) _enemyViews.Add(EnemyView.Create(_enemyLayer));
                 var pos = sim.EnemyPos(slot);
-                _enemyViews[used++].Show(in e, _map.ToLocal(pos), EnemySize * _map.Scale * _map.DepthScale(pos.Y));
+                var at = _map.ToLocal(pos);
+                if (e.Def.Flying) at.y -= 0.03f * _map.Scale; // bats fly a little above their lane
+                if (e.Jumping)
+                {
+                    float u = Mathf.Clamp01((sim.Time - e.JumpStart) / _c.FishJumpDuration);
+                    at.y -= 4f * 0.05f * u * (1f - u) * _map.Scale;
+                }
+                float size = EnemySize * _map.Scale * _map.DepthScale(pos.Y) * EnemyLook.SizeFactor(e.Def);
+                _enemyViews[used++].Show(in e, at, size, EnemyLook.StatusRim(in e, sim.Time));
             }
             for (int i = used; i < _enemyViews.Count; i++) if (_enemyViews[i].EnemyId >= 0) _enemyViews[i].Hide();
             VisibleEnemyCount = used;
 
-            float size = ProjectileSize * _map.Scale;
+            float trapSize = 2f * _c.TrapRadius * _map.Scale;
+            for (int i = 0; i < _traps.Length; i++)
+            {
+                ref readonly var t = ref sim.Trap(i);
+                var img = _traps[i];
+                if (img.gameObject.activeSelf != t.Active) img.gameObject.SetActive(t.Active);
+                if (!t.Active) continue;
+                var at = _map.ToLocal(t.Pos);
+                UiFactory.Place((RectTransform)img.transform, at.x - trapSize / 2f, at.y - trapSize / 4f, trapSize, trapSize / 2f);
+            }
+
             for (int i = 0; i < _projectiles.Length; i++)
             {
                 ref readonly var p = ref sim.Projectile(i);
+                float size = ProjectileSize * _map.Scale * (p.Kind == ProjectileKind.Pellet ? 0.55f : 1f);
                 var img = _projectiles[i];
                 if (!p.Active) { if (img.gameObject.activeSelf) img.gameObject.SetActive(false); continue; }
                 if (!img.gameObject.activeSelf) { img.gameObject.SetActive(true); img.color = ItemPalette.For(p.Hit.Def.Id); }

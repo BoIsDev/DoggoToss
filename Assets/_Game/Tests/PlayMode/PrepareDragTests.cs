@@ -43,7 +43,7 @@ namespace DoggoToss.Tests.PlayMode
             BagCellScreen(x, y) - new Vector2(0f, DragController.LiftCells * _screen.Backpack.Cell * _canvas.scaleFactor);
 
         Vector2 ItemFirstCellScreen(int uid) =>
-            ScreenCenter((RectTransform)_screen.ViewOf(uid).transform.GetChild(1));
+            ScreenCenter(_screen.ViewOf(uid).FirstTile);
 
         void DragTo(int uid, Vector2 finger)
         {

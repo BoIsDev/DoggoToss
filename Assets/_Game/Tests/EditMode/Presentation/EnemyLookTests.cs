@@ -1,0 +1,45 @@
+using System.Linq;
+using DoggoToss.Core;
+using DoggoToss.Presentation;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace DoggoToss.Tests.Presentation
+{
+    public class EnemyLookTests
+    {
+        static readonly BalanceDef B = GdV1.Build();
+
+        [Test]
+        public void EnemyLook_ColorsDistinct()
+        {
+            var colors = B.Enemies.Select(e => (Color32)EnemyLook.ColorFor(e.Code)).Select(c => (c.r, c.g, c.b)).ToList();
+            Assert.That(colors.Count, Is.EqualTo(14));
+            Assert.That(colors, Is.Unique);
+        }
+
+        [Test]
+        public void EnemyLook_BossBiggest_ChildSmallest()
+        {
+            var sizes = B.Enemies.ToDictionary(e => e.Code, EnemyLook.SizeFactor);
+            Assert.That(sizes['K'], Is.EqualTo(sizes.Values.Max()));
+            Assert.That(sizes['p'], Is.EqualTo(sizes.Values.Min()));
+            Assert.That(sizes['T'], Is.GreaterThan(sizes['B']));
+        }
+
+        [Test]
+        public void StatusRim_Priority_ControlWeakenDotSlow()
+        {
+            var e = new EnemyState { SlowUntil = 5, SlowMul = 0.5f, DotDamage = 2, WeakenUntil = 5, WeakenAmount = .25f, ControlUntil = 5 };
+            Assert.That(EnemyLook.StatusRim(in e, 1f), Is.EqualTo(EnemyLook.ControlRim));
+            e.ControlUntil = 0;
+            Assert.That(EnemyLook.StatusRim(in e, 1f), Is.EqualTo(EnemyLook.WeakenRim));
+            e.WeakenUntil = 0;
+            Assert.That(EnemyLook.StatusRim(in e, 1f), Is.EqualTo(EnemyLook.DotRim));
+            e.DotDamage = 0;
+            Assert.That(EnemyLook.StatusRim(in e, 1f), Is.EqualTo(EnemyLook.SlowRim));
+            e.SlowUntil = 0;
+            Assert.That(EnemyLook.StatusRim(in e, 1f), Is.Null);
+        }
+    }
+}

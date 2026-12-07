@@ -14,6 +14,8 @@ namespace DoggoToss.Presentation
         public int Uid { get; private set; }
         public ItemInstance Item { get; private set; }
         public RectTransform Rect => (RectTransform)transform;
+        /// <summary>The tile of the footprint's first cell (what a finger grabs in tests).</summary>
+        public RectTransform FirstTile => (RectTransform)_tiles[0].border.transform;
 
         readonly List<(Image border, Image fill, Image glow, Cell cell)> _tiles = new List<(Image, Image, Image, Cell)>();
         Text _label;
@@ -31,6 +33,8 @@ namespace DoggoToss.Presentation
                 var fill = UiFactory.Image("Fill", border.transform, Color.white);
                 view._tiles.Add((border, fill, glow, c));
             }
+            // All buff glows go under all tiles; interleaved, each glow drew a gold seam across its neighbour.
+            for (int i = view._tiles.Count - 1; i >= 0; i--) view._tiles[i].glow.transform.SetAsFirstSibling();
             rt.gameObject.AddComponent<ItemInput>();
             view._label = UiFactory.Text("Label", rt, ItemPalette.ShortName(item.Def), 30, TextAnchor.MiddleCenter, ItemPalette.Ink);
             return view;

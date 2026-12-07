@@ -7,6 +7,7 @@ namespace DoggoToss.Presentation
     /// <summary>Rough enemy: tinted disc with its code letter and a small HP bar.</summary>
     public sealed class EnemyView : MonoBehaviour
     {
+        Image _rim;
         Image _body;
         Text _label;
         RectTransform _hpFill;
@@ -17,6 +18,8 @@ namespace DoggoToss.Presentation
         {
             var rt = UiFactory.Rect("Enemy", parent);
             var v = rt.gameObject.AddComponent<EnemyView>();
+            v._rim = UiFactory.Image("Rim", rt, Color.white);
+            v._rim.sprite = UiFactory.Circle;
             v._body = UiFactory.Image("Body", rt, Color.white);
             v._body.sprite = UiFactory.Circle;
             UiFactory.Stretch((RectTransform)v._body.transform);
@@ -27,14 +30,19 @@ namespace DoggoToss.Presentation
             return v;
         }
 
-        public void Show(in EnemyState e, Vector2 center, float size)
+        public void Show(in EnemyState e, Vector2 center, float size, Color? rim)
         {
             if (EnemyId != e.Id)
             {
                 EnemyId = e.Id;
-                _body.color = ColorFor(e.Def.Code);
+                _body.color = EnemyLook.ColorFor(e.Def.Code);
                 _label.text = e.Def.Code.ToString();
+                _label.color = e.Def.Code == 'I' || e.Def.Code == 'C' ? ItemPalette.Ink : Color.white;
             }
+            _rim.enabled = rim.HasValue;
+            if (rim.HasValue) _rim.color = rim.Value;
+            float r = size * 0.14f;
+            UiFactory.Place((RectTransform)_rim.transform, -r, -r, size + 2 * r, size + 2 * r);
             gameObject.SetActive(true);
             UiFactory.Place(Rect, center.x - size / 2f, center.y - size / 2f, size, size);
             _label.fontSize = Mathf.Max(12, Mathf.RoundToInt(size * 0.45f));
@@ -47,17 +55,6 @@ namespace DoggoToss.Presentation
         {
             EnemyId = -1;
             gameObject.SetActive(false);
-        }
-
-        static Color ColorFor(char code)
-        {
-            switch (code)
-            {
-                case 'B': return new Color32(0x4A, 0x90, 0xE2, 0xFF);
-                case 'R': return new Color32(0xE0, 0x4F, 0x4F, 0xFF);
-                case 'M': return new Color32(0x9A, 0x6A, 0x3A, 0xFF);
-                default: return new Color32(0x70, 0x70, 0x80, 0xFF);
-            }
         }
     }
 }

@@ -27,7 +27,7 @@ namespace DoggoToss.Tests.PlayMode
 
         Vector2 BagCell(int x, int y) => _bot.ScreenOf((RectTransform)_screen.Backpack.transform.Find($"Cell{x}{y}"));
         Vector2 FingerFor(int x, int y) => BagCell(x, y) - new Vector2(0, DragController.LiftCells * _screen.Backpack.Cell * Scale);
-        Vector2 ItemTile(int uid) => _bot.ScreenOf((RectTransform)_screen.ViewOf(uid).transform.GetChild(1));
+        Vector2 ItemTile(int uid) => _bot.ScreenOf(_screen.ViewOf(uid).FirstTile);
         Vector2 Named(string name) => _bot.ScreenOf((RectTransform)_screen.Stage.GetComponentsInChildren<RectTransform>(true).First(r => r.name == name));
         int Uid(string id, int level = 1) => Flow.Run.Bag.Items.Concat(Flow.Run.Stash.Items).First(i => i.Def.Id == id && i.Level == level).Uid;
 
@@ -87,12 +87,29 @@ namespace DoggoToss.Tests.PlayMode
             _bot.Note($"sold mud: coins {coins} -> {Flow.Run.Coins}");
             _bot.Screenshot("prepare-ready");
 
-            // 7. Wave 1 at 4x.
-            yield return Battle("wave1");
-            _bot.Screenshot("after-wave1");
+            // 7. Build a late-game bag through the UI: sell the starters, place Frisbee/Kibble/Fish/Jar/Water/Mud,
+            //    merge a second Frisbee. (Visual playtest: HP is then raised so all 5 waves can be watched.)
+            yield return _bot.Drag(ItemTile(Uid("bone-boomerang")), _bot.ScreenOf(_screen.Supplies.Rect));
+            yield return _bot.Drag(ItemTile(Uid("tennis-ball", 2)), _bot.ScreenOf(_screen.Supplies.Rect));
+            yield return _bot.Drag(ItemTile(Uid("bone-biscuit")), _bot.ScreenOf(_screen.Supplies.Rect));
+            yield return _bot.Drag(ItemTile(Uid("water-balloon")), _bot.ScreenOf(_screen.Supplies.Rect));
+            foreach (var (button, id, x, y) in new[] { ("+Frisbee", "frisbee", 0, 0), ("+Kibble", "kibble-bag", 2, 0),
+                         ("+Fish", "fish-toy", 0, 2), ("+Jar", "treat-jar", 2, 2), ("+Water", "water-balloon", 0, 3), ("+Mud", "mud-ball", 1, 3) })
+            {
+                _bot.Tap(Named(button));
+                yield return null;
+                yield return _bot.Drag(ItemTile(Flow.Run.Stash.Items.First(i => i.Def.Id == id).Uid), FingerFor(x, y));
+            }
+            _bot.Tap(Named("+Frisbee"));
+            yield return null;
+            yield return _bot.Drag(ItemTile(Flow.Run.Stash.Items.First(i => i.Def.Id == "frisbee").Uid), FingerFor(0, 0));
+            _bot.Note("late-game bag " + State());
+            _bot.Screenshot("late-game-bag");
+            Flow.Run.Hp = 100000;
+            _bot.Note("visual playtest: HP raised to watch all five waves");
 
-            // 8. Wave 2.
-            yield return Battle("wave2");
+            for (int w = 1; w <= 5 && Flow.Phase == RunPhase.Prepare; w++)
+                yield return Battle($"wave{w}");
             _bot.Screenshot("result");
 
             // 9. Play again.
@@ -112,22 +129,22 @@ namespace DoggoToss.Tests.PlayMode
 
         IEnumerator Battle(string name)
         {
+            yield return null; // UI shown this frame is not raycastable until it has been drawn once (a finger is never that fast)
             _bot.Tap(_bot.ScreenOf((RectTransform)_run.BattleButton.transform));
             yield return null;
             _bot.Note($"{name} started {State()}");
-            _bot.Tap(Named("Speed"));
-            _bot.Tap(Named("Speed"));
+            for (int i = 0; i < 3 && _run.Speed < 4f; i++) _bot.Tap(Named("Speed"));
             yield return null;
             float start = Time.realtimeSinceStartup;
             int shots = 0;
             float nextShot = start + 1.5f;
             while (Flow.Phase == RunPhase.Battle && Time.realtimeSinceStartup - start < 40f)
             {
-                if (Time.realtimeSinceStartup >= nextShot && shots < 4)
+                if (Time.realtimeSinceStartup >= nextShot && shots < 2)
                 {
                     _bot.Screenshot($"{name}-t{Flow.Battle.Time:00}");
                     shots++;
-                    nextShot += 2.5f;
+                    nextShot += 4f;
                 }
                 yield return null;
             }
