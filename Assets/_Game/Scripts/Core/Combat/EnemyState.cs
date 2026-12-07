@@ -32,5 +32,7 @@ namespace DoggoToss.Core
         public bool Jumping;
         public float JumpStart;
         public float JumpFromP;
+        /// <summary>Boss summon thresholds already used.</summary>
+        public int SummonStage;
     }
 }

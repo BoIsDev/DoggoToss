@@ -45,6 +45,7 @@ namespace DoggoToss.Core
             _spawnDefs = new EnemyDef[wave.SpawnCodes.Length];
             for (int i = 0; i < _spawnDefs.Length; i++) _spawnDefs[i] = balance.Enemy(wave.SpawnCodes[i]);
             InitItems();
+            InitSummons();
         }
 
         public int EnemyCapacity => MaxEnemies;
@@ -64,6 +65,7 @@ namespace DoggoToss.Core
             UpdateProjectiles();
             UpdateTraps();
             UpdateDots();
+            SpawnPending();
             MoveEnemies();
             ResolveOutcome();
 

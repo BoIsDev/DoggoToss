@@ -102,6 +102,7 @@ namespace DoggoToss.Core
                         e.Hp -= dmg;
                         Emit(CombatEventType.Hit, enemyId: e.Id, itemUid: e.DotItemUid, amount: dmg, pos: EnemyPos(i), code: e.Def.Code);
                         UpdateEnrage(ref e);
+                        CheckSummons(ref e);
                         if (e.Hp <= 0) { Die(i, e.DotItemUid, 0); break; }
                     }
                     e.DotNextTick += _c.MudDotInterval;

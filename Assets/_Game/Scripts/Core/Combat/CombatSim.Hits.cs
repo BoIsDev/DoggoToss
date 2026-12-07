@@ -29,6 +29,7 @@ namespace DoggoToss.Core
             Emit(CombatEventType.Hit, enemyId: e.Id, itemUid: hit.ItemUid, amount: dmg, crit: crit, pos: pos, code: e.Def.Code);
 
             UpdateEnrage(ref e);
+            CheckSummons(ref e);
             if (e.Hp > 0)
             {
                 // Effects after the damage, so Mud's opening hit does not profit from its own weaken (GD 6.3).
@@ -51,6 +52,7 @@ namespace DoggoToss.Core
             if (!e.Alive) return;
             e.Alive = false;
             e.DotDamage = 0f;
+            OnDeathSpawns(in e);
             Emit(CombatEventType.Kill, enemyId: e.Id, itemUid: itemUid, pos: EnemyPos(slot), code: e.Def.Code);
             if (healPerKill > 0) Heal(healPerKill, itemUid);
         }
