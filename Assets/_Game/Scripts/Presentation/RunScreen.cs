@@ -137,7 +137,8 @@ namespace DoggoToss.Presentation
             bool battle = _flow != null && _flow.Phase == RunPhase.Battle;
             _pausedBeforeSettings = Paused;
             if (battle) Paused = true;
-            Settings.Show(() => { if (_flow != null && _flow.Phase == RunPhase.Battle) Paused = _pausedBeforeSettings; });
+            Settings.Show(() => { if (_flow != null && _flow.Phase == RunPhase.Battle) Paused = _pausedBeforeSettings; },
+                canReplayTutorial: _flow != null && _flow.Phase == RunPhase.Prepare);
         }
 
         void Relayout()

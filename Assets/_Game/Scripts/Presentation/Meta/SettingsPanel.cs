@@ -71,8 +71,10 @@ namespace DoggoToss.Presentation
             }
         }
 
-        public void Show(Action closed)
+        /// <param name="canReplayTutorial">Only while preparing: the hints point at Prepare-screen things.</param>
+        public void Show(Action closed, bool canReplayTutorial = true)
         {
+            ReplayTutorial.interactable = canReplayTutorial;
             _closed = closed;
             Render();
             gameObject.SetActive(true);

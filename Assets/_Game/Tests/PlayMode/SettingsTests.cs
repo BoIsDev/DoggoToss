@@ -12,6 +12,13 @@ namespace DoggoToss.Tests.PlayMode
     {
         Bootstrap _boot;
 
+        /// <summary>Known settings before a scene loads (defaults; tutorial already seen unless a test wants it).</summary>
+        public static void ResetPrefs(bool tutorialDone)
+        {
+            ClearPrefs();
+            if (tutorialDone) PlayerPrefs.SetInt(GameSettings.TutorialDoneKey, 1);
+        }
+
         public static void ClearPrefs()
         {
             foreach (var k in new[] { GameSettings.MusicKey, GameSettings.SfxKey, GameSettings.ReduceMotionKey, GameSettings.TutorialDoneKey })

@@ -11,7 +11,7 @@ namespace DoggoToss.Presentation
     /// </summary>
     public sealed class TutorialOverlay : MonoBehaviour
     {
-        const float BubbleH = 120f, Frame = 6f;
+        const float Frame = 6f;
 
         RectTransform _stage, _bubble;
         Text _text;
@@ -38,7 +38,7 @@ namespace DoggoToss.Presentation
             t._screen = screen;
             t._run = run;
             for (int i = 0; i < 4; i++) t._edges[i] = UiFactory.Image($"Edge{i}", rt, ItemPalette.Merge);
-            t._bubble = (RectTransform)UiFactory.Image("Bubble", rt, new Color32(0x3B, 0x2F, 0x2A, 0xF0)).transform;
+            t._bubble = (RectTransform)UiFactory.Image("Bubble", rt, new Color32(0x3B, 0x2F, 0x2A, 0xFF)).transform;
             t._text = UiFactory.Text("Hint", t._bubble, "", 32, TextAnchor.MiddleLeft, Color.white);
             t._text.horizontalOverflow = HorizontalWrapMode.Wrap;
             t._text.resizeTextForBestFit = true;
@@ -81,8 +81,9 @@ namespace DoggoToss.Presentation
             if (_flow == null) return;
             var run = _screen.Run;
             var detail = _screen.Detail;
+            // Water already gone (sold/merged away) counts as done: never show a hint that cannot be followed.
             _flow.Notify(
-                bagHasWater: Find(run.Bag.Items) != null,
+                bagHasWater: Find(run.Bag.Items) != null || Find(run.Stash.Items) == null,
                 shopDetailOpen: detail.gameObject.activeSelf && detail.BuyButton.gameObject.activeSelf,
                 battleStarted: _phase() != RunPhase.Prepare);
             if (_flow == null || _flow.IsDone) return;
@@ -132,12 +133,14 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_edges[2].rectTransform, x - Frame, y, Frame, h);
             UiFactory.Place(_edges[3].rectTransform, x + w, y, Frame, h);
 
+            // The bubble always sits in the wave-preview band between shop and backpack: the one strip with nothing
+            // to drag or tap, so it never hides an item or puts Skip over a slot.
+            var l = _screen.Layout;
             float m = LayoutMath.Margin, bw = stage.x - 2 * m;
-            float by = y - BubbleH - 2 * Frame - 8f;
-            if (by < LayoutMath.HudHeight) by = y + h + 2 * Frame + 8f; // no room above: hang below
-            UiFactory.Place(_bubble, m, Mathf.Min(by, stage.y - BubbleH - m), bw, BubbleH);
-            UiFactory.Place((RectTransform)_text.transform, 24f, 0f, bw - 24f - 170f, BubbleH);
-            UiFactory.Place((RectTransform)SkipButton.transform, bw - 150f, (BubbleH - 72f) / 2f, 130f, 72f);
+            float bh = l.ThreatY + LayoutMath.ThreatHeight - l.PreviewY, skipH = Mathf.Min(68f, bh - 8f);
+            UiFactory.Place(_bubble, m, l.PreviewY, bw, bh);
+            UiFactory.Place((RectTransform)_text.transform, 24f, 0f, bw - 24f - 170f, bh);
+            UiFactory.Place((RectTransform)SkipButton.transform, bw - 150f, (bh - skipH) / 2f, 130f, skipH);
         }
     }
 }

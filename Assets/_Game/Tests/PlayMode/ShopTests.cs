@@ -19,6 +19,7 @@ namespace DoggoToss.Tests.PlayMode
         [UnitySetUp]
         public IEnumerator SetUp()
         {
+            SettingsTests.ResetPrefs(tutorialDone: true); // never inherit the developer's saved settings
             SceneManager.LoadScene("Prepare");
             yield return null;
             yield return null;

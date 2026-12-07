@@ -135,5 +135,60 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(e[2].x, Is.GreaterThanOrEqualTo(t[2].x - tol), "frame reaches the target's right");
             Assert.That(e[0].y, Is.EqualTo(t[1].y).Within(tol), "top edge sits on the target's top");
         }
+    
+        static Rect WorldRect(RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+        }
+
+        void AssertBubbleClear()
+        {
+            var bubble = WorldRect((RectTransform)_run.Tutorial.transform.Find("Bubble"));
+            foreach (var rt in new[] { _screen.StashRow.Rect, _screen.Backpack.Rect, (RectTransform)_run.Shop.transform, (RectTransform)_run.BattleButton.transform })
+            {
+                var r = WorldRect(rt);
+                var shrunk = Rect.MinMaxRect(r.xMin + 0.01f, r.yMin + 0.01f, r.xMax - 0.01f, r.yMax - 0.01f);
+                Assert.That(bubble.Overlaps(shrunk), Is.False, $"bubble covers {rt.name} at step {_run.Tutorial.Step}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Bubble_NeverCoversPlayAreas()
+        {
+            yield return null;
+            AssertBubbleClear();
+            DragWaterIntoBag();
+            yield return null;
+            yield return null;
+            AssertBubbleClear();
+            _run.Shop.CardButton(0).onClick.Invoke();
+            yield return null;
+            _screen.Detail.Hide();
+            yield return null;
+            yield return null;
+            Assert.That(_run.Tutorial.Step, Is.EqualTo(TutorialStep.PressBattle));
+            AssertBubbleClear();
+        }
+
+        [UnityTest]
+        public IEnumerator WaterSold_MovesPastStepOne()
+        {
+            int water = _screen.Run.Stash.Items.First(i => i.Def.Id == "water-balloon").Uid;
+            Assert.That(_screen.Service.Sell(water).Ok, Is.True);
+            yield return null;
+            Assert.That(_run.Tutorial.Step, Is.EqualTo(TutorialStep.OpenShopCard), "no impossible hint");
+        }
+
+        [UnityTest]
+        public IEnumerator ReplayTutorial_OnlyWhilePreparing()
+        {
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            _run.Hud.SettingsButton.onClick.Invoke();
+            Assert.That(_run.Settings.ReplayTutorial.interactable, Is.False);
+            _run.Settings.CloseButton.onClick.Invoke();
+        }
     }
 }
