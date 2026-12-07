@@ -70,6 +70,7 @@ namespace DoggoToss.Presentation
                 _grab = fp.Cells[0];
 
             FinishReturn();
+            AudioPlayer.Play(Sfx.Pick);
             view.Rect.SetAsLastSibling();
             view.SetRaycast(false);
             view.Render(view.Item, _screen.CurrentBuffs.ContainsKey(uid), _screen.Backpack.Cell);
@@ -103,7 +104,9 @@ namespace DoggoToss.Presentation
             var view = _view;
             Clear();
 
+            var kind = target.HasValue ? _screen.Service.Preview(uid, target.Value).Kind : DropKind.Invalid;
             bool ok = target.HasValue && _screen.Service.Drop(uid, target.Value).Ok;
+            AudioPlayer.Play(!ok ? Sfx.Invalid : kind == DropKind.Merge ? Sfx.Merge : kind == DropKind.Sell ? Sfx.Sell : Sfx.Drop);
             if (!ok)
             {
                 _screen.Refresh();

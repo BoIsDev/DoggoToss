@@ -81,6 +81,7 @@ namespace DoggoToss.Presentation
         {
             if (_shop == null || _shopCard < 0) return;
             var result = _shop.Buy(_shopCard);
+            AudioPlayer.Play(result == ShopResult.Ok ? Sfx.Buy : Sfx.Invalid);
             _error.text = result switch
             {
                 ShopResult.Ok => "",

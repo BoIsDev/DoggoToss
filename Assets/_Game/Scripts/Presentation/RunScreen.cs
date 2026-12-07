@@ -47,6 +47,7 @@ namespace DoggoToss.Presentation
                 _flow.Shop.Changed -= RefreshPrepare;
             }
             _flow = flow;
+            _lastPhase = null;
             _flow.PhaseChanged += OnPhaseChanged;
             _flow.Inventory.Changed += RefreshPrepare;
             _flow.Shop.Changed += RefreshPrepare;
@@ -97,9 +98,13 @@ namespace DoggoToss.Presentation
             Result.Layout(size.x, size.y);
         }
 
+        RunPhase? _lastPhase;
+
         void OnPhaseChanged()
         {
             var phase = _flow.Phase;
+            PlayPhaseAudio(_lastPhase, phase);
+            _lastPhase = phase;
             bool prepare = phase == RunPhase.Prepare;
             // Locking must also end a drag already in progress, or a second finger tapping Battle would let the
             // drop sell/move an item that the battle snapshot still uses (coins for free).
@@ -129,6 +134,20 @@ namespace DoggoToss.Presentation
 
             RefreshPrepare();
             RefreshHud();
+        }
+
+        static void PlayPhaseAudio(RunPhase? from, RunPhase to)
+        {
+            switch (to)
+            {
+                case RunPhase.Battle: AudioPlayer.Play(Sfx.WaveStart); AudioPlayer.PlayMusic(true); break;
+                case RunPhase.Prepare:
+                    if (from == RunPhase.Battle) AudioPlayer.Play(Sfx.WaveClear);
+                    AudioPlayer.PlayMusic(false);
+                    break;
+                case RunPhase.Victory: AudioPlayer.Play(Sfx.Victory); break;
+                case RunPhase.Defeat: AudioPlayer.Play(Sfx.Defeat); break;
+            }
         }
 
         void RefreshPrepare()

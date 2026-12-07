@@ -44,7 +44,11 @@ namespace DoggoToss.Presentation
                 UiFactory.Stretch((RectTransform)soldText.transform);
                 v._sold[i] = sold.gameObject;
             }
-            v.RerollButton = UiFactory.Button("Reroll", rt, "", ItemPalette.Panel, () => v._flow?.Shop.Reroll(), out v._rerollLabel);
+            v.RerollButton = UiFactory.Button("Reroll", rt, "", ItemPalette.Panel, () =>
+            {
+                if (v._flow == null) return;
+                AudioPlayer.Play(v._flow.Shop.Reroll() ? Sfx.Reroll : Sfx.Invalid);
+            }, out v._rerollLabel);
             v._rerollLabel.fontSize = 34;
             return v;
         }

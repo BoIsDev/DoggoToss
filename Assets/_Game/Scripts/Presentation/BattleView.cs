@@ -100,11 +100,19 @@ namespace DoggoToss.Presentation
                 var at = _map.ToLocal(e.Pos);
                 switch (e.Type)
                 {
+                    case CombatEventType.Throw:
+                        AudioPlayer.Play(Sfx.Throw);
+                        break;
+                    case CombatEventType.Kill:
+                        AudioPlayer.Play(Sfx.Death);
+                        break;
                     case CombatEventType.Hit:
+                        AudioPlayer.Play(e.Crit ? Sfx.Crit : Sfx.Hit);
                         // Above the head so the number never covers the HP bar (GD 9.1).
                         _texts.ShowHit(e.EnemyId, e.Amount, e.Crit, at - new Vector2(0f, EnemySize * _map.Scale * 0.9f));
                         break;
                     case CombatEventType.Dodge:
+                        AudioPlayer.Play(Sfx.Dodge);
                         _texts.Spawn("DODGE", at, new Color32(0x55, 0x55, 0x99, 0xFF), 30);
                         break;
                     case CombatEventType.Heal:
@@ -115,6 +123,7 @@ namespace DoggoToss.Presentation
                         Debug.LogError($"[Doggo Toss] Combat pool overflow at t={sim.Time:0.00}s in wave {sim.Wave.Number}: an enemy, projectile or trap was dropped.");
                         break;
                     case CombatEventType.Leak:
+                        AudioPlayer.Play(Sfx.Leak);
                         _texts.Spawn("-" + e.Amount, _map.ToLocal(_c.DoggoPos), new Color32(0xD0, 0x30, 0x30, 0xFF), 40);
                         var leaker = sim.Balance.Enemy(e.Code);
                         bool rewardLeft = sim.Wave.Number <= sim.Balance.Economy.WaveRewards.Count;
