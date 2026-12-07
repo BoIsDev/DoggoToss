@@ -40,3 +40,5 @@ Final: minor (deferred): RunState.Coins setter and BackpackGrid/Stash mutators a
 Final: minor (deferred): weak tests — Drag_BoneOntoOwnPosition_Stays passes on rejection too; PlayMode bypasses EventSystem/ItemInput; invariant test never asserts that merges/sells actually happened; TouchTargets_AtLeast44 cannot fail
 Final: minor (deferred): Preview allocates (HashSet/List) every drag event — M5 GC pass
 Final: minor (deferred): detail panel shows "Size 2×2" for the L-shaped Bone
+Post-review: fixed deferred minor "detail/debug panels overlap top bag row on 16:9-with-bars and 3:4" — LayoutMath.Compute reserves field height; PrepareLayoutTests (5 screen sizes) RED(compile)→GREEN; tablet capture m1-prepare-tablet-1536x2048.png
+Post-review: fixed deferred minor "Reset during an active drag locks item input" — Bind cancels the drag, Cancel/Clear/OnDisable tolerate destroyed views; ResetRunDuringDrag_CancelsDrag_AndInputStillWorks RED(Expected False but was True)→GREEN; EditMode 132/132, PlayMode 11/11

@@ -31,13 +31,12 @@ namespace DoggoToss.Presentation
 
         public void Layout(float x, float y, float w)
         {
-            float bw = (w - (Columns - 1) * 6f) / Columns, bh = 56f;
-            UiFactory.Place((RectTransform)transform, x, y, w, 2 * bh + 6f);
+            float bw = (w - (Columns - 1) * 6f) / Columns, bh = (LayoutMath.DebugHeight - 6f) / 2f;
+            UiFactory.Place((RectTransform)transform, x, y, w, LayoutMath.DebugHeight);
             for (int i = 0; i < _buttons.Length; i++)
                 UiFactory.Place(_buttons[i], (i % Columns) * (bw + 6f), (i / Columns) * (bh + 6f), bw, bh);
         }
 
-        public static float Height => 2 * 56f + 6f;
 
         static RectTransform Button(Transform parent, string label, Color color, UnityEngine.Events.UnityAction onClick)
         {

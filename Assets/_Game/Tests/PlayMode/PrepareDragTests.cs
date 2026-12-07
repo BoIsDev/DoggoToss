@@ -141,6 +141,24 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ResetRunDuringDrag_CancelsDrag_AndInputStillWorks()
+        {
+            int tennis = Uid("tennis-ball");
+            _drag.Begin(tennis, 0, ItemFirstCellScreen(tennis));
+            _drag.Move(0, ScreenCenter(_screen.Supplies.Rect));
+            Object.FindFirstObjectByType<Bootstrap>().NewRun(); // Debug "Reset" while a finger is still down
+            yield return null;
+            Assert.That(_drag.IsDragging, Is.False);
+            _drag.End(0, ScreenCenter(_screen.Supplies.Rect)); // late release from the old drag is ignored
+            Assert.That(Run.Coins, Is.EqualTo(18));
+
+            int water = Uid("water-balloon");
+            DragTo(water, FingerForBagCell(3, 3));
+            yield return null;
+            Assert.That(Run.Bag.UidAt(new Cell(3, 3)), Is.EqualTo(water));
+        }
+
+        [UnityTest]
         public IEnumerator SecondFinger_IsIgnoredWhileDragging()
         {
             int water = Uid("water-balloon");

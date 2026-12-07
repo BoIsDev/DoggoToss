@@ -14,6 +14,8 @@ namespace DoggoToss.Presentation
         public const float Gap = 16f;
         public const float SuppliesHeight = 140f;
         public const float HudHeight = 110f;
+        public const float DebugHeight = 2 * 56f + 6f;
+        public const float DetailMinHeight = 120f;
 
         public static float CellSize(float availableWidth, int columns, float spacing) =>
             (availableWidth - spacing * (columns - 1)) / columns;
@@ -40,5 +42,41 @@ namespace DoggoToss.Presentation
             float byHeight = (availableHeight - fixedPart) / BackpackGrid.Height;
             return Mathf.Max(44f, Mathf.Min(byWidth, byHeight));
         }
+    
+        /// <summary>
+        /// Full Prepare layout. The field area between HUD and backpack always keeps room for the debug panel
+        /// (dev builds) and a detail panel of at least DetailMinHeight, so neither ever covers the backpack.
+        /// </summary>
+        public static PrepareLayout Compute(float width, float height, bool debug)
+        {
+            float fieldMin = Gap + (debug ? DebugHeight + Gap : 0f) + DetailMinHeight + Gap;
+            float cell = BackpackCell(width, height - HudHeight - fieldMin);
+            float stashCell = Mathf.Min(StashCell(width), cell);
+            float bagSize = GridSize(BackpackGrid.Width, cell, Spacing);
+            float stashWidth = GridSize(Stash.Capacity, stashCell, Spacing);
+
+            var l = new PrepareLayout
+            {
+                Cell = cell,
+                StashCell = stashCell,
+                SuppliesY = height - Margin - SuppliesHeight,
+                BagX = (width - bagSize) / 2f,
+                StashX = (width - stashWidth) / 2f,
+                DebugY = HudHeight + Gap,
+            };
+            l.StashY = l.SuppliesY - Gap - stashCell;
+            l.BagY = l.StashY - Gap - bagSize;
+            l.DetailY = debug ? l.DebugY + DebugHeight + Gap : HudHeight + Gap;
+            l.DetailHeight = Mathf.Max(DetailMinHeight, l.BagY - Gap - l.DetailY);
+            return l;
+        }
+    }
+
+    /// <summary>Positions (top-left, y down) and sizes of the Prepare screen blocks, in canvas units.</summary>
+    public struct PrepareLayout
+    {
+        public float Cell, StashCell;
+        public float BagX, BagY, StashX, StashY, SuppliesY;
+        public float DebugY, DetailY, DetailHeight;
     }
 }

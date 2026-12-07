@@ -6,6 +6,10 @@ Game Design: https://zoo-shoot-game-docs.vercel.app/gd.html
 **Bắt đầu một phiên làm việc:** đọc `docs/DoggoToss_BuildPrompt.md` mục 0 (bảng trạng thái), spec và plan mới nhất
 trong `docs/superpowers/`, rồi `git log -10`.
 
+## Công cụ cho agent (mỗi máy cài 1 lần)
+- Plugin Superpowers: `/plugin marketplace add obra/superpowers-marketplace` → `/plugin install superpowers@superpowers-marketplace`.
+- CodeGraph (giảm token khi agent đọc code): `curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh`, rồi `codegraph install`, rồi `codegraph init` trong thư mục này.
+
 ## Mở & chạy
 - Mở thư mục này bằng Unity Hub (6000.0.71f1), mở `Assets/_Game/Scenes/Prepare.unity`, bấm Play.
 - Menu `DoggoToss/`: *Data/Rebuild v1 from GD* (sinh lại data asset), *Build Prepare Scene*, *Setup/Apply Project Settings*.

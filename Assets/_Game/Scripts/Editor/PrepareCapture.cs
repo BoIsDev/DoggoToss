@@ -18,6 +18,7 @@ namespace DoggoToss.Editor
             Capture("docs/superpowers/evidence/m1-prepare-1080x1920.png", 1080, 1920);
             Capture("docs/superpowers/evidence/m1-prepare-1170x2532.png", 1170, 2532);
             Capture("docs/superpowers/evidence/m1-prepare-buff-detail.png", 1080, 1920, BuffAndDetailScenario);
+            Capture("docs/superpowers/evidence/m1-prepare-tablet-1536x2048.png", 1536, 2048, BuffAndDetailScenario);
         }
 
         /// <summary>Biscuit under Tennis (buff outline), a merged Tennis L2, and Tennis' detail panel open.</summary>

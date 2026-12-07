@@ -30,6 +30,8 @@ namespace DoggoToss.Presentation
 
         public void Bind(InventoryService service, RunState run)
         {
+            // A new run replaces every item view: end any drag first so it cannot hold a stale uid.
+            GetComponent<DragController>()?.Cancel();
             if (Service != null) Service.Changed -= Refresh;
             Service = service;
             Run = run;
@@ -63,27 +65,15 @@ namespace DoggoToss.Presentation
         {
             var size = Stage.rect.size;
             _laidOutSize = size;
-            float w = size.x, h = size.y, m = LayoutMath.Margin, g = LayoutMath.Gap;
-
-            float cell = LayoutMath.BackpackCell(w, h - LayoutMath.HudHeight);
-            float stashCell = Mathf.Min(LayoutMath.StashCell(w), cell);
-            float bagSize = LayoutMath.GridSize(BackpackGrid.Width, cell, LayoutMath.Spacing);
-            float stashWidth = LayoutMath.GridSize(Stash.Capacity, stashCell, LayoutMath.Spacing);
-
-            float suppliesY = h - m - LayoutMath.SuppliesHeight;
-            float stashY = suppliesY - g - stashCell;
-            float bagY = stashY - g - bagSize;
+            float w = size.x, m = LayoutMath.Margin;
+            var l = LayoutMath.Compute(w, size.y, Debug.isDebugBuild);
 
             _hud.Layout(w);
-            Backpack.Layout((w - bagSize) / 2f, bagY, cell);
-            StashRow.Layout((w - stashWidth) / 2f, stashY, stashCell);
-            Supplies.Layout(m, suppliesY, w - 2 * m, LayoutMath.SuppliesHeight);
-
-            // Field area between HUD and backpack: debug buttons (dev builds) and the item detail panel.
-            float fieldY = LayoutMath.HudHeight;
-            _debug.Layout(m, fieldY, w - 2 * m);
-            float detailY = fieldY + (Debug.isDebugBuild ? DebugPanel.Height + g : 0f);
-            Detail.Layout(m, detailY, w - 2 * m, Mathf.Max(120f, bagY - g - detailY));
+            Backpack.Layout(l.BagX, l.BagY, l.Cell);
+            StashRow.Layout(l.StashX, l.StashY, l.StashCell);
+            Supplies.Layout(m, l.SuppliesY, w - 2 * m, LayoutMath.SuppliesHeight);
+            _debug.Layout(m, l.DebugY, w - 2 * m);
+            Detail.Layout(m, l.DetailY, w - 2 * m, l.DetailHeight);
             Refresh();
         }
 

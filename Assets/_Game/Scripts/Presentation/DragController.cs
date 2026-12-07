@@ -115,8 +115,9 @@ namespace DoggoToss.Presentation
         {
             if (!IsDragging) return;
             var view = _view;
-            var from = view.Rect.anchoredPosition;
             Clear();
+            if (view == null) return; // the view was destroyed (run reset): nothing to animate back
+            var from = view.Rect.anchoredPosition;
             _screen.Refresh();
             StartReturn(view, from);
         }
@@ -133,7 +134,8 @@ namespace DoggoToss.Presentation
 
         void OnApplicationFocus(bool focus) { if (!focus) Cancel(); }
         void OnApplicationPause(bool paused) { if (paused) Cancel(); }
-        void OnDisable() => Cancel();
+        // On disable/unload the views may already be gone: drop the drag state without touching visuals.
+        void OnDisable() { if (IsDragging) Clear(); }
 
         Vector2 Hot(Vector2 finger) => finger + new Vector2(0f, LiftCells * _screen.Backpack.Cell * _canvas.scaleFactor);
 
@@ -179,9 +181,12 @@ namespace DoggoToss.Presentation
 
         void Clear()
         {
-            _screen.Backpack.ClearHighlight();
-            _screen.StashRow.ClearHighlight();
-            _screen.Supplies.ShowSellPrice(null);
+            if (_screen != null && _screen.Backpack != null)
+            {
+                _screen.Backpack.ClearHighlight();
+                _screen.StashRow.ClearHighlight();
+                _screen.Supplies.ShowSellPrice(null);
+            }
             if (_view != null) _view.SetRaycast(true);
             _uid = -1;
             _view = null;
