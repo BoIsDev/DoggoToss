@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **M3a hoàn tất, đã merge vào `main`**. Bước kế: brainstorming M3b |
-| Milestone | M3a — Combat content (xong) → tiếp theo **M3b — Shop & kinh tế** (shop 3 thẻ, reroll, pool theo wave, bảo đảm anti-air, cảnh báo thiếu anti-air, giới thiệu mối đe dọa mới) |
-| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m3a-combat-content-design.md` |
+| Phase Superpowers đang ở | **1. Brainstorming M3b** — spec viết xong, chờ duyệt |
+| Milestone | M3b — Shop & kinh tế (branch `m3b/shop-economy`) |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m3b-shop-economy-design.md` |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-08-m3a-combat-content.md` (10/10 task xong) |
-| Task tiếp theo | `superpowers:brainstorming` cho M3b. Nợ: các dòng `minor (deferred)` trong `docs/superpowers/evidence/m{1,2,3a}-execution-ledger.md`. Sau mỗi milestone chạy bot `FullRunPlaytest` |
+| Task tiếp theo | Người dùng duyệt spec M3b → `superpowers:writing-plans` |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -210,7 +210,7 @@ Sim phát event (OnHit, OnCrit, OnDodge, OnKill, OnLeak, OnSummon…) → Presen
 
 Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
-| # | Milestone | M3a — Combat content (xong) → tiếp theo **M3b — Shop & kinh tế** (shop 3 thẻ, reroll, pool theo wave, bảo đảm anti-air, cảnh báo thiếu anti-air, giới thiệu mối đe dọa mới) |
+| # | Milestone | M3b — Shop & kinh tế (branch `m3b/shop-economy`) |
 |---|---|---|
 | M1 | Data & Inventory | Tất cả SO; grid 4×4 + stash + drag/drop/merge/sell + adjacency + test |
 | M2 | Combat core | Sim fixed tick, 3 lane, targeting, throw batch; Tennis/Bone/Frisbee/Water; quái B/R/M; wave 1–2; win/lose |
