@@ -101,6 +101,19 @@ namespace DoggoToss.Tests.Combat
         }
 
         [Test]
+        public void Slow_SameStrength_NeverShortens()
+        {
+            var (sim, s) = One('B', 0.1f, wave: 1);
+            sim.ApplySlowFor(s, 0.5f, 3.1f); // Water L4
+            Ticks(sim, 30);
+            sim.ApplySlowFor(s, 0.5f, 2.2f); // Water L1 half a second later: would end at 2.7 < 3.1
+            Assert.That(sim.Enemy(s).SlowUntil, Is.EqualTo(3.1f).Within(1e-4f));
+            Ticks(sim, 60);
+            sim.ApplySlowFor(s, 0.5f, 2.2f); // at 1.5 s: 3.7 > 3.1 extends
+            Assert.That(sim.Enemy(s).SlowUntil, Is.EqualTo(3.7f).Within(1e-4f));
+        }
+
+        [Test]
         public void Weaken_Strongest_SameRefreshes_WeakerIgnored()
         {
             var (sim, s) = One('B');

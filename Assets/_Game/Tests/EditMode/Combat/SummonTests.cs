@@ -119,13 +119,23 @@ namespace DoggoToss.Tests.Combat
             var run = RunWithBag(("frisbee", 0, 0, 4), ("frisbee", 2, 0, 4), ("kibble-bag", 0, 2, 4), ("fish-toy", 2, 2, 4));
             run.Hp = 100000;
             var sim = new CombatSim(B, run, B.Waves[wave - 1], 11);
-            int maxId = 0;
+            int maxId = 0, children = 0, summoned = 0;
             for (int i = 0; i < 60 * 180 && sim.Outcome == CombatOutcome.Running; i++)
             {
                 sim.Tick();
                 for (int s = 0; s < sim.EnemyCapacity; s++) if (sim.Enemy(s).Def != null) maxId = System.Math.Max(maxId, sim.Enemy(s).Id);
+                for (int k = 0; k < sim.EventCount; k++)
+                {
+                    if (sim.Event(k).Type != CombatEventType.Spawn) continue;
+                    if (sim.Event(k).Code == 'p') children++;
+                    if (sim.Event(k).Code == 'm') summoned++;
+                }
             }
             Assert.That(sim.Outcome, Is.EqualTo(CombatOutcome.WaveCleared));
+            // Prove the worst case really happened: every purple slime split, the boss used both thresholds.
+            int purples = B.Waves[wave - 1].SpawnCodes.Count(c => c == 'P');
+            Assert.That(children, Is.EqualTo(purples * C.SplitCount), "every purple slime died and split");
+            Assert.That(summoned, Is.EqualTo(wave == 5 ? 4 : 0), "boss crossed both thresholds");
             Assert.That(sim.Overflowed, Is.False);
             Assert.That(maxId, Is.LessThan(64));
         }

@@ -39,8 +39,10 @@ namespace DoggoToss.Core
             if (!e.Alive || Has(in e, EnemySkill.ImmuneControl)) return;
             bool active = Time < e.SlowUntil;
             if (active && mul > e.SlowMul) return;
+            float until = Time + BossScaled(in e, duration);
+            // Same strength refreshes but never shortens a longer slow that is already running.
+            e.SlowUntil = active && mul == e.SlowMul ? Math.Max(e.SlowUntil, until) : until;
             e.SlowMul = mul;
-            e.SlowUntil = Time + BossScaled(in e, duration);
         }
 
         /// <summary>One weaken level at a time: stronger replaces, equal refreshes, weaker is ignored.</summary>

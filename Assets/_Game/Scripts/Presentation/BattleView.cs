@@ -112,6 +112,10 @@ namespace DoggoToss.Presentation
                     case CombatEventType.Heal:
                         _texts.Spawn("+" + e.Amount, at, new Color32(0x2E, 0xA0, 0x4F, 0xFF), 34);
                         break;
+                    case CombatEventType.Overflow:
+                        // Spec M3a 2.7: never fail silently — something (enemy/projectile/trap) was dropped.
+                        Debug.LogError($"[Doggo Toss] Combat pool overflow at t={sim.Time:0.00}s in wave {sim.Wave.Number}: an enemy, projectile or trap was dropped.");
+                        break;
                     case CombatEventType.Leak:
                         _texts.Spawn("-" + e.Amount, _map.ToLocal(_c.DoggoPos), new Color32(0xD0, 0x30, 0x30, 0xFF), 40);
                         if (e.Code == 'Q') _texts.Spawn("-3 coins", _map.ToLocal(_c.DoggoPos) + new Vector2(0f, 50f), new Color32(0x8A, 0x60, 0x10, 0xFF), 30);
