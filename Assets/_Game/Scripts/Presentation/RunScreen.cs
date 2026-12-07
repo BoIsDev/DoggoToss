@@ -22,6 +22,11 @@ namespace DoggoToss.Presentation
 
         public Button BattleButton { get; private set; }
         public Text PreviewText { get; private set; }
+        public ShopView Shop { get; private set; }
+        public Text SummaryText { get; private set; }
+        public Text ThreatText { get; private set; }
+        Text _battleLabel;
+        public string BattleLabel => _battleLabel.text;
         public BattleView Battle { get; private set; }
         public ResultPanel Result { get; private set; }
         public float Speed { get; private set; } = 1f;
@@ -39,10 +44,13 @@ namespace DoggoToss.Presentation
             {
                 _flow.PhaseChanged -= OnPhaseChanged;
                 _flow.Inventory.Changed -= RefreshPrepare;
+                _flow.Shop.Changed -= RefreshPrepare;
             }
             _flow = flow;
             _flow.PhaseChanged += OnPhaseChanged;
             _flow.Inventory.Changed += RefreshPrepare;
+            _flow.Shop.Changed += RefreshPrepare;
+            Shop.Bind(flow);
             _paused = false;
             _accumulator = 0;
             Relayout();
@@ -53,9 +61,17 @@ namespace DoggoToss.Presentation
         {
             _screen = GetComponent<PrepareScreen>();
             var stage = _screen.Stage;
-            BattleButton = UiFactory.Button("BattleButton", stage, "Battle", ItemPalette.Valid, StartBattle, out var label);
-            label.fontSize = 48;
+            BattleButton = UiFactory.Button("BattleButton", stage, "Battle", ItemPalette.Valid, StartBattle, out _battleLabel);
+            _battleLabel.fontSize = 44;
+            _battleLabel.supportRichText = true;
             PreviewText = UiFactory.Text("WavePreview", stage, "", 28, TextAnchor.MiddleLeft, ItemPalette.Ink);
+            SummaryText = UiFactory.Text("WaveSummary", stage, "", 28, TextAnchor.MiddleLeft, new Color32(0x2E, 0x7D, 0x32, 0xFF));
+            ThreatText = UiFactory.Text("Threats", stage, "", 24, TextAnchor.MiddleLeft, new Color32(0x8A, 0x40, 0x10, 0xFF));
+            ThreatText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            ThreatText.resizeTextForBestFit = true;
+            ThreatText.resizeTextMinSize = 14;
+            ThreatText.resizeTextMaxSize = 24;
+            Shop = ShopView.Create(stage, _screen);
             Battle = BattleView.Create(stage);
             Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
             Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().NewRun());
@@ -74,6 +90,9 @@ namespace DoggoToss.Presentation
             float m = LayoutMath.Margin;
             UiFactory.Place((RectTransform)BattleButton.transform, l.BattleX, l.SuppliesY, l.BattleW, LayoutMath.SuppliesHeight);
             UiFactory.Place((RectTransform)PreviewText.transform, m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight);
+            UiFactory.Place((RectTransform)ThreatText.transform, m, l.ThreatY, size.x - 2 * m, LayoutMath.ThreatHeight);
+            UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
+            Shop.Layout(m, l.ShopY, size.x - 2 * m, l.ShopCardSize);
             Battle.Layout(0f, l.FieldY, size.x, l.BattleFieldHeight);
             Result.Layout(size.x, size.y);
         }
@@ -89,6 +108,9 @@ namespace DoggoToss.Presentation
             _screen.SetChromeVisible(prepare);
             BattleButton.gameObject.SetActive(prepare);
             PreviewText.gameObject.SetActive(prepare);
+            ThreatText.gameObject.SetActive(prepare);
+            SummaryText.gameObject.SetActive(prepare);
+            Shop.gameObject.SetActive(prepare);
 
             if (phase == RunPhase.Battle)
             {
@@ -113,7 +135,13 @@ namespace DoggoToss.Presentation
         {
             if (_flow == null) return;
             BattleButton.interactable = _flow.CanStartBattle;
-            if (_flow.Phase == RunPhase.Prepare) PreviewText.text = Preview(_flow);
+            if (_flow.Phase != RunPhase.Prepare) return;
+            PreviewText.text = Preview(_flow);
+            ThreatText.text = EnemyHints.ThreatLine(_flow.NewThreats);
+            SummaryText.text = EnemyHints.SummaryLine(_flow.LastSummary);
+            // GD 5.2: warn in place, never block Battle.
+            _battleLabel.text = _flow.NeedsAntiAirWarning ? "Battle\n<size=26><color=#B02020>No anti-air!</color></size>" : "Battle";
+            Shop.Refresh();
         }
 
         void RefreshHud()

@@ -28,6 +28,15 @@ namespace DoggoToss.Presentation
         public event System.Action LaidOut;
         DebugPanel _debug;
         bool _chromeVisible = true;
+        /// <summary>Dev builds: debug panel opened from the HUD DEV button (closed by default, M3b).</summary>
+        public bool DebugOpen { get; private set; }
+
+        public void ToggleDebug()
+        {
+            DebugOpen = !DebugOpen;
+            _debug.gameObject.SetActive(_chromeVisible && DebugOpen && Debug.isDebugBuild);
+            if (DebugOpen) _debug.transform.SetAsLastSibling();
+        }
 
         readonly Dictionary<int, ItemView> _views = new Dictionary<int, ItemView>();
         HudView _hud;
@@ -60,6 +69,8 @@ namespace DoggoToss.Presentation
             UiFactory.Stretch(ItemLayer);
             ItemLayer.pivot = new Vector2(0f, 1f);
             _debug = DebugPanel.Create(Stage, this);
+            _debug.gameObject.SetActive(false);
+            _hud.DevClicked = ToggleDebug;
             Detail = ItemDetailPanel.Create(Stage, this);
         }
 
@@ -118,7 +129,7 @@ namespace DoggoToss.Presentation
             _chromeVisible = visible;
             StashRow.gameObject.SetActive(visible);
             Supplies.gameObject.SetActive(visible);
-            _debug.gameObject.SetActive(visible && Debug.isDebugBuild);
+            _debug.gameObject.SetActive(visible && DebugOpen && Debug.isDebugBuild);
             if (!visible) Detail.Hide();
             if (moved && Service != null) Relayout(); // backpack moves between Prepare and Battle positions
             else Refresh();

@@ -33,6 +33,7 @@ namespace DoggoToss.Core
         public CombatOutcome Outcome { get; private set; } = CombatOutcome.Running;
         public WaveDef Wave => _wave;
         public CombatDef Combat => _c;
+        public BalanceDef Balance => _balance;
 
         public CombatSim(BalanceDef balance, RunState run, WaveDef wave, uint seed)
         {

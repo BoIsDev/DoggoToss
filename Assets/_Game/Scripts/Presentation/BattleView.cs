@@ -118,7 +118,10 @@ namespace DoggoToss.Presentation
                         break;
                     case CombatEventType.Leak:
                         _texts.Spawn("-" + e.Amount, _map.ToLocal(_c.DoggoPos), new Color32(0xD0, 0x30, 0x30, 0xFF), 40);
-                        if (e.Code == 'Q') _texts.Spawn("-3 coins", _map.ToLocal(_c.DoggoPos) + new Vector2(0f, 50f), new Color32(0x8A, 0x60, 0x10, 0xFF), 30);
+                        var leaker = sim.Balance.Enemy(e.Code);
+                        bool rewardLeft = sim.Wave.Number <= sim.Balance.Economy.WaveRewards.Count;
+                        if ((leaker.Skills & EnemySkill.StealsReward) != 0 && rewardLeft)
+                            _texts.Spawn($"-{_c.RaccoonPenalty} coins", _map.ToLocal(_c.DoggoPos) + new Vector2(0f, 50f), new Color32(0x8A, 0x60, 0x10, 0xFF), 30);
                         break;
                 }
             }

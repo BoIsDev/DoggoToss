@@ -20,6 +20,8 @@ namespace DoggoToss.Presentation
         int _shownHp = -1, _shownMaxHp = -1, _shownCoins = -1;
 
         public Action PauseClicked;
+        public Action DevClicked;
+        public Button DevButton { get; private set; }
         public Action SpeedClicked;
 
         public static HudView Create(Transform parent)
@@ -33,6 +35,8 @@ namespace DoggoToss.Presentation
             view._barFill = (RectTransform)UiFactory.Image("Fill", bar.transform, new Color32(0xE2, 0x5B, 0x5B, 0xFF)).transform;
             view._pause = UiFactory.Button("Pause", rt, "Pause", ItemPalette.Panel, () => view.PauseClicked?.Invoke(), out view._pauseLabel);
             view._speed = UiFactory.Button("Speed", rt, "1x", ItemPalette.Panel, () => view.SpeedClicked?.Invoke(), out view._speedLabel);
+            view.DevButton = UiFactory.Button("Dev", rt, "DEV", ItemPalette.Panel, () => view.DevClicked?.Invoke(), out _);
+            view.DevButton.gameObject.SetActive(Debug.isDebugBuild);
             view.SetBattleControls(false, false, 1f);
             return view;
         }
@@ -48,6 +52,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)_coins.transform, width * 0.6f, m, width * 0.4f - m, 50);
             UiFactory.Place((RectTransform)_pause.transform, width - m - 150, m + 52, 150, 48);
             UiFactory.Place((RectTransform)_speed.transform, width - m - 150 - 8 - 90, m + 52, 90, 48);
+            UiFactory.Place((RectTransform)DevButton.transform, width * 0.45f, m + 52, 90, 44);
             _shownHp = -1;
         }
 

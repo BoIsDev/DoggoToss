@@ -18,17 +18,20 @@ namespace DoggoToss.Tests.Presentation
         {
             var l = LayoutMath.Compute(w, h, debug);
 
-            if (debug) Assert.That(l.DebugY + LayoutMath.DebugHeight + LayoutMath.Gap, Is.LessThanOrEqualTo(l.DetailY + Eps));
-            Assert.That(l.DetailY, Is.GreaterThanOrEqualTo(LayoutMath.HudHeight - Eps));
+            Assert.That(l.SummaryY, Is.GreaterThanOrEqualTo(LayoutMath.HudHeight - Eps));
+            Assert.That(l.SummaryY + LayoutMath.SummaryHeight, Is.LessThanOrEqualTo(l.ShopY + Eps), "summary overlaps shop");
+            Assert.That(l.ShopCardSize, Is.GreaterThanOrEqualTo(44f), "shop cards are touch targets");
+            Assert.That(l.ShopY + l.ShopCardSize + LayoutMath.Gap, Is.LessThanOrEqualTo(l.PreviewY + Eps), "shop overlaps preview");
+            Assert.That(l.PreviewY + LayoutMath.PreviewHeight, Is.LessThanOrEqualTo(l.ThreatY + Eps));
+            Assert.That(l.ThreatY + LayoutMath.ThreatHeight + LayoutMath.Gap, Is.LessThanOrEqualTo(l.BagY + Eps), "threat line overlaps bag");
+            Assert.That(l.DetailY, Is.EqualTo(l.ShopY).Within(Eps), "detail panel opens over the shop row");
+            Assert.That(l.DetailY + l.DetailHeight + LayoutMath.Gap, Is.LessThanOrEqualTo(l.BagY + Eps), "detail overlaps bag");
             Assert.That(l.DetailHeight, Is.GreaterThanOrEqualTo(LayoutMath.DetailMinHeight - Eps));
-            Assert.That(l.DetailY + l.DetailHeight + LayoutMath.Gap, Is.LessThanOrEqualTo(l.PreviewY + Eps), "detail overlaps preview");
-            Assert.That(l.PreviewY + LayoutMath.PreviewHeight + LayoutMath.Gap, Is.LessThanOrEqualTo(l.BagY + Eps), "preview overlaps bag");
+            Assert.That(l.StashY + l.StashCell + LayoutMath.Gap, Is.LessThanOrEqualTo(l.SuppliesY + Eps));
+            Assert.That(l.SuppliesY + LayoutMath.SuppliesHeight + LayoutMath.Margin, Is.LessThanOrEqualTo(h + Eps), "supplies cut");
             Assert.That(l.SuppliesX + l.SuppliesW + LayoutMath.Gap, Is.LessThanOrEqualTo(l.BattleX + Eps), "supplies overlaps Battle");
             Assert.That(l.BattleX + l.BattleW, Is.LessThanOrEqualTo(w - LayoutMath.Margin + Eps));
             Assert.That(l.BattleW, Is.GreaterThanOrEqualTo(200f), "Battle button is a big touch target");
-            Assert.That(l.FieldHeight, Is.GreaterThan(0f));
-            Assert.That(l.StashY + l.StashCell + LayoutMath.Gap, Is.LessThanOrEqualTo(l.SuppliesY + Eps));
-            Assert.That(l.SuppliesY + LayoutMath.SuppliesHeight + LayoutMath.Margin, Is.LessThanOrEqualTo(h + Eps), "supplies cut");
         }
 
         [TestCase(1080f, 1920f)]

@@ -17,6 +17,9 @@ namespace DoggoToss.Presentation
         public const float DebugHeight = 2 * 56f + 6f;
         public const float DetailMinHeight = 120f;
         public const float PreviewHeight = 44f;
+        public const float SummaryHeight = 40f;
+        public const float ThreatHeight = 40f;
+        public const float ShopCardMax = 180f;
         /// <summary>Share of the bottom row taken by the Battle button (rest is Supplies).</summary>
         public const float BattleShare = 0.36f;
 
@@ -52,7 +55,9 @@ namespace DoggoToss.Presentation
         /// </summary>
         public static PrepareLayout Compute(float width, float height, bool debug)
         {
-            float fieldMin = Gap + (debug ? DebugHeight + Gap : 0f) + DetailMinHeight + Gap + PreviewHeight + Gap;
+            // Debug panel and item detail open *over* the shop row, so only the shop row is reserved (M3b).
+            float shopCard = Mathf.Min((width - 2 * Margin - 3 * Spacing) / 4f, ShopCardMax);
+            float fieldMin = SummaryHeight + Gap + Mathf.Max(shopCard, DetailMinHeight) + Gap + PreviewHeight + ThreatHeight + Gap;
             float cell = BackpackCell(width, height - HudHeight - fieldMin);
             float stashCell = Mathf.Min(StashCell(width), cell);
             float bagSize = GridSize(BackpackGrid.Width, cell, Spacing);
@@ -65,13 +70,17 @@ namespace DoggoToss.Presentation
                 SuppliesY = height - Margin - SuppliesHeight,
                 BagX = (width - bagSize) / 2f,
                 StashX = (width - stashWidth) / 2f,
-                DebugY = HudHeight + Gap,
+                SummaryY = HudHeight,
+                ShopCardSize = shopCard,
             };
+            l.ShopY = l.SummaryY + SummaryHeight + Gap;
+            l.DebugY = l.ShopY;
             l.StashY = l.SuppliesY - Gap - stashCell;
             l.BagY = l.StashY - Gap - bagSize;
-            l.PreviewY = l.BagY - Gap - PreviewHeight;
-            l.DetailY = debug ? l.DebugY + DebugHeight + Gap : HudHeight + Gap;
-            l.DetailHeight = Mathf.Max(DetailMinHeight, l.PreviewY - Gap - l.DetailY);
+            l.ThreatY = l.BagY - Gap - ThreatHeight;
+            l.PreviewY = l.ThreatY - PreviewHeight;
+            l.DetailY = l.ShopY;
+            l.DetailHeight = l.BagY - Gap - l.DetailY;
 
             float row = width - 2 * Margin;
             l.BattleW = row * BattleShare;
@@ -95,6 +104,7 @@ namespace DoggoToss.Presentation
         public float Cell, StashCell;
         public float BagX, BagY, StashX, StashY, SuppliesY;
         public float DebugY, DetailY, DetailHeight, PreviewY;
+        public float SummaryY, ShopY, ShopCardSize, ThreatY;
         public float SuppliesX, SuppliesW, BattleX, BattleW;
         public float FieldY, FieldHeight, BattleBagY, BattleFieldHeight;
     }

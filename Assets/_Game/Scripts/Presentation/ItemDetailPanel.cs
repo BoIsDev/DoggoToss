@@ -11,11 +11,20 @@ namespace DoggoToss.Presentation
     {
         PrepareScreen _screen;
         Text _text;
+        Text _error;
+        Text _buyLabel;
+        ShopService _shop;
+        int _shopCard = -1;
         public int ShownUid { get; private set; } = -1;
+        public Button BuyButton { get; private set; }
+        public Button CloseButton { get; private set; }
+        public int ShownShopCard => _shopCard;
+        public string BuyLabel => _buyLabel.text;
+        public string ErrorText => _error.text;
 
         public static ItemDetailPanel Create(Transform parent, PrepareScreen screen)
         {
-            var bg = UiFactory.Image("ItemDetail", parent, new Color(1f, 1f, 1f, 0.95f));
+            var bg = UiFactory.Image("ItemDetail", parent, Color.white, raycast: true); // opaque: nothing shows through
             var panel = bg.gameObject.AddComponent<ItemDetailPanel>();
             panel._screen = screen;
             panel._text = UiFactory.Text("Text", bg.transform, "", 30, TextAnchor.UpperLeft, ItemPalette.Ink);
@@ -24,11 +33,64 @@ namespace DoggoToss.Presentation
             panel._text.resizeTextMaxSize = 30;
             panel._text.verticalOverflow = VerticalWrapMode.Truncate;
             UiFactory.Stretch((RectTransform)panel._text.transform, 16f);
+            panel.BuyButton = UiFactory.Button("Buy", bg.transform, "", ItemPalette.Valid, panel.BuyShown, out panel._buyLabel);
+            panel._buyLabel.fontSize = 40;
+            panel._error = UiFactory.Text("Error", bg.transform, "", 28, TextAnchor.MiddleRight, new Color32(0xC0, 0x30, 0x30, 0xFF));
+            panel.BuyButton.gameObject.SetActive(false);
+            panel.CloseButton = UiFactory.Button("Close", bg.transform, "✕", ItemPalette.Panel, panel.Hide, out var x);
+            x.fontSize = 36;
             bg.gameObject.SetActive(false);
             return panel;
         }
 
-        public void Layout(float x, float y, float w, float h) => UiFactory.Place((RectTransform)transform, x, y, w, h);
+        public void Layout(float x, float y, float w, float h)
+        {
+            UiFactory.Place((RectTransform)transform, x, y, w, h);
+            float bh = Mathf.Min(96f, h * 0.35f);
+            UiFactory.Place((RectTransform)BuyButton.transform, w - 16f - 320f, h - 16f - bh, 320f, bh);
+            UiFactory.Place((RectTransform)_error.transform, 16f, h - 16f - bh, w - 32f - 330f, bh);
+            UiFactory.Place((RectTransform)CloseButton.transform, w - 12f - 64f, 12f, 64f, 64f);
+            var tr = (RectTransform)_text.transform;
+            tr.offsetMin = new Vector2(16f, 16f);
+            tr.offsetMax = new Vector2(-16f, -16f);
+        }
+
+        /// <summary>Shop card detail (GD 9.2 tutorial: "pick a shop item to see its price") with a Buy button.</summary>
+        public void ShowShopCard(ShopService shop, int card)
+        {
+            Hide();
+            _shop = shop;
+            _shopCard = card;
+            var item = shop.Cards[card].Item;
+            _text.text = Describe(item, 1, null, null);
+            _error.text = "";
+            BuyButton.gameObject.SetActive(true);
+            RefreshBuy();
+            gameObject.SetActive(true);
+            transform.SetAsLastSibling();
+        }
+
+        void RefreshBuy()
+        {
+            var card = _shop.Cards[_shopCard];
+            _buyLabel.text = card.Sold ? "Sold" : $"Buy {card.Item.Price}";
+            BuyButton.interactable = true; // errors are explained in place rather than silently disabled
+        }
+
+        void BuyShown()
+        {
+            if (_shop == null || _shopCard < 0) return;
+            var result = _shop.Buy(_shopCard);
+            _error.text = result switch
+            {
+                ShopResult.Ok => "",
+                ShopResult.NotEnoughCoins => "Not enough coins",
+                ShopResult.StashFull => "Stash full",
+                ShopResult.AlreadySold => "Sold",
+                _ => "",
+            };
+            RefreshBuy();
+        }
 
         public void Show(int uid)
         {
@@ -36,8 +98,10 @@ namespace DoggoToss.Presentation
             var item = run.Bag.Get(uid) ?? (run.Stash.TryFind(uid, out var slot) ? run.Stash.Get(slot) : null);
             if (item == null) { Hide(); return; }
 
+            HideShop();
             ShownUid = uid;
-            _text.text = Describe(item);
+            _text.text = Describe(item.Def, item.Level, _screen.Service.SellPrice(item.Uid),
+                _screen.CurrentBuffs.TryGetValue(item.Uid, out var buffs) ? buffs : (Buffs?)null);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
 
@@ -51,21 +115,32 @@ namespace DoggoToss.Presentation
         {
             if (ShownUid >= 0) _screen.Backpack.ClearHighlight();
             ShownUid = -1;
+            HideShop();
             gameObject.SetActive(false);
         }
 
-        string Describe(ItemInstance item)
+        void HideShop()
         {
-            var d = item.Def;
+            _shop = null;
+            _shopCard = -1;
+            if (BuyButton != null) BuyButton.gameObject.SetActive(false);
+            if (_error != null) _error.text = "";
+        }
+
+        static string Describe(ItemDef d, int level, int? sellPrice, Buffs? buffs)
+        {
             var sb = new StringBuilder();
-            sb.AppendLine($"<b>{d.Name}</b>   Level {item.Level}");
-            sb.AppendLine($"Sell {_screen.Service.SellPrice(item.Uid)}   Size {d.Footprint.Width}×{d.Footprint.Height}");
+            sb.AppendLine($"<b>{d.Name}</b>   Level {level}");
+            sb.AppendLine(sellPrice.HasValue
+                ? $"Sell {sellPrice.Value}   Size {d.Footprint.Width}×{d.Footprint.Height}"
+                : $"Price {d.Price}   Size {d.Footprint.Width}×{d.Footprint.Height}");
             if (d.Kind == ItemKind.Attack)
             {
-                float dmg = d.BaseDamage * BalanceDef.LevelMultiplier(item.Level);
+                float dmg = d.BaseDamage * BalanceDef.LevelMultiplier(level);
                 sb.AppendLine($"Damage {dmg:0.#}   Cooldown {d.Cooldown:0.##}s   Range {d.Range:0.##}   {(d.Targets == TargetMask.GroundAndAir ? "Ground + Air" : "Ground")}");
-                if (_screen.CurrentBuffs.TryGetValue(item.Uid, out var b))
+                if (buffs.HasValue)
                 {
+                    var b = buffs.Value;
                     sb.Append("Buffed:");
                     if (b.CdReduction > 0) sb.Append($" −{ItemPalette.Percent(b.CdReduction)} cooldown");
                     if (b.DmgBonus > 0) sb.Append($" +{ItemPalette.Percent(b.DmgBonus)} damage");
@@ -75,9 +150,9 @@ namespace DoggoToss.Presentation
             }
             else
             {
-                float cd = d.LevelStat(StatKeys.CdReduction, item.Level);
-                float dmg = d.LevelStat(StatKeys.DmgBonus, item.Level);
-                float crit = d.LevelStat(StatKeys.CritBonus, item.Level);
+                float cd = d.LevelStat(StatKeys.CdReduction, level);
+                float dmg = d.LevelStat(StatKeys.DmgBonus, level);
+                float crit = d.LevelStat(StatKeys.CritBonus, level);
                 sb.Append("Adjacent attack items:");
                 if (cd > 0) sb.Append($" −{ItemPalette.Percent(cd)} cooldown");
                 if (dmg > 0) sb.Append($" +{ItemPalette.Percent(dmg)} damage +{ItemPalette.Percent(crit)} crit");
@@ -85,7 +160,7 @@ namespace DoggoToss.Presentation
             }
             var skills = d.LevelStats
                 .Where(kv => kv.Key != StatKeys.CdReduction && kv.Key != StatKeys.DmgBonus && kv.Key != StatKeys.CritBonus)
-                .Select(kv => $"{kv.Key} {kv.Value[item.Level - 1]:0.##}");
+                .Select(kv => $"{kv.Key} {kv.Value[level - 1]:0.##}");
             sb.Append(string.Join("   ", skills));
             return sb.ToString().TrimEnd();
         }

@@ -1,0 +1,94 @@
+using DoggoToss.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DoggoToss.Presentation
+{
+    /// <summary>Shop row: 3 level-1 cards (tap → detail with Buy) and a near-square Reroll button (GD 2, 5.1).</summary>
+    public sealed class ShopView : MonoBehaviour
+    {
+        RunFlow _flow;
+        PrepareScreen _screen;
+        readonly Button[] _cards = new Button[3];
+        readonly Text[] _names = new Text[3];
+        readonly Text[] _prices = new Text[3];
+        readonly GameObject[] _sold = new GameObject[3];
+        Text _rerollLabel;
+
+        public Button RerollButton { get; private set; }
+        public string RerollLabel => _rerollLabel.text;
+        public Button CardButton(int i) => _cards[i];
+        public bool IsShownSold(int i) => _sold[i].activeSelf;
+
+        public static ShopView Create(Transform parent, PrepareScreen screen)
+        {
+            var rt = UiFactory.Rect("Shop", parent);
+            var v = rt.gameObject.AddComponent<ShopView>();
+            v._screen = screen;
+            for (int i = 0; i < 3; i++)
+            {
+                int index = i;
+                v._cards[i] = UiFactory.Button($"Card{i}", rt, "", Color.white, () => v.Tap(index), out var name);
+                v._names[i] = name;
+                name.alignment = TextAnchor.UpperCenter;
+                v._prices[i] = UiFactory.Text("Price", v._cards[i].transform, "", 34, TextAnchor.LowerCenter, ItemPalette.Ink);
+                UiFactory.Stretch((RectTransform)v._prices[i].transform, 8f);
+                var sold = UiFactory.Image("Sold", v._cards[i].transform, new Color(0f, 0f, 0f, 0.55f));
+                UiFactory.Stretch((RectTransform)sold.transform);
+                var soldText = UiFactory.Text("Label", sold.transform, "SOLD", 34, TextAnchor.MiddleCenter, Color.white);
+                UiFactory.Stretch((RectTransform)soldText.transform);
+                v._sold[i] = sold.gameObject;
+            }
+            v.RerollButton = UiFactory.Button("Reroll", rt, "", ItemPalette.Panel, () => v._flow?.Shop.Reroll(), out v._rerollLabel);
+            v._rerollLabel.fontSize = 34;
+            return v;
+        }
+
+        public void Bind(RunFlow flow)
+        {
+            if (_flow != null) { _flow.Shop.Changed -= Refresh; _flow.Inventory.Changed -= Refresh; }
+            _flow = flow;
+            _flow.Shop.Changed += Refresh;
+            _flow.Inventory.Changed += Refresh;
+            Refresh();
+        }
+
+        public void Layout(float x, float y, float width, float card)
+        {
+            float total = 4 * card + 3 * LayoutMath.Spacing;
+            UiFactory.Place((RectTransform)transform, x + (width - total) / 2f, y, total, card);
+            for (int i = 0; i < 3; i++)
+                UiFactory.Place((RectTransform)_cards[i].transform, i * (card + LayoutMath.Spacing), 0, card, card);
+            UiFactory.Place((RectTransform)RerollButton.transform, 3 * (card + LayoutMath.Spacing), 0, card, card);
+            int font = Mathf.Clamp(Mathf.RoundToInt(card * 0.17f), 14, 32);
+            foreach (var n in _names) n.fontSize = font;
+            foreach (var p in _prices) p.fontSize = Mathf.RoundToInt(font * 1.15f);
+        }
+
+        public void Refresh()
+        {
+            if (_flow == null) return;
+            var shop = _flow.Shop;
+            for (int i = 0; i < 3; i++)
+            {
+                var card = shop.Cards[i];
+                var img = _cards[i].GetComponent<Image>();
+                img.color = ItemPalette.For(card.Item.Id);
+                _names[i].text = ItemPalette.ShortName(card.Item);
+                _prices[i].text = card.Item.Price.ToString();
+                _prices[i].color = card.Item.Price > _flow.Run.Coins ? (Color)ItemPalette.Invalid : ItemPalette.Ink;
+                _sold[i].SetActive(card.Sold);
+            }
+            _rerollLabel.text = "↻ " + shop.RerollCost;
+            _rerollLabel.color = shop.RerollCost > _flow.Run.Coins ? (Color)ItemPalette.Invalid : ItemPalette.Ink;
+        }
+
+        void Tap(int i)
+        {
+            if (_flow == null || _screen.Locked) return;
+            var detail = _screen.Detail;
+            if (detail.gameObject.activeSelf && detail.ShownShopCard == i) detail.Hide(); // tap again to close
+            else detail.ShowShopCard(_flow.Shop, i);
+        }
+    }
+}

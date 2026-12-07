@@ -19,9 +19,14 @@ namespace DoggoToss.Editor
             Capture("docs/superpowers/evidence/m1-prepare-1170x2532.png", 1170, 2532);
             Capture("docs/superpowers/evidence/m1-prepare-buff-detail.png", 1080, 1920, BuffAndDetailScenario);
             Capture("docs/superpowers/evidence/m1-prepare-tablet-1536x2048.png", 1536, 2048, BuffAndDetailScenario);
-            Capture("docs/superpowers/evidence/m2-prepare-1080x1920.png", 1080, 1920);
+            Capture("docs/superpowers/evidence/m3b-prepare-1080x1920.png", 1080, 1920);
+            Capture("docs/superpowers/evidence/m3b-shop-detail-1080x1920.png", 1080, 1920, ShopDetailScenario);
+            Capture("docs/superpowers/evidence/m3b-prepare-tablet-1536x2048.png", 1536, 2048);
             Capture("docs/superpowers/evidence/m2-battle-1080x1920.png", 1080, 1920, BattleScenario);
         }
+
+        static void ShopDetailScenario(Bootstrap boot, PrepareScreen screen) =>
+            screen.Detail.ShowShopCard(boot.Flow.Shop, 2);
 
         /// <summary>Starter bag + Water and Frisbee, ~9.3 s into wave 1 (first throws in flight).</summary>
         static void BattleScenario(Bootstrap boot, PrepareScreen screen)
