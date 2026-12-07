@@ -120,7 +120,9 @@ namespace DoggoToss.Presentation
             target.GetWorldCorners(_corners);
             var a = _stage.InverseTransformPoint(_corners[1]); // top-left
             var b = _stage.InverseTransformPoint(_corners[3]); // bottom-right
-            float x = a.x, y = -a.y, w = b.x - a.x, h = a.y - b.y;
+            // Local points are relative to the stage pivot (its centre); Place() measures from the top-left.
+            var r = _stage.rect;
+            float x = a.x - r.xMin, y = r.yMax - a.y, w = b.x - a.x, h = a.y - b.y;
             var stage = _stage.rect.size;
 
             float pulse = Juice.ReduceMotion ? 1f : 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 6f);

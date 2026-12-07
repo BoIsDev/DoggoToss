@@ -37,6 +37,7 @@ namespace DoggoToss.Tests.PlayMode
         [UnityTest]
         public IEnumerator PlayFullRun()
         {
+            SettingsTests.ClearPrefs(); // first launch: the tutorial shows
             SceneManager.LoadScene("Prepare");
             yield return null;
             _bot = new UiBot(1080, 1920, "docs/superpowers/evidence/playtest");
@@ -51,6 +52,26 @@ namespace DoggoToss.Tests.PlayMode
             // 1. Move Water from the stash into the bag.
             yield return _bot.Drag(ItemTile(Uid("water-balloon")), FingerFor(3, 0));
             _bot.Note("after water drag " + State());
+            yield return null;
+            _bot.Note($"tutorial step={_run.Tutorial.Step} text='{_run.Tutorial.Text}'");
+            _bot.Screenshot("tutorial-step2");
+            _bot.Tap(_bot.ScreenOf((RectTransform)_run.Shop.CardButton(1).transform));
+            yield return null;
+            yield return null;
+            _bot.Note($"tutorial step={_run.Tutorial.Step} text='{_run.Tutorial.Text}'");
+            _bot.Screenshot("tutorial-step3");
+            _bot.Tap(Named("Close"));
+            yield return null;
+
+            // Settings: open from the HUD, raise music, look, close.
+            _bot.Tap(Named("Settings"));
+            yield return null;
+            _bot.Tap(_bot.ScreenOf((RectTransform)_run.Settings.MusicUp.transform));
+            yield return null;
+            _bot.Note($"settings open={_run.Settings.gameObject.activeSelf} label='{_run.Settings.MusicLabel}'");
+            _bot.Screenshot("settings");
+            _bot.Tap(_bot.ScreenOf((RectTransform)_run.Settings.CloseButton.transform));
+            yield return null;
 
             // 2. Tap Tennis to read its details.
             _bot.Tap(ItemTile(Uid("tennis-ball")));

@@ -114,5 +114,26 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.Tutorial.IsShown, Is.True);
             Assert.That(_run.Tutorial.Step, Is.EqualTo(TutorialStep.DragWater));
         }
+    
+        [UnityTest]
+        public IEnumerator Highlight_FramesTheTarget()
+        {
+            DragWaterIntoBag();
+            yield return null;
+            _run.Shop.CardButton(0).onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(_run.Tutorial.Step, Is.EqualTo(TutorialStep.PressBattle));
+            var target = (RectTransform)_run.BattleButton.transform;
+            var top = (RectTransform)_run.Tutorial.transform.Find("Edge0");
+            var t = new Vector3[4];
+            var e = new Vector3[4];
+            target.GetWorldCorners(t);
+            top.GetWorldCorners(e);
+            float tol = (t[2].x - t[0].x) * 0.05f;
+            Assert.That(e[0].x, Is.LessThanOrEqualTo(t[0].x + tol), "frame starts at the target's left");
+            Assert.That(e[2].x, Is.GreaterThanOrEqualTo(t[2].x - tol), "frame reaches the target's right");
+            Assert.That(e[0].y, Is.EqualTo(t[1].y).Within(tol), "top edge sits on the target's top");
+        }
     }
 }
