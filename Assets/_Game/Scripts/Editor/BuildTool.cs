@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -9,7 +10,8 @@ namespace DoggoToss.Editor
     /// <summary>
     /// Batch builds into Builds/ (git-ignored):
     /// Unity -batchmode -quit -projectPath . -executeMethod DoggoToss.Editor.BuildTool.AndroidDev
-    /// AndroidDev = development + profiler (M5b device profiling); AndroidRelease; ExportIos = Xcode project.
+    /// AndroidDev = development + profiler (M5b device profiling); AndroidRelease; ExportIos = Xcode project;
+    /// WindowsDev = Builds/Windows/DoggoToss.exe for playtesting on a PC.
     /// </summary>
     public static class BuildTool
     {
@@ -27,7 +29,42 @@ namespace DoggoToss.Editor
         public static void ExportIos() =>
             Build(BuildTarget.iOS, $"{OutputDir}/iOS", BuildOptions.None);
 
-        static void Build(BuildTarget target, string path, BuildOptions options)
+        /// <summary>
+        /// Windows playtest build (dev: speed buttons, logs). Buildable from a Mac with "Windows Build Support (Mono)":
+        /// IL2CPP for Windows only builds on Windows. Portrait window 540×960, resizable; the player settings it
+        /// changes are put back afterwards so other standalone runs (player GC gate) are unaffected.
+        /// </summary>
+        public static void WindowsDev()
+        {
+            var standalone = NamedBuildTarget.Standalone;
+            var backend = PlayerSettings.GetScriptingBackend(standalone);
+            var mode = PlayerSettings.fullScreenMode;
+            int w = PlayerSettings.defaultScreenWidth, h = PlayerSettings.defaultScreenHeight;
+            bool resizable = PlayerSettings.resizableWindow;
+            try
+            {
+                PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.Mono2x);
+                PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+                PlayerSettings.defaultScreenWidth = 540;
+                PlayerSettings.defaultScreenHeight = 960;
+                PlayerSettings.resizableWindow = true;
+                Build(BuildTarget.StandaloneWindows64, $"{OutputDir}/Windows/DoggoToss.exe", BuildOptions.Development, exit: false);
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingBackend(standalone, backend);
+                PlayerSettings.fullScreenMode = mode;
+                PlayerSettings.defaultScreenWidth = w;
+                PlayerSettings.defaultScreenHeight = h;
+                PlayerSettings.resizableWindow = resizable;
+                AssetDatabase.SaveAssets();
+            }
+            if (Application.isBatchMode) EditorApplication.Exit(_lastResult == BuildResult.Succeeded ? 0 : 1);
+        }
+
+        static BuildResult _lastResult;
+
+        static void Build(BuildTarget target, string path, BuildOptions options, bool exit = true)
         {
             BuildConfig.Apply();
             AtlasBuilder.Build();
@@ -38,7 +75,8 @@ namespace DoggoToss.Editor
             });
             var s = report.summary;
             Debug.Log($"[BuildTool] {target} {s.result}: {path} {s.totalSize / (1024f * 1024f):0.0} MB in {s.totalTime.TotalSeconds:0}s, {s.totalErrors} errors");
-            if (Application.isBatchMode) EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
+            _lastResult = s.result;
+            if (exit && Application.isBatchMode) EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
         }
     }
 }
