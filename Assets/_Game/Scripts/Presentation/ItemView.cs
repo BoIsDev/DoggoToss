@@ -25,7 +25,7 @@ namespace DoggoToss.Presentation
 
         public Sprite IconSprite => _icon.sprite;
         Image _cdBack, _cdFill;
-        float _cdWidth;
+        float _cdWidth, _cdHeight;
         public bool CooldownVisible => _cdBack != null && _cdBack.gameObject.activeSelf;
         public float CooldownFill { get; private set; }
 
@@ -49,10 +49,13 @@ namespace DoggoToss.Presentation
             CooldownFill = Mathf.Clamp01(fill);
             var r = Rect.rect;
             float w = r.width * 0.7f;
-            if (!Mathf.Approximately(w, _cdWidth))
+            // Re-place on any size change (a width-only check missed pieces whose height alone changed).
+            if (!Mathf.Approximately(w, _cdWidth) || !Mathf.Approximately(r.height, _cdHeight))
             {
                 _cdWidth = w;
+                _cdHeight = r.height;
                 UiFactory.Place(_cdBack.rectTransform, (r.width - w) / 2f, r.height - 14f, w, 9f);
+                FitLabel();
             }
             UiFactory.Place(_cdFill.rectTransform, 0f, 0f, w * CooldownFill, 9f);
             _cdFill.color = CooldownFill >= 1f ? new Color32(0x7C, 0xE0, 0x6A, 0xFF) : new Color32(0x5B, 0xB8, 0xF5, 0xFF);
@@ -165,7 +168,10 @@ namespace DoggoToss.Presentation
         void FitLabel()
         {
             if (_label == null || _labelSize == Vector2.zero) return;
-            _label.rectTransform.sizeDelta = CooldownVisible ? new Vector2(_labelSize.x, _labelSize.y - CooldownRoom) : _labelSize;
+            if (!CooldownVisible) { _label.rectTransform.sizeDelta = _labelSize; return; }
+            // Bottom of the name stays CooldownRoom above the piece's real bottom, where the bar is drawn.
+            float room = Rect.rect.height - CooldownRoom + _label.rectTransform.anchoredPosition.y;
+            _label.rectTransform.sizeDelta = new Vector2(_labelSize.x, Mathf.Max(0f, Mathf.Min(_labelSize.y - CooldownRoom, room)));
         }
 
         /// <summary>Bottom of the name's box, in this piece's local space (y grows down from the top).</summary>
