@@ -172,6 +172,7 @@ namespace DoggoToss.Presentation
             Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().NewRun());
             _screen.LaidOut += Relayout;
             Coins = CoinFly.Create(stage);
+            ClearBanner = BannerView.Create(stage, "WaveCleared");
             Settings = SettingsPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
             _screen.Hud.SettingsClicked = OpenSettings;
             PauseMenu = PauseModal.Create(stage, () => Paused = false, OpenSettings, () =>
@@ -235,6 +236,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
             Shop.Layout(l.ShopX, l.ShopY, l.ShopW, l.ShopCardSize);
             Battle.Layout(0f, 0f, size.x, l.ArenaHeight);
+            ClearBanner.Place(size.x / 2f, LayoutMath.HudHeight + 34f + 16f + 55f, Mathf.Min(size.x * 0.8f, 640f), 110f);
             var canvasRt = (RectTransform)Arena.transform.parent;
             var corners = new Vector3[4];
             _screen.Stage.GetWorldCorners(corners);
@@ -249,6 +251,12 @@ namespace DoggoToss.Presentation
         int _coinsBeforeTick;
         /// <summary>Reward coins flying into the wallet after a wave (M7 A5).</summary>
         public CoinFly Coins { get; private set; }
+        /// <summary>"Wave cleared!" over the field as the dock rises (M7 A7).</summary>
+        public BannerView ClearBanner { get; private set; }
+        /// <summary>Run totals for the Victory summary (M7 A10).</summary>
+        public int RunKills { get; private set; }
+        public int RunLeaks { get; private set; }
+        public string VictorySummary => $"{RunKills} defeated · {RunLeaks} got through · {_flow.Run.Coins} coins";
 
         void OnPhaseChanged()
         {
@@ -282,6 +290,7 @@ namespace DoggoToss.Presentation
                 _accumulator = 0;
                 _paused = false;
                 _lastLeaker = null;
+                if (_flow.Wave == 1) RunKills = RunLeaks = 0; // a new run
                 UpdatePauseMenu();
                 _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
                 Battle.Begin(_flow.Battle);
@@ -300,7 +309,7 @@ namespace DoggoToss.Presentation
 
             // The field stays up after the last blow so its dust can settle; the result opens a moment later.
             Result.Hide();
-            if (phase == RunPhase.Victory) { _resultTitle = "Victory!"; _resultDelay = ResultDelay; }
+            if (phase == RunPhase.Victory) { _resultTitle = "Victory!"; _resultDelay = ResultDelay; Battle.Cheer(); }
             else if (phase == RunPhase.Defeat)
             {
                 // GD 2: Defeat shows the wave reached and the last cause. The cause is added when the result opens:
@@ -316,6 +325,7 @@ namespace DoggoToss.Presentation
             // M7 A5: the wave reward flies from the field into the wallet.
             if (from == RunPhase.Battle && prepare)
             {
+                ClearBanner.Show("Wave cleared!", 1.3f);
                 int gained = _flow.Run.Coins - _coinsBeforeTick;
                 var size = _screen.Stage.rect.size;
                 Coins.Fly(new Vector2(size.x * 0.5f, _screen.Layout.ArenaHeight * 0.55f), _flow.Run.Coins - gained, gained, _screen.Hud);
@@ -429,7 +439,8 @@ namespace DoggoToss.Presentation
                     ref readonly var e = ref _flow.Battle.Event(k);
                     if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
                         RequestHitStop(0.04f);
-                    if (e.Type == CombatEventType.Leak) _lastLeaker = _flow.Balance.Enemy(e.Code).Name;
+                    if (e.Type == CombatEventType.Leak) { _lastLeaker = _flow.Balance.Enemy(e.Code).Name; _screen.Hud.Hurt(); RunLeaks++; }
+                    if (e.Type == CombatEventType.Kill) RunKills++;
                     if (e.Type == CombatEventType.Throw) _screen.ViewOf(e.ItemUid)?.Kick(); // the bag piece that threw
                 }
             }
@@ -462,7 +473,8 @@ namespace DoggoToss.Presentation
                 if (_resultDelay <= 0f)
                 {
                     bool defeat = _flow != null && _flow.Phase == RunPhase.Defeat;
-                    string title = defeat && _lastLeaker != null ? $"{_resultTitle}\n<size=34>{_lastLeaker} got through</size>" : _resultTitle;
+                    string title = defeat && _lastLeaker != null ? $"{_resultTitle}\n<size=34>{_lastLeaker} got through</size>"
+                        : !defeat && _flow != null ? $"{_resultTitle}\n<size=30>{VictorySummary}</size>" : _resultTitle;
                     Result.Show(title, defeat);
                     // Settings the player opened during the delay stays usable, above the result.
                     if (Settings.gameObject.activeSelf) Settings.transform.SetAsLastSibling();

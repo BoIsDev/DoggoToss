@@ -24,6 +24,7 @@ namespace DoggoToss.Presentation
         static readonly Color KitTile = new Color32(0xE8, 0xD5, 0xB5, 0xFF);
 
         public Sprite IconSprite => _icon.sprite;
+        public RectTransform IconRect => _icon.rectTransform;
         Image _cdBack, _cdFill;
         float _cdWidth, _cdHeight;
         public bool CooldownVisible => _cdBack != null && _cdBack.gameObject.activeSelf;

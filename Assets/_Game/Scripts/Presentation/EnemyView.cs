@@ -67,6 +67,7 @@ namespace DoggoToss.Presentation
                 _face = face.x;
                 _hitLeft = 0f;
                 _dieLeft = 0f;
+                _spawnLeft = Juice.ReduceMotion ? 0f : SpawnTime; // new enemy: grows in at its spot
                 Killed = false;
                 Rect.localScale = Vector3.one;
                 ApplyHit(0f);
@@ -114,7 +115,9 @@ namespace DoggoToss.Presentation
         /// <summary>White hit flash for 70 ms (prompt §10).</summary>
         public void Flash() => _flashLeft = 0.07f;
 
-        float _face = 1f, _hitLeft, _dieLeft;
+        float _face = 1f, _hitLeft, _dieLeft, _spawnLeft;
+        const float SpawnTime = 0.22f;
+        public bool Spawning => _spawnLeft > 0f;
         const float HitTime = 0.15f, DieTime = 0.18f;
         /// <summary>Px the body is knocked back on a hit (picture only: the sim position does not move).</summary>
         public const float Recoil = 7f;
@@ -123,7 +126,8 @@ namespace DoggoToss.Presentation
         public void Hit()
         {
             Flash();
-            if (Juice.ReduceMotion || Dying) return;
+            _spawnLeft = 0f; // a hit lands on a fully grown body
+            if (Juice.ReduceMotion || Dying) { ApplyHit(0f); return; }
             _hitLeft = HitTime;
             ApplyHit(1f);
         }
@@ -136,7 +140,8 @@ namespace DoggoToss.Presentation
         {
             // k: 1 at the hit, 0 at rest. Squash wide-and-short, pushed away from Doggo (to the right).
             float sx = 1f + 0.18f * k, sy = 1f - 0.16f * k;
-            var s = new Vector3(_face * sx, sy, 1f);
+            float g = _spawnLeft > 0f ? Ease.OutBack(1f - _spawnLeft / SpawnTime) : 1f; // spawn pop-in
+            var s = new Vector3(_face * sx * g, sy * g, 1f);
             _body.rectTransform.localScale = s;
             _flash.rectTransform.localScale = s;
             var off = new Vector2(Recoil * k, 0f);
@@ -165,6 +170,11 @@ namespace DoggoToss.Presentation
             {
                 _flashLeft -= dt;
                 _flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(_flashLeft / 0.07f) * 0.85f);
+            }
+            if (_spawnLeft > 0f)
+            {
+                _spawnLeft = Mathf.Max(0f, _spawnLeft - dt);
+                if (_hitLeft <= 0f) ApplyHit(0f);
             }
             if (_hitLeft > 0f)
             {

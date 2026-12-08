@@ -18,7 +18,10 @@ namespace DoggoToss.Presentation
         CombatDef _c;
         Image _doggo, _doggoShadow, _vignette, _bossBarBg;
         RectTransform _bossBarFill;
-        Text _banner, _bossName;
+        Text _bossName;
+        BannerView _banner;
+        public string BannerText => _banner.Caption;
+        public RectTransform BannerBox => _banner.Box;
         RectTransform _enemyLayer;
         Image[] _projectiles, _ghostA, _ghostB, _traps;
         readonly Vector2[] _prevA = new Vector2[MaxProjectiles], _prevB = new Vector2[MaxProjectiles];
@@ -31,7 +34,7 @@ namespace DoggoToss.Presentation
         FloatingTextPool _texts;
         Rect _rect;
         Vector2 _basePos;
-        float _shakeLeft, _shakeDuration, _vignetteLeft, _bannerLeft;
+        float _shakeLeft, _shakeDuration, _vignetteLeft;
         int _doggoFrame = -1;
         float _idleClock;
         // Kit Doggo frames are 192x224 with the feet at 55.6% / 4.6% (kit hero-animation pivot).
@@ -73,11 +76,11 @@ namespace DoggoToss.Presentation
             var texts = _texts.GetComponentsInChildren<Text>(true);
             if (texts.Length > 0)
             {
-                foreach (int size in new[] { 30, 32, 34, 40 })
+                foreach (int size in new[] { 30, 34, 36, 40, 48 })
                     texts[0].font.RequestCharactersInTexture("CRIT 0123456789+-DOGEcoins!", size);
             }
             // Every popup slot, at every popup size (hits 30, heals 34, crits/leaks 40), rebuilt once.
-            foreach (int size in new[] { 30, 32, 34, 40 })
+            foreach (int size in new[] { 30, 34, 36, 40, 48 })
             {
                 foreach (var t in texts) { t.text = "CRIT 99999"; t.fontSize = size; }
                 Canvas.ForceUpdateCanvases();
@@ -94,7 +97,7 @@ namespace DoggoToss.Presentation
         public EnemyView ViewOfEnemy(int id) => _byId.TryGetValue(id, out var v) ? v : null;
         const string ImmuneText = "IMMUNE";
         static readonly Color WaterRing = new Color32(0x6F, 0xC8, 0xF0, 0xE0), ChickenRing = new Color32(0xFF, 0xD3, 0x4A, 0xE0),
-            MudRing = new Color32(0x7A, 0x52, 0x2E, 0xE0), ImmuneColor = new Color32(0x5A, 0x9F, 0xD8, 0xFF);
+            MudRing = new Color32(0x7A, 0x52, 0x2E, 0xE0), ImmuneColor = new Color32(0x9C, 0xD2, 0xFF, 0xFF);
 
         /// <summary>The thrown toy's definition by its bag uid (a few items: a loop, no allocation).</summary>
         static ItemDef ItemOf(CombatSim sim, int uid)
@@ -156,9 +159,20 @@ namespace DoggoToss.Presentation
         float _critFlashLeft, _critFlashTime = 0.1f;
         readonly List<EnemyView> _dying = new List<EnemyView>(MaxEnemyViews);
         static readonly Color HitSpark = new Color32(0xFF, 0xF4, 0xC8, 0xFF), CritSpark = new Color32(0xFF, 0xB0, 0x30, 0xFF),
-            KillSpark = new Color32(0xFF, 0xE0, 0x60, 0xFF);
+            KillSpark = new Color32(0xFF, 0xE0, 0x60, 0xFF), SpawnDust = new Color32(0xC8, 0xB0, 0x88, 0xFF);
 
         public ImpactPool Impacts { get; private set; }
+        Vector2 _doggoBase;
+        float _hurtLeft;
+        const float HurtTime = 0.35f;
+        static readonly Color HurtTint = new Color(1f, 0.45f, 0.45f, 1f);
+        /// <summary>Doggo is showing the hurt flinch (a leak just happened).</summary>
+        public bool DoggoHurt => _hurtLeft > 0f;
+        public Color DoggoTint => _doggo.color;
+        float _cheerLeft;
+        /// <summary>Victory: Doggo hops for joy behind the result (M7 A10).</summary>
+        public void Cheer() { if (!Juice.ReduceMotion) _cheerLeft = 2.4f; }
+        public bool Cheering => _cheerLeft > 0f;
         public bool LaneWarned(int lane) => _warned[lane];
         public bool ScreenFlashing => _critFlash.gameObject.activeSelf;
         public int DyingCount => _dying.Count;
@@ -265,10 +279,7 @@ namespace DoggoToss.Presentation
             v._bossName = UiFactory.Text("BossName", v._bossBarBg.transform, "Gorilla King", 26, TextAnchor.MiddleCenter, Color.white);
             UiFactory.Stretch((RectTransform)v._bossName.transform);
             v._bossBarBg.gameObject.SetActive(false);
-            v._banner = UiFactory.Text("Banner", rt, "", 72, TextAnchor.MiddleCenter, ItemPalette.Ink);
-            var outline = v._banner.gameObject.AddComponent<Outline>();
-            outline.effectColor = Color.white;
-            outline.effectDistance = new Vector2(3f, -3f);
+            v._banner = BannerView.Create(rt, "Banner");
             rt.gameObject.SetActive(false);
             return v;
         }
@@ -303,6 +314,8 @@ namespace DoggoToss.Presentation
             Particles.Clear();
             Impacts.Clear();
             FlushDying();
+            _hurtLeft = _cheerLeft = 0f;
+            _doggo.color = Color.white;
             _critFlashLeft = 0f;
             _critFlash.gameObject.SetActive(false);
             for (int lane = 0; lane < Lanes; lane++) { _warned[lane] = false; _laneWarn[lane].gameObject.SetActive(false); }
@@ -323,11 +336,13 @@ namespace DoggoToss.Presentation
             float d = _map.HeroHeight(_c.DoggoPos.Y);
             var dp = _map.ToLocal(_c.DoggoPos);
             UiFactory.Place((RectTransform)_doggoShadow.transform, dp.x - d * 0.22f, dp.y - d * 0.04f, d * 0.44f, d * 0.08f);
-            _doggo.rectTransform.anchoredPosition = new Vector2(dp.x, -dp.y);
+            _doggoBase = new Vector2(dp.x, -dp.y);
+            _doggo.rectTransform.anchoredPosition = _doggoBase;
             _doggo.rectTransform.sizeDelta = GameArt.HasKitDoggo ? new Vector2(d * KitDoggoAspect, d) : new Vector2(d, d);
             // The arena starts at the top of the screen: keep the boss bar under the HUD pills.
             UiFactory.Place((RectTransform)_bossBarBg.transform, _rect.width * 0.2f, LayoutMath.HudHeight + 8f, _rect.width * 0.6f, 34f);
-            UiFactory.Place((RectTransform)_banner.transform, 0f, _rect.height * 0.3f, _rect.width, 120f);
+            // High on the field, under the HUD and boss bar: clear of the dock (BACKPACK) still sliding in.
+            _banner.Place(_rect.width / 2f, LayoutMath.HudHeight + 34f + 16f + 55f, Mathf.Min(_rect.width * 0.8f, 640f), 110f);
         }
 
         public void End()
@@ -337,11 +352,7 @@ namespace DoggoToss.Presentation
             gameObject.SetActive(false);
         }
 
-        public void ShowBanner(string text, float seconds)
-        {
-            _banner.text = text;
-            _bannerLeft = seconds;
-        }
+        public void ShowBanner(string text, float seconds) => _banner.Show(text, seconds);
 
         /// <summary>Small screen shake (prompt §10: very light, off with Reduce Motion).</summary>
         public void Shake(float seconds)
@@ -382,7 +393,7 @@ namespace DoggoToss.Presentation
                         break;
                     case CombatEventType.Dodge:
                         AudioPlayer.Play(Sfx.Dodge);
-                        _texts.Spawn("DODGE", at, new Color32(0x55, 0x55, 0x99, 0xFF), 30);
+                        _texts.Spawn("DODGE", at, new Color32(0xBF, 0xE4, 0xFF, 0xFF), 36); // light blue, dark outline (M7 A8)
                         break;
                     case CombatEventType.Kill:
                         AudioPlayer.Play(Sfx.Death);
@@ -406,7 +417,7 @@ namespace DoggoToss.Presentation
                         }
                         break;
                     case CombatEventType.Heal:
-                        _texts.Spawn(NumberText.Plus(e.Amount), at, new Color32(0x2E, 0xA0, 0x4F, 0xFF), 34);
+                        _texts.Spawn(NumberText.Plus(e.Amount), at, new Color32(0x7C, 0xE8, 0x6A, 0xFF), 34);
                         break;
                     case CombatEventType.Overflow:
                         // Spec M3a 2.7: never fail silently — something (enemy/projectile/trap) was dropped.
@@ -423,18 +434,26 @@ namespace DoggoToss.Presentation
                         break;
                     }
                     case CombatEventType.Spawn:
-                        if (e.Code == 'K') ShowBanner("Gorilla King!", 1.4f);
+                        // A puff where it appears (the view grows in: EnemyView spawn pop).
+                        Particles.Burst(at, SpawnDust, 4, 140f);
+                        if (e.Code == 'K')
+                        {
+                            ShowBanner("Gorilla King!", 1.6f);
+                            Shake(0.3f); // the king stomps in
+                            Particles.Burst(at, SpawnDust, 14, 360f);
+                        }
                         break;
                     case CombatEventType.Leak:
                         AudioPlayer.Play(Sfx.Leak);
                         var doggo = _map.ToLocal(_c.DoggoPos);
-                        _texts.Spawn(NumberText.Minus(e.Amount), doggo, new Color32(0xD0, 0x30, 0x30, 0xFF), 40);
+                        _texts.Spawn(NumberText.Minus(e.Amount), doggo, new Color32(0xFF, 0x5A, 0x4A, 0xFF), 40);
                         var leaker = sim.Balance.Enemy(e.Code);
                         bool rewardLeft = sim.Wave.Number <= sim.Balance.Economy.WaveRewards.Count;
                         if ((leaker.Skills & EnemySkill.StealsReward) != 0 && rewardLeft)
-                            _texts.Spawn(_raccoonText, doggo + new Vector2(0f, 50f), new Color32(0x8A, 0x60, 0x10, 0xFF), 30);
+                            _texts.Spawn(_raccoonText, doggo + new Vector2(0f, 50f), new Color32(0xFF, 0xD2, 0x7A, 0xFF), 30);
                         Shake(0.15f);
                         _vignetteLeft = 0.35f;
+                        _hurtLeft = HurtTime;
                         break;
                 }
             }
@@ -663,20 +682,25 @@ namespace DoggoToss.Presentation
                 }
                 Rect.anchoredPosition = _basePos + ShakeOffset;
             }
+            if (_cheerLeft > 0f)
+            {
+                _cheerLeft = Mathf.Max(0f, _cheerLeft - dt);
+                float hop = _cheerLeft > 0f ? Mathf.Abs(Mathf.Sin(_cheerLeft * 9f)) * 26f : 0f;
+                _doggo.rectTransform.anchoredPosition = _doggoBase + new Vector2(0f, hop);
+            }
+            if (_hurtLeft > 0f)
+            {
+                // M7 A9: Doggo flinches back and flashes red when something gets through.
+                _hurtLeft = Mathf.Max(0f, _hurtLeft - dt);
+                float k = _hurtLeft / HurtTime;
+                _doggo.color = Color.Lerp(Color.white, HurtTint, k);
+                float back = Juice.ReduceMotion ? 0f : -12f * k * Mathf.Abs(Mathf.Sin(k * Mathf.PI * 3f));
+                _doggo.rectTransform.anchoredPosition = _doggoBase + new Vector2(back, 0f);
+            }
             if (_vignetteLeft > 0f)
             {
                 _vignetteLeft -= dt;
                 _vignette.color = new Color(0.85f, 0.1f, 0.1f, Mathf.Clamp01(_vignetteLeft / 0.35f) * 0.22f);
-            }
-            if (_bannerLeft > 0f)
-            {
-                _bannerLeft -= dt;
-                var c = _banner.color;
-                c.a = Mathf.Clamp01(_bannerLeft / 0.3f);
-                _banner.color = c;
-                float pop = Juice.ReduceMotion ? 1f : 1f + 0.15f * Ease.Punch(Mathf.Clamp01(1f - _bannerLeft));
-                _banner.rectTransform.localScale = new Vector3(pop, pop, 1f);
-                if (_bannerLeft <= 0f) _banner.text = "";
             }
         }
     }

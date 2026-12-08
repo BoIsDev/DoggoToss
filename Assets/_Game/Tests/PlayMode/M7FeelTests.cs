@@ -188,5 +188,127 @@ namespace DoggoToss.Tests.PlayMode
             yield return new WaitForSecondsRealtime(1.8f);
             Assert.That(hud.ShownCoins, Is.EqualTo(10));
         }
+
+        // ---------- A7–A11 (from the Mac game-feel playtest) ----------
+
+        static Rect WorldRect(RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+        }
+
+        [UnityTest]
+        public IEnumerator WaveBanner_SweepsIn_ClearOfTheDock()
+        {
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_run.Battle.BannerText, Is.EqualTo("Wave 1"));
+            yield return new WaitForSecondsRealtime(0.35f); // swept in, dock settled
+            var banner = WorldRect(_run.Battle.BannerBox);
+            var plaque = WorldRect(_screen.Backpack.Plaque.Visual);
+            Assert.That(banner.Overlaps(plaque), Is.False, "the banner never sits on BACKPACK");
+            var hud = WorldRect(_screen.Hud.HpPill);
+            Assert.That(banner.yMax, Is.LessThanOrEqualTo(hud.yMin + 1e-3f), "and stays under the HUD");
+        }
+
+        [UnityTest]
+        public IEnumerator WaveCleared_BannerShows()
+        {
+            yield return null;
+            _run.ClearBanner.Show("Wave cleared!", 1.3f);
+            Assert.That(_run.ClearBanner.Showing, Is.True);
+            Assert.That(_run.ClearBanner.Caption, Is.EqualTo("Wave cleared!"));
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.That(_run.ClearBanner.Showing, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator NewEnemy_GrowsIn()
+        {
+            BagOnly("tennis-ball");
+            yield return StartPaused();
+            int slot = Flow.Battle.DebugPlaceEnemy('B', 0.4f, 0);
+            _run.StepTicks(1);
+            var v = _run.Battle.ViewOfEnemy(Flow.Battle.Enemy(slot).Id);
+            Assert.That(v.Spawning, Is.True);
+            yield return new WaitForSecondsRealtime(0.35f);
+            Assert.That(v.Spawning, Is.False);
+            Assert.That(v.BodySquash.y, Is.EqualTo(1f).Within(1e-3f), "full size once grown");
+        }
+
+        [UnityTest]
+        public IEnumerator HitNumbers_AreLight_WithADarkOutline()
+        {
+            BagOnly("tennis-ball");
+            yield return StartPaused();
+            Flow.Battle.DebugPlaceEnemy('B', 0.5f, 1);
+            Assert.That(StepUntil(CombatEventType.Hit), Is.True);
+            var pool = _run.Battle.GetComponentInChildren<FloatingTextPool>();
+            var shown = pool.GetComponentsInChildren<UnityEngine.UI.Text>().Where(t => t.text.Length > 0).ToList();
+            Assert.That(shown, Is.Not.Empty);
+            foreach (var t in shown)
+            {
+                Assert.That(t.color.grayscale, Is.GreaterThan(0.55f), $"'{t.text}' is light");
+                Assert.That(t.GetComponent<UnityEngine.UI.Outline>().effectColor.grayscale, Is.LessThan(0.2f), "outline is dark");
+                Assert.That(t.fontSize, Is.GreaterThanOrEqualTo(FloatingTextPool.HitSize));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Leak_DoggoFlinches_AndTheHpPillShakes()
+        {
+            BagOnly("tennis-ball");
+            yield return StartPaused();
+            Flow.Battle.DebugPlaceEnemy('B', 0.999f, 1);
+            Assert.That(StepUntil(CombatEventType.Leak, 60), Is.True);
+            Assert.That(_run.Battle.DoggoHurt, Is.True);
+            Assert.That(_screen.Hud.HpHurt, Is.True);
+            yield return null;
+            Assert.That(_run.Battle.DoggoTint.g, Is.LessThan(0.99f), "Doggo blushes red");
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(_run.Battle.DoggoHurt, Is.False);
+            Assert.That(_run.Battle.DoggoTint, Is.EqualTo(Color.white));
+        }
+
+        [UnityTest]
+        public IEnumerator Kills_AreCounted_ForTheVictorySummary()
+        {
+            BagOnly("tennis-ball");
+            yield return StartPaused();
+            Flow.Battle.DebugPlaceEnemy('B', 0.3f, 1);
+            int before = _run.RunKills;
+            Assert.That(StepUntil(CombatEventType.Kill), Is.True);
+            Assert.That(_run.RunKills, Is.EqualTo(before + 1));
+            Assert.That(_run.VictorySummary, Does.Contain("defeated").And.Contain("coins"));
+        }
+
+        [UnityTest]
+        public IEnumerator Victory_Confetti_DefeatNone()
+        {
+            yield return null;
+            _run.Result.Show("Victory!", defeat: false);
+            Assert.That(_run.Result.Celebrating, Is.True);
+            _run.Result.Show("Defeat", defeat: true);
+            Assert.That(_run.Result.Celebrating, Is.False, "no confetti for a loss");
+            _run.Result.Hide();
+        }
+
+        [UnityTest]
+        public IEnumerator Frisbee_AtRest_StaysInsideItsCells()
+        {
+            var frisbee = BagOnly("frisbee");
+            var tweens = Object.FindFirstObjectByType<Tweener>();
+            for (float t = 0f; tweens != null && tweens.ActiveCount > 0 && t < 2f; t += Time.unscaledDeltaTime) yield return null;
+            yield return null;
+            var v = _screen.ViewOf(frisbee.Uid);
+            Assert.That(v.Rect.localScale.x, Is.EqualTo(1f).Within(1e-4f));
+            var piece = WorldRect(v.Rect);
+            var icon = WorldRect(v.IconRect);
+            const float eps = 0.01f;
+            Assert.That(icon.xMin >= piece.xMin - eps && icon.xMax <= piece.xMax + eps
+                        && icon.yMin >= piece.yMin - eps && icon.yMax <= piece.yMax + eps, Is.True,
+                $"icon {icon} inside its 2×2 piece {piece}");
+        }
     }
 }

@@ -13,6 +13,9 @@ namespace DoggoToss.Presentation
         const int HitSlots = 24;
         const float Life = 0.7f;
         const float MergeWindow = 0.3f;
+        /// <summary>Hit and crit number sizes (M7 A8: bigger, crits clearly bigger).</summary>
+        public const int HitSize = 36, CritSize = 48;
+        readonly bool[] _pop = new bool[Size];
         readonly HitNumberStack _hits = new HitNumberStack(HitSlots, MergeWindow);
         readonly Text[] _texts = new Text[Size];
         readonly float[] _age = new float[Size];
@@ -33,9 +36,12 @@ namespace DoggoToss.Presentation
                 pool._texts[i].text = "";
                 // Demo style: bold brown numbers with a light outline so they read over sky and grass.
                 pool._texts[i].fontStyle = FontStyle.Bold;
+                pool._texts[i].horizontalOverflow = HorizontalWrapMode.Overflow; // "CRIT 224" never wraps
+                pool._texts[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 var o = pool._texts[i].gameObject.AddComponent<UnityEngine.UI.Outline>();
-                o.effectColor = new Color32(0xFF, 0xF8, 0xE8, 0xFF);
-                o.effectDistance = new Vector2(3f, -3f);
+                // M7 A8: dark, thick outline so light numbers read over sky, grass and enemies alike.
+                o.effectColor = new Color32(0x2E, 0x1A, 0x0C, 0xFF);
+                o.effectDistance = new Vector2(3.5f, -3.5f);
                 pool._age[i] = Life;
             }
             return pool;
@@ -49,11 +55,12 @@ namespace DoggoToss.Presentation
             at.x += ((((enemyId * 3) % 5) + 5) % 5 - 2) * 28f;
             at.y += ((((enemyId * 7) % 3) + 3) % 3 - 1) * 26f; // overlapping bodies also split by row (15 slots)
             string text = n.Crit ? NumberText.Crit(n.Total) : NumberText.Plain(n.Total);
-            int size = n.Crit ? 40 : 32;
+            int size = n.Crit ? CritSize : HitSize;
             // A merged total stays where it was; a new number steps up past any live one it would cover
             // ("CRIT 224" landing on "8" when two enemies stand together).
             at = n.Merged && _age[n.Slot] < Life ? _origin[n.Slot] : ClearSpot(n.Slot, at, Width(text, size), size);
-            Show(n.Slot, text, n.Crit ? (Color)new Color32(0xFF, 0x7A, 0x00, 0xFF) : (Color)new Color32(0x9E, 0x60, 0x40, 0xFF), size, at);
+            Show(n.Slot, text, n.Crit ? (Color)new Color32(0xFF, 0xC4, 0x20, 0xFF) : Color.white, size, at);
+            _pop[n.Slot] = n.Crit && !Juice.ReduceMotion; // crits bounce
         }
 
         /// <summary>Rough rendered width of a bold number: no text layout (it allocates) on the battle hot path.</summary>
@@ -100,6 +107,7 @@ namespace DoggoToss.Presentation
         void Show(int i, string text, Color color, int fontSize, Vector2 at)
         {
             var t = _texts[i];
+            _pop[i] = false;
             t.text = text;
             t.color = color;
             t.fontSize = fontSize;
@@ -131,7 +139,10 @@ namespace DoggoToss.Presentation
             var c = _texts[i].color;
             c.a = 1f - k * k;
             _texts[i].color = c;
-            UiFactory.Place((RectTransform)_texts[i].transform, _origin[i].x - 100, _origin[i].y - 30 - 50 * k, 200, 60);
+            var rt = (RectTransform)_texts[i].transform;
+            UiFactory.Place(rt, _origin[i].x, _origin[i].y - 50 * k, 320, 72); // pivot at the centre
+            float s = _pop[i] ? 1f + 0.45f * Mathf.Max(0f, 1f - _age[i] / 0.14f) : 1f;
+            rt.localScale = new Vector3(s, s, 1f);
         }
     }
 }

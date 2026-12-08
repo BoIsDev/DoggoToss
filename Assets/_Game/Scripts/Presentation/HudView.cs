@@ -69,6 +69,8 @@ namespace DoggoToss.Presentation
             var track = UiFactory.Image("HpBar", rt, new Color32(0x5A, 0x2A, 0x18, 0xFF));
             UiSkin.Sliced(track, KitArt.Gui(KitGui.HpTrack), 26f);
             v._hpPill = (RectTransform)track.transform;
+            v._trackImage = track;
+            v._trackBase = track.color;
             v._barChip = (RectTransform)UiFactory.Image("Chip", track.transform, new Color32(0xF5, 0xC8, 0x6A, 0xFF)).transform;
             var fill = UiFactory.Image("Fill", track.transform, new Color32(0xE2, 0x5B, 0x5B, 0xFF));
             UiSkin.Sliced(fill, KitArt.Gui(KitGui.HpFill), 22f);
@@ -113,6 +115,7 @@ namespace DoggoToss.Presentation
             float hpW = avail * 0.38f, waveW = avail * 0.33f, walletW = avail * 0.29f;
             UiFactory.Place((RectTransform)transform, 0, 0, width, LayoutMath.HudHeight);
             UiFactory.Place(_hpPill, m, y, hpW, PillH);
+            _hpPillBase = _hpPill.anchoredPosition;
             UiFactory.Place(_wavePill, m + hpW + gap, y - 4f, waveW, PillH + 8f);
             UiFactory.Place(_walletPill, m + hpW + waveW + 2 * gap, y + 6f, walletW, PillH - 12f);
             float coin = PillH;
@@ -221,12 +224,30 @@ namespace DoggoToss.Presentation
                 _coinIcon.rectTransform.localScale = new Vector3(s, s, 1f);
             }
             PulseLowHp(dt);
+            if (_hurtLeft > 0f)
+            {
+                // M7 A9: the HP pill shakes and blushes when a leak lands.
+                _hurtLeft = Mathf.Max(0f, _hurtLeft - dt);
+                float k = _hurtLeft / HurtTime;
+                _trackImage.color = Color.Lerp(_trackBase, HurtTint, k);
+                float x = Juice.ReduceMotion ? 0f : Mathf.Sin(_hurtLeft * 70f) * 7f * k;
+                _hpPill.anchoredPosition = _hpPillBase + new Vector2(x, 0f);
+            }
             if (_chipFraction <= _targetFraction) return;
             _chipFraction = Mathf.Max(_targetFraction, _chipFraction - dt * 0.6f);
             PlaceBar(_barChip, _chipFraction);
         }
 
-        Image _fillImage;
+        Image _fillImage, _trackImage;
+        Color _trackBase = Color.white;
+        Vector2 _hpPillBase;
+        float _hurtLeft;
+        const float HurtTime = 0.4f;
+        static readonly Color HurtTint = new Color(1f, 0.5f, 0.5f, 1f);
+        public bool HpHurt => _hurtLeft > 0f;
+
+        /// <summary>A leak landed: shake and redden the HP pill (M7 A9).</summary>
+        public void Hurt() => _hurtLeft = HurtTime;
         static readonly Color LowHpGlow = new Color(1f, 0.55f, 0.55f, 1f);
         /// <summary>Low HP: the red fill throbs brighter about once a second (lub-dub sound in battle).</summary>
         void PulseLowHp(float dt)

@@ -53,6 +53,10 @@ namespace DoggoToss.Tests.PlayMode
             while (Flow.Phase == RunPhase.Prepare)
             {
                 yield return Shop();
+                // Snap/pop tweens of the last drop must settle, or the shot catches a piece mid-overshoot (it looked
+                // like an oversized Frisbee spilling over its 2×2 cells).
+                var settle = Object.FindFirstObjectByType<Tweener>();
+                for (float t = 0f; settle != null && settle.ActiveCount > 0 && t < 2f; t += Time.unscaledDeltaTime) yield return null;
                 _bot.Note($"prepare done: {State()} warning={Flow.NeedsAntiAirWarning} summary='{_run.SummaryText.text}' threats='{_run.ThreatText.text}'");
                 _bot.Screenshot($"w{Flow.Wave}-prepare");
                 yield return Battle();

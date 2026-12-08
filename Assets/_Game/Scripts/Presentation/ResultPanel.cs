@@ -26,6 +26,7 @@ namespace DoggoToss.Presentation
             panel.ViewBag = UiFactory.Button("ViewBag", box.transform, "View bag", ItemPalette.Panel, panel.ShowBag, out _);
             UiSkin.Plaque(panel.ViewBag);
             panel._dim = dim;
+            panel._confetti = Confetti.Create(dim.transform); // over the box: celebration (M7 A10)
             dim.gameObject.SetActive(false);
             return panel;
         }
@@ -36,6 +37,8 @@ namespace DoggoToss.Presentation
         public string PlayAgainLabel => _playLabel.text;
         public bool BoxShown => _box.gameObject.activeSelf;
         Image _dim;
+        Confetti _confetti;
+        public bool Celebrating => _confetti.Playing;
         float _w, _h, _bagViewY = -1f;
 
         public void Layout(float width, float height, float bagViewY = -1f)
@@ -66,6 +69,7 @@ namespace DoggoToss.Presentation
             PlacePlayAgain();
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+            if (defeat) _confetti.Stop(); else _confetti.Play(_w, _h);
         }
 
         /// <summary>GD 9.2: look at the final bag — the box goes, the field shows, Play again stays.</summary>
@@ -77,6 +81,10 @@ namespace DoggoToss.Presentation
             PlacePlayAgain();
         }
 
-        public void Hide() => gameObject.SetActive(false);
+        public void Hide()
+        {
+            if (_confetti != null) _confetti.Stop();
+            gameObject.SetActive(false);
+        }
     }
 }
