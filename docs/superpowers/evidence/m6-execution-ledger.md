@@ -21,7 +21,7 @@ Final: minor (deferred): a projectile in flight on the final tick stays frozen b
 
 # M6b — deferred minors (branch `m6b/minor-fixes`, Windows machine, 2026-12-08)
 Tests: `Tests/PlayMode/M6MinorTests.cs` (10), `Tests/EditMode/Presentation/ControlItemTests.cs` (2).
-**NOT RUN**: this machine has no Unity 6000.0.71f1 (only 6000.0.69f1) and no Library/ — run EditMode + PlayMode + player GC gate before merging.
+Run on the Mac: EditMode, PlayMode and player GC gate all green (user report). Merged to main.
 M6b: fixed: cooldown bars prewarmed in OnPhaseChanged right after Battle.Begin.
 M6b: fixed: Settings over a paused battle hides the pause modal (one dim); closing brings the modal back if the battle was paused before.
 M6b: fixed: Settings opened during the 0.6 s result delay is lifted above the result when it opens.
