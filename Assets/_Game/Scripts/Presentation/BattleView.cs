@@ -49,6 +49,7 @@ namespace DoggoToss.Presentation
 
         public static BattleView Create(Transform parent)
         {
+            KitArt.PrewarmEnemies(); // first gorilla at 4x must not stall on a texture load
             var rt = UiFactory.Rect("Battle", parent);
             var v = rt.gameObject.AddComponent<BattleView>();
             v._ground = UiFactory.Image("Ground", rt, new Color32(0xE4, 0xF0, 0xCF, 0xFF));

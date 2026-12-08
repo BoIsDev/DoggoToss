@@ -78,6 +78,14 @@ namespace DoggoToss.Presentation
             }
         }
 
+        public static bool IsEnemyLoaded(char code) => code < 128 && EnemyLoaded[code];
+
+        /// <summary>Loads every kit enemy (and builds its flash) up front, so nothing stalls mid-battle.</summary>
+        public static void PrewarmEnemies()
+        {
+            foreach (var c in "BRMmCTK") LoadEnemy(c);
+        }
+
         public static Sprite Enemy(char code)
         {
             LoadEnemy(code);

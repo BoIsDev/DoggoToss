@@ -137,5 +137,24 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(back, Is.Not.Null, "solid backing under the painted frame");
             Assert.That(back.color.a, Is.EqualTo(1f));
         }
+    
+        [UnityTest]
+        public IEnumerator Stash_HighlightShowsOverPanel()
+        {
+            yield return null;
+            var back = _screen.StashRow.transform.Find("Slot0/Back").GetComponent<UnityEngine.UI.Image>();
+            _screen.StashRow.Highlight(0, ItemPalette.Invalid);
+            Assert.That(back.color, Is.Not.EqualTo(ItemPalette.Background), "the slot centre shows the preview colour");
+            _screen.StashRow.ClearHighlight();
+            Assert.That(back.color, Is.EqualTo(ItemPalette.Background));
+        }
+
+        [UnityTest]
+        public IEnumerator BattleStart_PrewarmsWaveEnemyArt()
+        {
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            foreach (var code in "BRMCTK") Assert.That(KitArt.IsEnemyLoaded(code), Is.True, $"{code} loaded before it walks in");
+        }
     }
 }

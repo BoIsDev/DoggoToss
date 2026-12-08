@@ -45,9 +45,9 @@ namespace DoggoToss.Presentation
 
         public void ClearHighlight()
         {
-            foreach (var s in _slots) s.color = s.sprite != null ? Color.white : ItemPalette.Panel;
+            foreach (var s in _slots) UiSkin.Tint(s, null);
         }
 
-        public void Highlight(int slot, Color color) => _slots[slot].color = color;
+        public void Highlight(int slot, Color color) => UiSkin.Tint(_slots[slot], color);
     }
 }

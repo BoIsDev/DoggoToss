@@ -66,6 +66,18 @@ namespace DoggoToss.Presentation
             UiFactory.Stretch((RectTransform)back.transform, edge * 0.6f);
         }
 
+        /// <summary>
+        /// Colours a skinned panel (drop previews, placeholder-art cards). The opaque backing covers the panel's own
+        /// tint, so the backing takes the colour too; null restores the plain look.
+        /// </summary>
+        public static void Tint(Image panel, Color? color)
+        {
+            var back = panel.transform.Find("Back")?.GetComponent<Image>();
+            if (back == null) { panel.color = color ?? ItemPalette.Panel; return; }
+            panel.color = color ?? Color.white;
+            back.color = color.HasValue ? Color.Lerp(ItemPalette.Background, color.Value, 0.6f) : ItemPalette.Background;
+        }
+
         /// <summary>Whole-icon button (close X): no slicing, keeps its proportions.</summary>
         public static void Icon(Button b, KitGui icon)
         {
@@ -88,6 +100,7 @@ namespace DoggoToss.Presentation
         Image _img;
 
         void OnRectTransformDimensionsChange() => Apply();
+        void OnEnable() => Apply(); // panels laid out while hidden
 
         public void Apply()
         {
