@@ -11,7 +11,7 @@ from PIL import Image
 
 BASE = "https://zoo-shoot-game-docs.vercel.app/"
 OUT = "Assets/_Game/Resources/Kit"
-SKIP = {"painted-icons-play", "painted-icons-help", "painted-icons-control-button", "map-assets-meadow-map"}
+SKIP = set()  # M4d: the demo layout uses the meadow map and the play/help/control icons too
 # longest side in px, per group: sized to how big each thing is drawn on a 1080x1920 screen
 MAX = {"Items": 512, "Enemies": 256, "Gui": 512, "Map": 512, "Doggo": 224}
 GROUP = {"items": "Items", "enemies": "Enemies", "hero": "Doggo", "gui": "Gui", "map": "Map"}
@@ -48,8 +48,9 @@ def main():
         if asset["id"] in SKIP or asset["category"] == "hero":
             continue  # the hero still is replaced by the animation frames
         g = GROUP[asset["category"]]
+        longest = 1448 if asset["id"] == "map-assets-meadow-map" else MAX[g]  # full-screen backdrop keeps its detail
         crop = asset.get("contentBounds") if g in ("Items", "Enemies") else None
-        jobs.append((asset["file"], f"{g}/{os.path.basename(asset['file'])}", MAX[g], crop))
+        jobs.append((asset["file"], f"{g}/{os.path.basename(asset['file'])}", longest, crop))
     for clip, c in h["clips"].items():
         seen = set()
         for fr in c["frames"]:

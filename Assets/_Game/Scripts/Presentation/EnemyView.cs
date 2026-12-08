@@ -32,17 +32,27 @@ namespace DoggoToss.Presentation
             v._flash = UiFactory.Image("Flash", rt, new Color(1f, 1f, 1f, 0f));
             v._flash.preserveAspect = true;
             UiFactory.Stretch((RectTransform)v._flash.transform);
+            // The kit draws enemies facing right; the demo mirrors them so they look at Doggo on the left.
+            v._body.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+            v._flash.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
             v._label = UiFactory.Text("Code", rt, "", 28, TextAnchor.MiddleCenter, Color.white);
             UiFactory.Stretch((RectTransform)v._label.transform);
             v._label.enabled = false; // art replaces the letter
-            var bar = UiFactory.Image("HpBar", rt, new Color(0f, 0f, 0f, 0.35f));
-            v._hpFill = (RectTransform)UiFactory.Image("Fill", bar.transform, new Color32(0x6B, 0xD1, 0x6B, 0xFF)).transform;
+            var bar = UiFactory.Image("HpBar", rt, new Color32(0x71, 0x5E, 0x46, 0xFF)); // demo colours
+            v._hpFill = (RectTransform)UiFactory.Image("Fill", bar.transform, new Color32(0xA1, 0xC7, 0x6C, 0xFF)).transform;
             return v;
         }
 
         /// <param name="feet">Where the enemy stands (demo: sprite drawn up from its feet, 95% above them).</param>
-        public void Show(in EnemyState e, Vector2 feet, float size, Color? rim)
+        public bool FacingLeft => _body.rectTransform.localScale.x < 0f;
+
+        /// <summary>Screen y (down) of the feet, used to draw nearer actors on top.</summary>
+        public float FeetY { get; private set; }
+
+        public void Show(in EnemyState e, Vector2 feet, float size, Color? rim, float bob = 0f)
         {
+            FeetY = feet.y;
+            feet.y -= bob;
             if (EnemyId != e.Id)
             {
                 EnemyId = e.Id;
@@ -61,9 +71,12 @@ namespace DoggoToss.Presentation
             gameObject.SetActive(true);
             UiFactory.Place(Rect, feet.x - size / 2f, feet.y - size * 0.95f, size, size);
             _label.fontSize = Mathf.Max(12, Mathf.RoundToInt(size * 0.45f));
+            // Demo bar: short and fixed (27 px, boss 45 px at 430 wide → ×2.5), just above the head.
             var bar = (RectTransform)_hpFill.parent;
-            UiFactory.Place(bar, 0, -10, size, 6);
-            UiFactory.Place(_hpFill, 0, 0, size * Mathf.Clamp01((float)e.Hp / e.MaxHp), 6);
+            bool boss = (e.Def.Skills & EnemySkill.Boss) != 0;
+            float bw = boss ? 112f : 68f, bh = 12f;
+            UiFactory.Place(bar, (size - bw) / 2f, size * 0.05f - bh - 4f, bw, bh);
+            UiFactory.Place(_hpFill, 2f, 2f, (bw - 4f) * Mathf.Clamp01((float)e.Hp / e.MaxHp), bh - 4f);
         }
 
         /// <summary>White hit flash for 70 ms (prompt §10).</summary>

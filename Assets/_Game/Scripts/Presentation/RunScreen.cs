@@ -45,6 +45,8 @@ namespace DoggoToss.Presentation
         public ResultPanel Result { get; private set; }
         public SettingsPanel Settings { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
+        /// <summary>The fixed painted meadow behind everything (demo: the arena never moves between phases).</summary>
+        public ArenaBackground Arena { get; private set; }
         public HudView Hud => _screen.Hud;
         bool _pausedBeforeSettings;
         public float Speed { get; private set; } = 1f;
@@ -112,6 +114,7 @@ namespace DoggoToss.Presentation
             ThreatText.resizeTextMaxSize = 24;
             Shop = ShopView.Create(stage, _screen);
             Battle = BattleView.Create(stage);
+            Arena = ArenaBackground.Create(stage, KitArt.Meadow); // first sibling: behind HUD, field and dock
             Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
             Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().NewRun());
             _screen.LaidOut += Relayout;
@@ -154,6 +157,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
             Shop.Layout(l.ShopX, l.ShopY, l.ShopW, l.ShopCardSize);
             Battle.Layout(0f, 0f, size.x, l.ArenaHeight);
+            Arena.Layout(size.x, size.y, l.ArenaHeight);
             Result.Layout(size.x, size.y);
             Settings.Layout(size.x, size.y);
         }

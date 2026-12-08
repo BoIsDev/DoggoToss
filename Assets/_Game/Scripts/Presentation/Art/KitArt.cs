@@ -6,7 +6,7 @@ namespace DoggoToss.Presentation
     public enum KitGui
     {
         BackpackPanel, SuppliesPanel, ButtonPrimary, ButtonSecondary, Plaque, Cell,
-        HpTrack, HpFill, Wallet, WaveBadge, PawCoin, Reroll, Close, Pause,
+        HpTrack, HpFill, Wallet, WaveBadge, PawCoin, Reroll, Close, Pause, Control, Help, Play,
     }
 
     /// <summary>
@@ -35,6 +35,7 @@ namespace DoggoToss.Presentation
             "gameplay-backpack-panel", "gameplay-supplies-panel", "gameplay-button-primary", "gameplay-button-secondary",
             "gameplay-label-plaque", "painted-cell", "painted-hp-track", "painted-hp-fill", "painted-wallet",
             "painted-wave-badge", "painted-pawcoin", "painted-reroll", "painted-close", "painted-pause",
+            "painted-control-button", "painted-help", "painted-play",
         };
 
         public static bool IsSliced(KitGui g) => g <= KitGui.WaveBadge;
@@ -173,6 +174,11 @@ namespace DoggoToss.Presentation
             }
             return _gui[(int)g];
         }
+
+        static Sprite _meadow;
+
+        /// <summary>The demo's full-screen meadow (sky, hills, grass) behind the arena.</summary>
+        public static Sprite Meadow => _meadow != null ? _meadow : (_meadow = Resources.Load<Sprite>("Kit/Map/meadow-map"));
 
         public static Sprite Ground => _ground != null ? _ground : (_ground = Resources.Load<Sprite>("Kit/Map/meadow-ground"));
     }

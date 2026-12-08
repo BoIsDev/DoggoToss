@@ -95,7 +95,7 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(SpriteOf(_run.Hud.SettingsButton), Is.SameAs(KitArt.Gui(KitGui.Plaque)));
             Assert.That(SpriteOf(_screen.Supplies), Is.SameAs(KitArt.Gui(KitGui.SuppliesPanel)));
             Assert.That(SpriteOf(_screen.Backpack.transform.Find("Cell00")), Is.SameAs(KitArt.Gui(KitGui.Cell)));
-            Assert.That(_run.Battle.GroundSprite, Is.SameAs(KitArt.Ground));
+            Assert.That(_run.Arena.Sprite, Is.SameAs(KitArt.Meadow));
         }
 
         [UnityTest]
