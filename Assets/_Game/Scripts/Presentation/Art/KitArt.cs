@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DoggoToss.Presentation
+{
+    public enum KitGui
+    {
+        BackpackPanel, SuppliesPanel, ButtonPrimary, ButtonSecondary, Plaque, Cell,
+        HpTrack, HpFill, Wallet, WaveBadge, PawCoin, Reroll, Close, Pause,
+    }
+
+    /// <summary>
+    /// The team's art kit (Resources/Kit, made by tools/kit/import_kit.py). Every getter returns null when the
+    /// kit has no picture for that thing, so callers fall back to <see cref="ProceduralArt"/>. Lookups are cached
+    /// by id/char/index: nothing builds strings while the game runs.
+    /// </summary>
+    public static class KitArt
+    {
+        public const int IdleFrameCount = 52;   // 0..26 then 25..1 (the kit's ping-pong loop)
+        public const int ThrowFrameCount = 46;
+        public const int ThrowReleaseFrame = 30; // the kit's "release" event
+        const int IdleUnique = 27;
+        const float Fps = 24f;
+
+        static readonly Dictionary<string, Sprite[]> Items = new Dictionary<string, Sprite[]>();
+        static readonly Sprite[] Enemies = new Sprite[128], Flashes = new Sprite[128];
+        static readonly bool[] EnemyLoaded = new bool[128];
+        static Sprite[] _idle, _throw, _gui;
+        static Sprite _ground;
+
+        static readonly string[] KitItemIds = { "tennis-ball", "bone-boomerang", "frisbee", "fish-toy", "banana-peel", "water-balloon", "bone-biscuit" };
+
+        static readonly string[] GuiFiles =
+        {
+            "gameplay-backpack-panel", "gameplay-supplies-panel", "gameplay-button-primary", "gameplay-button-secondary",
+            "gameplay-label-plaque", "painted-cell", "painted-hp-track", "painted-hp-fill", "painted-wallet",
+            "painted-wave-badge", "painted-pawcoin", "painted-reroll", "painted-close", "painted-pause",
+        };
+
+        public static bool IsSliced(KitGui g) => g <= KitGui.WaveBadge;
+
+        public static bool HasItem(string id) => ItemRanks(id) != null;
+
+        /// <summary>Rank art for level 1–4 (clamped), or null if the kit has no art for this toy.</summary>
+        public static Sprite Item(string id, int level)
+        {
+            var ranks = ItemRanks(id);
+            return ranks?[Mathf.Clamp(level, 1, 4) - 1];
+        }
+
+        static Sprite[] ItemRanks(string id)
+        {
+            if (id == null) return null;
+            if (Items.TryGetValue(id, out var ranks)) return ranks;
+            ranks = null;
+            if (System.Array.IndexOf(KitItemIds, id) >= 0)
+            {
+                ranks = new Sprite[4];
+                for (int l = 1; l <= 4; l++)
+                    ranks[l - 1] = Resources.Load<Sprite>(l == 1 ? $"Kit/Items/{id}" : $"Kit/Items/{id}-star-{l}");
+                if (System.Array.IndexOf(ranks, null) >= 0) ranks = null; // incomplete import: use procedural art
+            }
+            Items[id] = ranks;
+            return ranks;
+        }
+
+        static string EnemyFile(char code)
+        {
+            switch (code)
+            {
+                case 'B': return "slime-blue";
+                case 'R': return "slime-red";
+                case 'M': case 'm': return "monkey";
+                case 'C': return "chicken";
+                case 'T': return "turtle";
+                case 'K': return "gorilla";
+                default: return null;
+            }
+        }
+
+        public static Sprite Enemy(char code)
+        {
+            LoadEnemy(code);
+            return code < 128 ? Enemies[code] : null;
+        }
+
+        /// <summary>White silhouette of the kit enemy (hit flash), or null.</summary>
+        public static Sprite EnemyFlash(char code)
+        {
+            LoadEnemy(code);
+            return code < 128 ? Flashes[code] : null;
+        }
+
+        static void LoadEnemy(char code)
+        {
+            if (code >= 128 || EnemyLoaded[code]) return;
+            EnemyLoaded[code] = true;
+            var file = EnemyFile(code);
+            if (file == null) return;
+            if (code == 'm') { LoadEnemy('M'); Enemies[code] = Enemies['M']; Flashes[code] = Flashes['M']; return; }
+            var s = Resources.Load<Sprite>("Kit/Enemies/" + file);
+            Enemies[code] = s;
+            if (s != null) Flashes[code] = Silhouette(s);
+        }
+
+        static Sprite Silhouette(Sprite s)
+        {
+            var src = s.texture;
+            if (!src.isReadable) return null;
+            var px = src.GetPixels32();
+            for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, px[i].a);
+            var tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false) { name = s.name + "-flash", wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(px);
+            tex.Apply(false, true); // GPU only: no CPU copy kept
+            return Sprite.Create(tex, s.rect, new Vector2(0.5f, 0.5f), s.pixelsPerUnit);
+        }
+
+        public static Sprite DoggoIdle(int frame)
+        {
+            _idle ??= LoadFrames("animation-idle", IdleUnique);
+            if (_idle == null) return null;
+            int i = ((frame % IdleFrameCount) + IdleFrameCount) % IdleFrameCount;
+            return _idle[i < IdleUnique ? i : IdleFrameCount - i];
+        }
+
+        public static Sprite DoggoThrow(int frame)
+        {
+            _throw ??= LoadFrames("animation-throw", ThrowFrameCount);
+            return _throw?[Mathf.Clamp(frame, 0, ThrowFrameCount - 1)];
+        }
+
+        static Sprite[] LoadFrames(string prefix, int count)
+        {
+            var frames = new Sprite[count];
+            for (int i = 0; i < count; i++)
+            {
+                frames[i] = Resources.Load<Sprite>($"Kit/Doggo/{prefix}-{i:000}");
+                if (frames[i] == null) return null;
+            }
+            return frames;
+        }
+
+        /// <summary>Idle loop index (0..51) after <paramref name="seconds"/> at the kit's 24 fps.</summary>
+        public static int IdleFrame(float seconds) => (int)Mathf.Floor(Mathf.Max(0f, seconds) * Fps) % IdleFrameCount;
+
+        /// <summary>
+        /// Throw frame for the sim's motion clock: the kit's wind-up (0..30) is squeezed into the sim's release time
+        /// so the toy leaves the paw on frame 30 exactly when the sim launches it; the follow-through (30..45) fills
+        /// the rest of the motion.
+        /// </summary>
+        public static int ThrowFrame(float motionTime, float release, float motion)
+        {
+            if (motionTime < release)
+                return Mathf.Clamp((int)(ThrowReleaseFrame * Mathf.Max(0f, motionTime) / release), 0, ThrowReleaseFrame - 1);
+            float u = motion > release ? (motionTime - release) / (motion - release) : 1f;
+            return Mathf.Clamp(ThrowReleaseFrame + Mathf.RoundToInt(u * (ThrowFrameCount - 1 - ThrowReleaseFrame)), ThrowReleaseFrame, ThrowFrameCount - 1);
+        }
+
+        public static Sprite Gui(KitGui g)
+        {
+            if (_gui == null)
+            {
+                _gui = new Sprite[GuiFiles.Length];
+                for (int i = 0; i < GuiFiles.Length; i++) _gui[i] = Resources.Load<Sprite>("Kit/Gui/" + GuiFiles[i]);
+            }
+            return _gui[(int)g];
+        }
+
+        public static Sprite Ground => _ground != null ? _ground : (_ground = Resources.Load<Sprite>("Kit/Map/meadow-ground"));
+    }
+}
