@@ -190,15 +190,19 @@ namespace DoggoToss.Presentation
 
         void StartBattle() => _flow?.StartBattle();
 
-        /// <summary>Settings over a running battle pause it; closing restores whatever pause state it had.</summary>
+        /// <summary>
+        /// Settings over a running battle pause it; closing restores whatever pause state it had. The pause modal
+        /// steps aside while settings are open (one dim at a time) and comes back on close.
+        /// </summary>
         void OpenSettings()
         {
             if (Settings.gameObject.activeSelf) return;
             bool battle = _flow != null && _flow.Phase == RunPhase.Battle;
             _pausedBeforeSettings = Paused;
-            if (battle) Paused = true;
             Settings.Show(() => { if (_flow != null && _flow.Phase == RunPhase.Battle) Paused = _pausedBeforeSettings; },
                 canReplayTutorial: _flow != null && _flow.Phase == RunPhase.Prepare);
+            if (battle) Paused = true;
+            else UpdatePauseMenu();
         }
 
         void Relayout()
@@ -273,6 +277,7 @@ namespace DoggoToss.Presentation
                 UpdatePauseMenu();
                 _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
                 Battle.Begin(_flow.Battle);
+                _screen.ShowCooldowns(_flow.Battle); // bars exist before the first battle frame (no mid-battle creation)
             }
             else if (phase == RunPhase.Prepare)
             {
@@ -280,6 +285,7 @@ namespace DoggoToss.Presentation
             }
             if (phase != RunPhase.Battle)
             {
+                _paused = false; // a battle that ends while paused (test stepping, last tick) leaves no stale pause
                 _screen.HideCooldowns();
                 UpdatePauseMenu();
             }
@@ -409,6 +415,7 @@ namespace DoggoToss.Presentation
             else if (_flow.Phase == RunPhase.Victory || _flow.Phase == RunPhase.Defeat)
             {
                 Battle.Sync(_flow.Battle); // the final blow: release the fallen/leaked actor so it doesn't stand behind the result
+                Battle.ClearProjectiles(); // and no toy hangs frozen mid-air
             }
             _screen.Hud.Render(_flow.Run);
         }
@@ -416,10 +423,9 @@ namespace DoggoToss.Presentation
         void UpdatePauseMenu()
         {
             if (PauseMenu == null) return;
-            bool show = _paused && _flow != null && _flow.Phase == RunPhase.Battle;
+            bool show = _paused && _flow != null && _flow.Phase == RunPhase.Battle && !Settings.gameObject.activeSelf;
             if (show && !PauseMenu.gameObject.activeSelf) PauseMenu.Show();
             else if (!show && PauseMenu.gameObject.activeSelf) PauseMenu.Hide();
-            if (show && Settings.gameObject.activeSelf) Settings.transform.SetAsLastSibling();
         }
 
         void Update()
@@ -427,7 +433,12 @@ namespace DoggoToss.Presentation
             if (_resultDelay > 0f)
             {
                 _resultDelay -= Time.unscaledDeltaTime;
-                if (_resultDelay <= 0f) Result.Show(_resultTitle);
+                if (_resultDelay <= 0f)
+                {
+                    Result.Show(_resultTitle);
+                    // Settings the player opened during the delay stays usable, above the result.
+                    if (Settings.gameObject.activeSelf) Settings.transform.SetAsLastSibling();
+                }
             }
             if (_flow == null || _flow.Phase != RunPhase.Battle) return;
             _hitStopCooldown = Mathf.Max(0f, _hitStopCooldown - Time.unscaledDeltaTime);

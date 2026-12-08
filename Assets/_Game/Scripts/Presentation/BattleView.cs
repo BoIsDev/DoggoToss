@@ -100,9 +100,36 @@ namespace DoggoToss.Presentation
             return null;
         }
 
-        /// <summary>Toys whose hit slows, roots, stuns or moves — what Ice Cube shrugs off (GD 7.1).</summary>
-        static bool IsControl(ItemDef d) =>
-            d != null && (d.Id == "water-balloon" || d.Id == "banana-peel" || d.Id == "rubber-chicken" || d.Id == "rope-knot");
+        /// <summary>Toys whose hit slows, roots, stuns or moves — what Ice Cube shrugs off (GD 7.1). Read from the stats.</summary>
+        public static bool IsControl(ItemDef d) =>
+            d != null && (d.LevelStats.ContainsKey(StatKeys.SlowDuration) || d.LevelStats.ContainsKey(StatKeys.RootDuration)
+                          || d.LevelStats.ContainsKey(StatKeys.PushDistance));
+
+        /// <summary>Tick of the last IMMUNE label: one splash over many Ice Cubes says it once, not once per cube.</summary>
+        int _immuneTick = -1;
+
+        /// <summary>Toys drawn in the air right now.</summary>
+        public int ActiveProjectileCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var p in _projectiles) if (p.gameObject.activeSelf) n++;
+                return n;
+            }
+        }
+
+        /// <summary>The battle is over: toys still in the air vanish instead of hanging frozen behind the result.</summary>
+        public void ClearProjectiles()
+        {
+            for (int i = 0; i < MaxProjectiles; i++)
+            {
+                if (!_projectiles[i].gameObject.activeSelf) continue;
+                _projectiles[i].gameObject.SetActive(false);
+                _ghostA[i].gameObject.SetActive(false);
+                _ghostB[i].gameObject.SetActive(false);
+            }
+        }
         public RectTransform BossBarRect => (RectTransform)_bossBarBg.transform;
         readonly RectTransform[] _sortT = new RectTransform[160];
         readonly float[] _sortY = new float[160];
@@ -201,6 +228,7 @@ namespace DoggoToss.Presentation
             _texts.Clear();
             Particles.Clear();
             Rings.Clear();
+            _immuneTick = -1;
             _bossBarBg.gameObject.SetActive(false);
             gameObject.SetActive(true);
             PrewarmUi();
@@ -259,8 +287,12 @@ namespace DoggoToss.Presentation
                     case CombatEventType.Hit:
                         AudioPlayer.Play(e.Crit ? Sfx.Crit : Sfx.Hit);
                         if (_byId.TryGetValue(e.EnemyId, out var hit)) hit.Flash();
-                        if (e.Code != '\0' && (sim.Balance.Enemy(e.Code).Skills & EnemySkill.ImmuneControl) != 0 && IsControl(ItemOf(sim, e.ItemUid)))
+                        if (e.Code != '\0' && _immuneTick != sim.TickCount && (sim.Balance.Enemy(e.Code).Skills & EnemySkill.ImmuneControl) != 0
+                            && IsControl(ItemOf(sim, e.ItemUid)))
+                        {
+                            _immuneTick = sim.TickCount;
                             _texts.Spawn(ImmuneText, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.35f), ImmuneColor, 30);
+                        }
                         _texts.ShowHit(e.EnemyId, e.Amount, e.Crit, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.05f));
                         break;
                     case CombatEventType.Dodge:
