@@ -33,11 +33,11 @@ namespace DoggoToss.Presentation
         public Button ViewBag { get; private set; }
         public bool BoxShown => _box.gameObject.activeSelf;
         Image _dim;
-        float _w, _h;
+        float _w, _h, _bagViewY = -1f;
 
-        public void Layout(float width, float height)
+        public void Layout(float width, float height, float bagViewY = -1f)
         {
-            _w = width; _h = height;
+            _w = width; _h = height; _bagViewY = bagViewY;
             float w = Mathf.Min(width - 2 * LayoutMath.Margin, 800f), h = 460f;
             _box.anchorMin = _box.anchorMax = new Vector2(0f, 1f);
             UiFactory.Place(_box, (width - w) / 2f, (height - h) / 2f, w, h);
@@ -49,7 +49,7 @@ namespace DoggoToss.Presentation
         void PlacePlayAgain()
         {
             float w = Mathf.Min(_w - 2 * LayoutMath.Margin, 800f);
-            float y = BoxShown ? (_h - 460f) / 2f + 210f : _h - LayoutMath.Margin - 120f; // viewing the bag: bottom
+            float y = BoxShown ? (_h - 460f) / 2f + 210f : (_bagViewY >= 0f ? _bagViewY : _h - LayoutMath.Margin - 120f); // viewing the bag: clear of it
             UiFactory.Place((RectTransform)PlayAgain.transform, (_w - 420f) / 2f, y, 420, 96);
         }
 
