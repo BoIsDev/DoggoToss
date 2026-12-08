@@ -40,7 +40,8 @@ namespace DoggoToss.Presentation
             return v;
         }
 
-        public void Show(in EnemyState e, Vector2 center, float size, Color? rim)
+        /// <param name="feet">Where the enemy stands (demo: sprite drawn up from its feet, 95% above them).</param>
+        public void Show(in EnemyState e, Vector2 feet, float size, Color? rim)
         {
             if (EnemyId != e.Id)
             {
@@ -56,9 +57,9 @@ namespace DoggoToss.Presentation
             if (rim.HasValue) _rim.color = rim.Value;
             float r = size * 0.22f;
             UiFactory.Place((RectTransform)_rim.transform, -r, -r, size + 2 * r, size + 2 * r);
-            UiFactory.Place((RectTransform)_shadow.transform, size * 0.08f, size * 0.78f, size * 0.84f, size * 0.3f);
+            UiFactory.Place((RectTransform)_shadow.transform, size * 0.22f, size * 0.9f, size * 0.56f, size * 0.12f);
             gameObject.SetActive(true);
-            UiFactory.Place(Rect, center.x - size / 2f, center.y - size / 2f, size, size);
+            UiFactory.Place(Rect, feet.x - size / 2f, feet.y - size * 0.95f, size, size);
             _label.fontSize = Mathf.Max(12, Mathf.RoundToInt(size * 0.45f));
             var bar = (RectTransform)_hpFill.parent;
             UiFactory.Place(bar, 0, -10, size, 6);

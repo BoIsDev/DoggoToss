@@ -9,19 +9,23 @@ namespace DoggoToss.Presentation
     /// </summary>
     public static class LayoutMath
     {
-        public const float Margin = 14f;
+        public const float Margin = 24f;
         public const float Spacing = 8f;
         public const float Gap = 16f;
-        public const float SuppliesHeight = 140f;
-        public const float HudHeight = 110f;
+        /// <summary>Inner padding of the painted panels (backpack, stash, supplies) around their cells.</summary>
+        public const float PanelPad = 22f;
+        /// <summary>Height of the plaque label ("BACKPACK") centred on a panel's top edge.</summary>
+        public const float LabelHeight = 52f;
+        /// <summary>The arena runs this far under the combat backpack frame (demo: +20).</summary>
+        public const float ArenaOverlap = 20f;
+        /// <summary>Stash panel tucks this far under the backpack panel (demo: 8 px overlap).</summary>
+        public const float StashOverlap = 10f;
+        public const float HudHeight = 130f;
         public const float DebugHeight = 2 * 56f + 6f;
-        public const float DetailMinHeight = 120f;
-        public const float PreviewHeight = 44f;
+        public const float DetailMinHeight = 240f;
         public const float SummaryHeight = 40f;
-        public const float ThreatHeight = 40f;
-        public const float ShopCardMax = 180f;
-        /// <summary>Share of the bottom row taken by the Battle button (rest is Supplies).</summary>
-        public const float BattleShare = 0.36f;
+        public const float PreviewHeight = 64f;
+        public const float ThreatHeight = 56f;
 
         public static float CellSize(float availableWidth, int columns, float spacing) =>
             (availableWidth - spacing * (columns - 1)) / columns;
@@ -33,79 +37,87 @@ namespace DoggoToss.Presentation
             new Rect(anchor.X * (cell + spacing), anchor.Y * (cell + spacing),
                 GridSize(fp.Width, cell, spacing), GridSize(fp.Height, cell, spacing));
 
-        public static float StashCell(float width) => CellSize(width - 2 * Margin, Stash.Capacity, Spacing);
+        /// <summary>A 9:16 column width: supplies/battle heights follow it so tablets don't get huge bars.</summary>
+        static float Unit(float w, float h) => Mathf.Min(w, h * 0.5625f);
 
-        /// <summary>Height of the whole bottom stack for a given backpack cell size.</summary>
-        public static float StackHeight(float backpackCell, float width) =>
-            GridSize(BackpackGrid.Height, backpackCell, Spacing) + Gap
-            + Mathf.Min(StashCell(width), backpackCell) + Gap + SuppliesHeight + Margin;
-
-        /// <summary>Largest backpack cell that fits the width and keeps the bottom stack within availableHeight.</summary>
-        public static float BackpackCell(float width, float availableHeight)
-        {
-            float byWidth = CellSize(width - 2 * Margin, BackpackGrid.Width, Spacing);
-            float fixedPart = Gap + StashCell(width) + Gap + SuppliesHeight + Margin + Spacing * (BackpackGrid.Height - 1);
-            float byHeight = (availableHeight - fixedPart) / BackpackGrid.Height;
-            return Mathf.Max(44f, Mathf.Min(byWidth, byHeight));
-        }
-    
         /// <summary>
-        /// Full Prepare layout. The field area between HUD and backpack always keeps room for the debug panel
-        /// (dev builds) and a detail panel of at least DetailMinHeight, so neither ever covers the backpack.
+        /// Demo geometry (gameplay-layout.mjs, M4d). Combat: the backpack panel sits at the bottom and the arena runs
+        /// from the top of the screen to just under its frame. Prepare: the dock (backpack, attached stash, Supplies
+        /// shop, Battle) rises to the bottom of the screen; the strip left under the HUD holds the wave info and the
+        /// item detail panel. Cells are capped at the demo's 5-column scale so the 4×4 bag keeps the demo's proportions.
         /// </summary>
         public static PrepareLayout Compute(float width, float height, bool debug)
         {
-            // Debug panel and item detail open *over* the shop row, so only the shop row is reserved (M3b).
-            float shopCard = Mathf.Min((width - 2 * Margin - 3 * Spacing) / 4f, ShopCardMax);
-            float fieldMin = SummaryHeight + Gap + Mathf.Max(shopCard, DetailMinHeight) + Gap + PreviewHeight + ThreatHeight + Gap;
-            float cell = BackpackCell(width, height - HudHeight - fieldMin);
-            float stashCell = Mathf.Min(StashCell(width), cell);
-            float bagSize = GridSize(BackpackGrid.Width, cell, Spacing);
-            float stashWidth = GridSize(Stash.Capacity, stashCell, Spacing);
+            float u = Unit(width, height);
+            float suppliesH = Mathf.Round(0.22f * u), battleH = Mathf.Round(0.15f * u);
+            float pad = PanelPad, sp = Spacing, half = LabelHeight / 2f;
 
-            var l = new PrepareLayout
+            // Dock height is linear in the cell size s: evaluate at s = 0 and s = 1.
+            float Dock(float s)
             {
-                Cell = cell,
-                StashCell = stashCell,
-                SuppliesY = height - Margin - SuppliesHeight,
-                BagX = (width - bagSize) / 2f,
-                StashX = (width - stashWidth) / 2f,
-                SummaryY = HudHeight,
-                ShopCardSize = shopCard,
-            };
-            l.ShopY = l.SummaryY + SummaryHeight + Gap;
-            l.DebugY = l.ShopY;
-            l.StashY = l.SuppliesY - Gap - stashCell;
-            l.BagY = l.StashY - Gap - bagSize;
-            l.ThreatY = l.BagY - Gap - ThreatHeight;
-            l.PreviewY = l.ThreatY - PreviewHeight;
-            l.DetailY = l.ShopY;
-            l.DetailHeight = l.BagY - Gap - l.DetailY;
+                float bagPanel = half + 2 * pad + GridSize(4, s, sp);
+                float stashCell = (GridSize(4, s, sp) - 4 * sp) / 5f;
+                float stashPanel = half + 2 * pad + stashCell;
+                return bagPanel + stashPanel - StashOverlap + Gap + suppliesH + Gap + battleH;
+            }
+            float d0 = Dock(0f), slope = Dock(1f) - d0;
+            float byWidth = CellSize(width - 2 * Margin - 2 * pad, 5, sp);
+            float byHeight = (height - Margin - HudHeight - DetailMinHeight - Gap - d0) / slope;
+            float cell = Mathf.Max(44f, Mathf.Min(byWidth, byHeight));
 
-            float row = width - 2 * Margin;
-            l.BattleW = row * BattleShare;
-            l.SuppliesX = Margin;
-            l.SuppliesW = row - l.BattleW - Gap;
-            l.BattleX = Margin + l.SuppliesW + Gap;
+            float grid = GridSize(4, cell, sp);
+            float stash = (grid - 4 * sp) / 5f;
+            float panelW = grid + 2 * pad;
+            float dockTop = height - Margin - Dock(cell);
 
-            // Prepare keeps a thin field strip; in Battle stash/Supplies hide, the bag drops to the bottom and the
-            // field takes everything between HUD and bag (GD 2).
-            l.FieldY = HudHeight;
-            l.FieldHeight = l.BagY - Gap - HudHeight;
-            l.BattleBagY = height - Margin - bagSize;
-            l.BattleFieldHeight = l.BattleBagY - Gap - HudHeight;
+            var l = new PrepareLayout { Cell = cell, StashCell = stash };
+            l.BagX = (width - grid) / 2f;
+            l.BagY = dockTop + half + pad;
+            l.StashX = l.BagX;
+            float stashPanelY = l.BagY + grid + pad - StashOverlap;
+            l.StashY = stashPanelY + half + pad;
+            l.SuppliesX = (width - panelW) / 2f;
+            l.SuppliesW = panelW;
+            l.SuppliesH = suppliesH;
+            l.SuppliesY = l.StashY + stash + pad + Gap;
+            l.BattleW = Mathf.Max(200f, panelW * 0.72f);
+            l.BattleX = (width - l.BattleW) / 2f;
+            l.BattleY = l.SuppliesY + suppliesH + Gap;
+            l.BattleH = battleH;
+
+            // Shop inside Supplies: three offers + a near-square Reroll on the right, under the panel's label.
+            float innerTop = l.SuppliesY + half + 6f, innerH = suppliesH - half - 6f - pad * 0.6f;
+            l.ShopCardSize = innerH;
+            l.ShopX = l.SuppliesX + pad;
+            l.ShopY = innerTop;
+            l.ShopW = panelW - 2 * pad;
+
+            // Info strip between HUD and dock (prepare only).
+            l.SummaryY = HudHeight;
+            l.PreviewY = l.SummaryY + SummaryHeight;
+            l.ThreatY = l.PreviewY + PreviewHeight;
+            l.DetailY = HudHeight;
+            l.DetailHeight = dockTop - Gap - HudHeight;
+            l.DebugY = HudHeight;
+
+            // Combat: bag panel at the bottom; arena from the top to just under its frame.
+            l.BattleBagY = height - Margin - pad - grid;
+            l.ArenaHeight = l.BattleBagY - pad + ArenaOverlap;
             return l;
         }
     }
 
-    /// <summary>Positions (top-left, y down) and sizes of the Prepare screen blocks, in canvas units.</summary>
+    /// <summary>Positions (top-left, y down) and sizes of the screen blocks, in canvas units.</summary>
     public struct PrepareLayout
     {
         public float Cell, StashCell;
-        public float BagX, BagY, StashX, StashY, SuppliesY;
-        public float DebugY, DetailY, DetailHeight, PreviewY;
-        public float SummaryY, ShopY, ShopCardSize, ThreatY;
-        public float SuppliesX, SuppliesW, BattleX, BattleW;
-        public float FieldY, FieldHeight, BattleBagY, BattleFieldHeight;
+        /// <summary>Backpack grid top-left while preparing (BagY) and in combat (BattleBagY).</summary>
+        public float BagX, BagY, BattleBagY;
+        public float StashX, StashY;
+        public float SuppliesX, SuppliesY, SuppliesW, SuppliesH;
+        public float ShopX, ShopY, ShopW, ShopCardSize;
+        public float BattleX, BattleY, BattleW, BattleH;
+        public float SummaryY, PreviewY, ThreatY, DetailY, DetailHeight, DebugY;
+        public float ArenaHeight;
     }
 }

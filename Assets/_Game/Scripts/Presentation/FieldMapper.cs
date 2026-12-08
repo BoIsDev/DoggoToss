@@ -4,33 +4,32 @@ using UnityEngine;
 namespace DoggoToss.Presentation
 {
     /// <summary>
-    /// Logical field (CombatDef Field Min/Max) → local pixels of the battle rect (top-left origin, y down).
-    /// Uniform scale, centred, so on-screen distances match the logical ranges/radii.
+    /// The demo's mapping (render.mjs): logical (x, y) → (x·W, y·H) of the arena rect, top-left origin, y down.
+    /// Sizes follow the demo's formulas so the screen reads the same; gameplay distances stay logical in the sim.
     /// </summary>
     public readonly struct FieldMapper
     {
-        readonly CombatDef _c;
-        readonly float _offsetX, _offsetY;
-        public float Scale { get; }
+        public float Width { get; }
+        public float Height { get; }
 
-        public FieldMapper(CombatDef c, Rect rect)
+        public FieldMapper(float width, float arenaHeight)
         {
-            _c = c;
-            float w = c.FieldMaxX - c.FieldMinX, h = c.FieldMaxY - c.FieldMinY;
-            Scale = Mathf.Min(rect.width / w, rect.height / h);
-            _offsetX = rect.x + (rect.width - w * Scale) / 2f;
-            _offsetY = rect.y + (rect.height - h * Scale) / 2f;
+            Width = width;
+            Height = arenaHeight;
         }
 
-        public Vector2 ToLocal(Vec2 p) =>
-            new Vector2(_offsetX + (p.X - _c.FieldMinX) * Scale, _offsetY + (p.Y - _c.FieldMinY) * Scale);
+        public Vector2 ToLocal(Vec2 p) => new Vector2(p.X * Width, p.Y * Height);
 
-        /// <summary>Far lane (small y) drawn at 0.85×, near lane at 1× (fake depth).</summary>
-        public float DepthScale(float y)
-        {
-            float far = _c.LaneY[0], near = _c.LaneY[_c.LaneY.Length - 1];
-            return Mathf.Lerp(0.85f, 1f, Mathf.InverseLerp(far, near, y));
-        }
+        /// <summary>Nearer (larger y) is bigger: .90 + (y − .50)·.35.</summary>
+        public float Depth(float y) => 0.90f + (y - 0.50f) * 0.35f;
+
+        public float EnemyWidth(float y, bool boss) => Mathf.Min(Width * (boss ? 0.27f : 0.18f), Height * 0.39f) * Depth(y);
+
+        public float HeroHeight(float y) => Mathf.Min(Width * 0.245f, Height * 0.48f) * Depth(y) * 1.25f;
+
+        public float ProjectileSize(bool bone) => Width * (bone ? 0.10f : 0.08f);
+
+        public float TrapSize => Width * 0.09f;
     }
 
     /// <summary>Turns variable frame time into fixed sim steps; the same total time always gives the same steps.</summary>

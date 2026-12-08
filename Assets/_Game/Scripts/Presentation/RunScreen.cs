@@ -148,12 +148,12 @@ namespace DoggoToss.Presentation
             var l = _screen.Layout;
             var size = _screen.Stage.rect.size;
             float m = LayoutMath.Margin;
-            UiFactory.Place((RectTransform)BattleButton.transform, l.BattleX, l.SuppliesY, l.BattleW, LayoutMath.SuppliesHeight);
+            UiFactory.Place((RectTransform)BattleButton.transform, l.BattleX, l.BattleY, l.BattleW, l.BattleH);
             UiFactory.Place((RectTransform)PreviewText.transform, m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight);
             UiFactory.Place((RectTransform)ThreatText.transform, m, l.ThreatY, size.x - 2 * m, LayoutMath.ThreatHeight);
             UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
-            Shop.Layout(m, l.ShopY, size.x - 2 * m, l.ShopCardSize);
-            Battle.Layout(0f, l.FieldY, size.x, l.BattleFieldHeight);
+            Shop.Layout(l.ShopX, l.ShopY, l.ShopW, l.ShopCardSize);
+            Battle.Layout(0f, 0f, size.x, l.ArenaHeight);
             Result.Layout(size.x, size.y);
             Settings.Layout(size.x, size.y);
         }

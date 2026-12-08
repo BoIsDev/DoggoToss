@@ -105,7 +105,7 @@ namespace DoggoToss.Presentation
             _hud.Layout(w);
             Backpack.Layout(l.BagX, _chromeVisible ? l.BagY : l.BattleBagY, l.Cell);
             StashRow.Layout(l.StashX, l.StashY, l.StashCell);
-            Supplies.Layout(l.SuppliesX, l.SuppliesY, l.SuppliesW, LayoutMath.SuppliesHeight);
+            Supplies.Layout(l.SuppliesX, l.SuppliesY, l.SuppliesW, l.SuppliesH);
             _debug.Layout(m, l.DebugY, w - 2 * m);
             Detail.Layout(m, l.DetailY, w - 2 * m, l.DetailHeight);
             Layout = l;
