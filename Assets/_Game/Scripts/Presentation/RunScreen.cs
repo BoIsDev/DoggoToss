@@ -298,9 +298,9 @@ namespace DoggoToss.Presentation
             if (phase == RunPhase.Victory) { _resultTitle = "Victory!"; _resultDelay = ResultDelay; }
             else if (phase == RunPhase.Defeat)
             {
-                // GD 2: Defeat shows the wave reached and the last cause (the enemy whose leak ended the run).
-                _resultTitle = $"Defeat — reached wave {_flow.Wave}"
-                               + (_lastLeaker != null ? $"\n<size=34>{_lastLeaker} got through</size>" : "");
+                // GD 2: Defeat shows the wave reached and the last cause. The cause is added when the result opens:
+                // this runs inside the ending Tick, before StepTicks has read that tick's Leak event.
+                _resultTitle = $"Defeat — reached wave {_flow.Wave}";
                 _resultDelay = ResultDelay;
             }
 
@@ -445,7 +445,9 @@ namespace DoggoToss.Presentation
                 _resultDelay -= Time.unscaledDeltaTime;
                 if (_resultDelay <= 0f)
                 {
-                    Result.Show(_resultTitle, defeat: _flow != null && _flow.Phase == RunPhase.Defeat);
+                    bool defeat = _flow != null && _flow.Phase == RunPhase.Defeat;
+                    string title = defeat && _lastLeaker != null ? $"{_resultTitle}\n<size=34>{_lastLeaker} got through</size>" : _resultTitle;
+                    Result.Show(title, defeat);
                     // Settings the player opened during the delay stays usable, above the result.
                     if (Settings.gameObject.activeSelf) Settings.transform.SetAsLastSibling();
                 }
