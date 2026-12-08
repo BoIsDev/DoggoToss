@@ -57,6 +57,7 @@ namespace DoggoToss.Tests.PlayMode
                 // like an oversized Frisbee spilling over its 2×2 cells).
                 var settle = Object.FindFirstObjectByType<Tweener>();
                 for (float t = 0f; settle != null && settle.ActiveCount > 0 && t < 2f; t += Time.unscaledDeltaTime) yield return null;
+                CheckBagPiecesFit();
                 _bot.Note($"prepare done: {State()} warning={Flow.NeedsAntiAirWarning} summary='{_run.SummaryText.text}' threats='{_run.ThreatText.text}'");
                 _bot.Screenshot($"w{Flow.Wave}-prepare");
                 yield return Battle();
@@ -70,6 +71,43 @@ namespace DoggoToss.Tests.PlayMode
             _bot.SaveLog();
             _bot.Release();
             Assert.Pass(State());
+        }
+
+        static Rect WorldRect(RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+        }
+
+        /// <summary>
+        /// Every resting bag piece is drawn inside its own cells (the shop run once showed a Frisbee spilling over its
+        /// neighbours). Logs the numbers of any piece that doesn't fit, then fails.
+        /// </summary>
+        void CheckBagPiecesFit()
+        {
+            var bad = new System.Collections.Generic.List<string>();
+            float cell = _screen.Backpack.Cell;
+            foreach (var item in Flow.Run.Bag.Items)
+            {
+                var v = _screen.ViewOf(item.Uid);
+                if (v == null) continue;
+                Flow.Run.Bag.TryGetAnchor(item.Uid, out var anchor);
+                var expect = LayoutMath.ItemRect(item.Def.Footprint, anchor, cell, LayoutMath.Spacing);
+                var piece = WorldRect(v.Rect);
+                var icon = WorldRect(v.IconRect);
+                float s = v.Rect.lossyScale.x / _screen.Backpack.Rect.lossyScale.x;
+                bool ok = Mathf.Abs(v.Rect.localScale.x - 1f) < 1e-3f
+                          && Mathf.Abs(v.Rect.rect.width - expect.width) < 0.5f && Mathf.Abs(v.Rect.rect.height - expect.height) < 0.5f
+                          && icon.xMin >= piece.xMin - 0.5f && icon.xMax <= piece.xMax + 0.5f
+                          && icon.yMin >= piece.yMin - 0.5f && icon.yMax <= piece.yMax + 0.5f;
+                if (!ok)
+                    bad.Add($"{item.Def.Id} L{item.Level} at {anchor} scale={v.Rect.localScale.x:0.###} rel={s:0.###} " +
+                            $"size={v.Rect.rect.size} expect={expect.size} icon={v.IconRect.rect.size}@{v.IconRect.anchoredPosition} " +
+                            $"iconScale={v.IconRect.localScale} kicking={v.Kicking}");
+            }
+            foreach (var b in bad) _bot.Note("PIECE DOES NOT FIT: " + b);
+            Assert.That(bad, Is.Empty, "bag pieces drawn inside their cells");
         }
 
         IEnumerator Shop()

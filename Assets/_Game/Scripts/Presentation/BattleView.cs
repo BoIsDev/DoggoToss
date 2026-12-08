@@ -137,6 +137,10 @@ namespace DoggoToss.Presentation
             }
         }
         public RectTransform BossBarRect => (RectTransform)_bossBarBg.transform;
+        /// <summary>Below the HUD and its speed/DEV row (that row ends at HudHeight + 36), so the boss bar never covers a button.</summary>
+        public const float BossBarTop = LayoutMath.HudHeight + 48f;
+        /// <summary>Banners sit under the boss bar.</summary>
+        public const float BannerCenterY = BossBarTop + 34f + 16f + 55f;
         readonly RectTransform[] _sortT = new RectTransform[160];
         readonly float[] _sortY = new float[160];
 
@@ -158,7 +162,7 @@ namespace DoggoToss.Presentation
         Image _critFlash;
         float _critFlashLeft, _critFlashTime = 0.1f;
         readonly List<EnemyView> _dying = new List<EnemyView>(MaxEnemyViews);
-        static readonly Color HitSpark = new Color32(0xFF, 0xF4, 0xC8, 0xFF), CritSpark = new Color32(0xFF, 0xB0, 0x30, 0xFF),
+        static readonly Color HitSpark = new Color32(0xFF, 0xE0, 0x70, 0xFF), CritSpark = new Color32(0xFF, 0x9A, 0x20, 0xFF),
             KillSpark = new Color32(0xFF, 0xE0, 0x60, 0xFF), SpawnDust = new Color32(0xC8, 0xB0, 0x88, 0xFF);
 
         public ImpactPool Impacts { get; private set; }
@@ -169,10 +173,11 @@ namespace DoggoToss.Presentation
         /// <summary>Doggo is showing the hurt flinch (a leak just happened).</summary>
         public bool DoggoHurt => _hurtLeft > 0f;
         public Color DoggoTint => _doggo.color;
-        float _cheerLeft;
-        /// <summary>Victory: Doggo hops for joy behind the result (M7 A10).</summary>
-        public void Cheer() { if (!Juice.ReduceMotion) _cheerLeft = 2.4f; }
-        public bool Cheering => _cheerLeft > 0f;
+        bool _cheering;
+        float _cheerAge;
+        /// <summary>Victory: Doggo hops for joy behind the result until the next run begins (M7 A10).</summary>
+        public void Cheer() { if (!Juice.ReduceMotion) { _cheering = true; _cheerAge = 0f; } }
+        public bool Cheering => _cheering;
         public bool LaneWarned(int lane) => _warned[lane];
         public bool ScreenFlashing => _critFlash.gameObject.activeSelf;
         public int DyingCount => _dying.Count;
@@ -314,7 +319,8 @@ namespace DoggoToss.Presentation
             Particles.Clear();
             Impacts.Clear();
             FlushDying();
-            _hurtLeft = _cheerLeft = 0f;
+            _hurtLeft = 0f;
+            _cheering = false;
             _doggo.color = Color.white;
             _critFlashLeft = 0f;
             _critFlash.gameObject.SetActive(false);
@@ -340,15 +346,17 @@ namespace DoggoToss.Presentation
             _doggo.rectTransform.anchoredPosition = _doggoBase;
             _doggo.rectTransform.sizeDelta = GameArt.HasKitDoggo ? new Vector2(d * KitDoggoAspect, d) : new Vector2(d, d);
             // The arena starts at the top of the screen: keep the boss bar under the HUD pills.
-            UiFactory.Place((RectTransform)_bossBarBg.transform, _rect.width * 0.2f, LayoutMath.HudHeight + 8f, _rect.width * 0.6f, 34f);
+            UiFactory.Place((RectTransform)_bossBarBg.transform, _rect.width * 0.2f, BossBarTop, _rect.width * 0.6f, 34f);
             // High on the field, under the HUD and boss bar: clear of the dock (BACKPACK) still sliding in.
-            _banner.Place(_rect.width / 2f, LayoutMath.HudHeight + 34f + 16f + 55f, Mathf.Min(_rect.width * 0.8f, 640f), 110f);
+            _banner.Place(_rect.width / 2f, BannerCenterY, Mathf.Min(_rect.width * 0.8f, 640f), 110f);
         }
 
         public void End()
         {
             ShakeOffset = Vector2.zero;
             Rect.anchoredPosition = _basePos;
+            _cheering = false;
+            _doggo.rectTransform.anchoredPosition = _doggoBase;
             gameObject.SetActive(false);
         }
 
@@ -682,10 +690,10 @@ namespace DoggoToss.Presentation
                 }
                 Rect.anchoredPosition = _basePos + ShakeOffset;
             }
-            if (_cheerLeft > 0f)
+            if (_cheering)
             {
-                _cheerLeft = Mathf.Max(0f, _cheerLeft - dt);
-                float hop = _cheerLeft > 0f ? Mathf.Abs(Mathf.Sin(_cheerLeft * 9f)) * 26f : 0f;
+                _cheerAge += dt;
+                float hop = Mathf.Abs(Mathf.Sin(_cheerAge * 4.5f)) * 30f;
                 _doggo.rectTransform.anchoredPosition = _doggoBase + new Vector2(0f, hop);
             }
             if (_hurtLeft > 0f)

@@ -289,9 +289,19 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             _run.Result.Show("Victory!", defeat: false);
             Assert.That(_run.Result.Celebrating, Is.True);
+            Assert.That(_run.Result.TitleStyle, Is.EqualTo(FontStyle.Bold), "a headline, not body text");
             _run.Result.Show("Defeat", defeat: true);
             Assert.That(_run.Result.Celebrating, Is.False, "no confetti for a loss");
             _run.Result.Hide();
+        }
+
+        [UnityTest]
+        public IEnumerator Victory_DoggoKeepsCheering()
+        {
+            yield return null;
+            _run.Battle.Cheer();
+            yield return new WaitForSecondsRealtime(2.8f); // the old hop stopped at 2.4 s while the result was still up
+            Assert.That(_run.Battle.Cheering, Is.True, "Doggo cheers for as long as the Victory result shows");
         }
 
         [UnityTest]

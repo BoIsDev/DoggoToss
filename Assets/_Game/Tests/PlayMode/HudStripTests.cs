@@ -133,6 +133,10 @@ namespace DoggoToss.Tests.PlayMode
             var bar = WorldRect(_run.Battle.BossBarRect);
             var hp = WorldRect(_screen.Hud.HpPill);
             Assert.That(bar.yMax, Is.LessThanOrEqualTo(hp.yMin - 0.01f), "boss bar not hidden under the HUD pills");
+            // Mac playtest e0b02bc: the bar sat on top of the DEV / 1x buttons.
+            var speed = WorldRect((RectTransform)_screen.Hud.transform.Find("Speed"));
+            var dev = WorldRect((RectTransform)_screen.Hud.DevButton.transform);
+            Assert.That(bar.yMax, Is.LessThanOrEqualTo(Mathf.Min(speed.yMin, dev.yMin) - 0.01f), "boss bar below the speed / DEV row");
         }
     }
 }

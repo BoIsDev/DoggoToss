@@ -10,6 +10,7 @@ namespace DoggoToss.Presentation
         RectTransform _box;
         public Button PlayAgain { get; private set; }
         public string Title => _title.text;
+        public FontStyle TitleStyle => _title.fontStyle;
 
         public static ResultPanel Create(Transform parent, UnityEngine.Events.UnityAction onPlayAgain)
         {
@@ -19,7 +20,11 @@ namespace DoggoToss.Presentation
             var box = UiFactory.Image("Box", dim.transform, ItemPalette.Background);
             panel._box = (RectTransform)box.transform;
             UiSkin.Panel(box, 30f);
-            panel._title = UiFactory.Text("Title", box.transform, "", 56, TextAnchor.MiddleCenter, ItemPalette.Ink);
+            panel._title = UiFactory.Text("Title", box.transform, "", 64, TextAnchor.MiddleCenter, ItemPalette.Ink);
+            panel._title.fontStyle = FontStyle.Bold; // a headline, not body text (Mac playtest at e0b02bc)
+            var outline = panel._title.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(1f, 0.97f, 0.9f, 1f);
+            outline.effectDistance = new Vector2(3f, -3f);
             // Play again lives on the panel root so it stays when "View bag" hides the box (GD 9.2).
             panel.PlayAgain = UiFactory.Button("PlayAgain", dim.transform, "Play again", ItemPalette.Valid, onPlayAgain, out panel._playLabel);
             UiSkin.Primary(panel.PlayAgain);

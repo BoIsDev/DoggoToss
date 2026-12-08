@@ -236,7 +236,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
             Shop.Layout(l.ShopX, l.ShopY, l.ShopW, l.ShopCardSize);
             Battle.Layout(0f, 0f, size.x, l.ArenaHeight);
-            ClearBanner.Place(size.x / 2f, LayoutMath.HudHeight + 34f + 16f + 55f, Mathf.Min(size.x * 0.8f, 640f), 110f);
+            ClearBanner.Place(size.x / 2f, BattleView.BannerCenterY, Mathf.Min(size.x * 0.8f, 640f), 110f);
             var canvasRt = (RectTransform)Arena.transform.parent;
             var corners = new Vector3[4];
             _screen.Stage.GetWorldCorners(corners);

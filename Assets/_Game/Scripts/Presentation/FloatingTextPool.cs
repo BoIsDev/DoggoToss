@@ -69,7 +69,7 @@ namespace DoggoToss.Presentation
         /// <summary>Where a number of size (w, h) placed at <paramref name="at"/> overlaps no live hit number.</summary>
         Vector2 ClearSpot(int self, Vector2 at, float w, float h)
         {
-            for (int tries = 0; tries < 6; tries++)
+            for (int tries = 0; tries < 10; tries++)
             {
                 bool moved = false;
                 for (int j = 0; j < HitSlots; j++)
@@ -111,6 +111,11 @@ namespace DoggoToss.Presentation
             t.text = text;
             t.color = color;
             t.fontSize = fontSize;
+            // Keep the whole number on screen: a crit at the right edge was cut off ("CRIT 90…").
+            float fieldW = ((RectTransform)transform).rect.width;
+            float half = Width(text, fontSize) * (i < HitSlots && fontSize >= CritSize ? 1.45f : 1f) / 2f + 10f;
+            if (fieldW > 2f * half) at.x = Mathf.Clamp(at.x, half, fieldW - half);
+            at.y = Mathf.Max(at.y, fontSize);
             _origin[i] = at;
             _age[i] = 0f;
             Place(i);

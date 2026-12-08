@@ -314,9 +314,13 @@ namespace DoggoToss.Presentation
         public static Sprite Spark => _spark != null ? _spark : _spark = Cached("spark", () =>
         {
             var c = new Canvas32(64, 64);
-            c.Soft(32, 32, 20, new Color(1f, 1f, 1f, 0.8f));
-            c.Polygon(Color.white, new Vector2(32, 0), new Vector2(37, 27), new Vector2(64, 32), new Vector2(37, 37),
-                new Vector2(32, 64), new Vector2(27, 37), new Vector2(0, 32), new Vector2(27, 27));
+            // Dark rim first (survives the tint), so the star reads on white ice and pale slimes too.
+            var rim = new Color(0.18f, 0.1f, 0.04f, 0.85f);
+            c.Polygon(rim, new Vector2(32, 0), new Vector2(39, 25), new Vector2(64, 32), new Vector2(39, 39),
+                new Vector2(32, 64), new Vector2(25, 39), new Vector2(0, 32), new Vector2(25, 25));
+            c.Soft(32, 32, 17, new Color(1f, 1f, 1f, 0.8f));
+            c.Polygon(Color.white, new Vector2(32, 5), new Vector2(36, 28), new Vector2(59, 32), new Vector2(36, 36),
+                new Vector2(32, 59), new Vector2(28, 36), new Vector2(5, 32), new Vector2(28, 28));
             return c.ToSprite("spark");
         });
     }

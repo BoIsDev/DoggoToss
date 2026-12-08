@@ -3,11 +3,11 @@ using UnityEngine.UI;
 
 namespace DoggoToss.Presentation
 {
-    /// <summary>Victory confetti (M7 A10): pooled paper bits that burst up from the bottom corners, tumble and fall.</summary>
+    /// <summary>Victory confetti (M7 A10): pooled paper bits that rain down over the whole screen from above, tumbling and drifting.</summary>
     public sealed class Confetti : MonoBehaviour
     {
-        const int Count = 48;
-        const float Life = 2.6f, Gravity = 900f;
+        const int Count = 80;
+        const float Life = 3.4f, Gravity = 520f;
         static readonly Color32[] Colors =
         {
             new Color32(0xFF, 0x6B, 0x6B, 0xFF), new Color32(0xFF, 0xD1, 0x4A, 0xFF), new Color32(0x6B, 0xCB, 0x77, 0xFF),
@@ -32,27 +32,25 @@ namespace DoggoToss.Presentation
                 var img = UiFactory.Image($"Bit{i}", rt, Colors[i % Colors.Length]);
                 img.raycastTarget = false;
                 img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                img.rectTransform.sizeDelta = new Vector2(14f + (i % 3) * 4f, 22f + (i % 4) * 4f);
+                img.rectTransform.sizeDelta = new Vector2(18f + (i % 3) * 4f, 28f + (i % 4) * 4f);
                 img.gameObject.SetActive(false);
                 c._bits[i] = img;
             }
             return c;
         }
 
-        /// <summary>Bursts from both bottom corners of a width × height area (this layer's space, y down).</summary>
+        /// <summary>Rains over a width × height area (this layer's space, y down): bits start above the top edge, staggered.</summary>
         public void Play(float width, float height)
         {
             if (Juice.ReduceMotion) return;
             _age = 0f;
             for (int i = 0; i < Count; i++)
             {
-                bool left = i % 2 == 0;
-                float spread = (i * 37 % 100) / 100f; // deterministic variety, no Random
-                _pos[i] = new Vector2(left ? width * 0.05f : width * 0.95f, height * 0.85f);
-                float vx = (left ? 1f : -1f) * (220f + 380f * spread);
-                float vy = -(1100f + 600f * ((i * 53 % 100) / 100f)); // up (y down)
-                _vel[i] = new Vector2(vx, vy);
-                _spin[i] = (i % 2 == 0 ? 1f : -1f) * (240f + 360f * spread);
+                float a = (i * 37 % 100) / 100f, b = (i * 53 % 100) / 100f; // deterministic variety, no Random
+                // Spread across the whole width; start 40..(40 + 0.6h) above the top so they arrive in waves.
+                _pos[i] = new Vector2(width * (0.03f + 0.94f * ((i * 61 % Count) + a) / Count), -40f - height * 0.6f * b);
+                _vel[i] = new Vector2((a - 0.5f) * 240f, 260f + 220f * b);
+                _spin[i] = (i % 2 == 0 ? 1f : -1f) * (180f + 300f * a);
                 _bits[i].gameObject.SetActive(true);
                 var c = _bits[i].color; c.a = 1f; _bits[i].color = c;
             }
@@ -81,7 +79,8 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < Count; i++)
             {
                 _vel[i].y += Gravity * dt;
-                _vel[i] *= 1f - 0.9f * dt; // paper drag
+                _vel[i] *= 1f - 1.4f * dt; // paper drag: settles into a flutter-fall
+                _vel[i].x += Mathf.Sin(_age * 3f + i) * 160f * dt; // side-to-side drift
                 _pos[i] += _vel[i] * dt;
                 var rt = _bits[i].rectTransform;
                 rt.anchoredPosition = new Vector2(_pos[i].x, -_pos[i].y);
