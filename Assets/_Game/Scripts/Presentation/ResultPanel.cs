@@ -20,26 +20,57 @@ namespace DoggoToss.Presentation
             panel._box = (RectTransform)box.transform;
             UiSkin.Panel(box, 30f);
             panel._title = UiFactory.Text("Title", box.transform, "", 56, TextAnchor.MiddleCenter, ItemPalette.Ink);
-            panel.PlayAgain = UiFactory.Button("PlayAgain", box.transform, "Play again", ItemPalette.Valid, onPlayAgain, out _);
+            // Play again lives on the panel root so it stays when "View bag" hides the box (GD 9.2).
+            panel.PlayAgain = UiFactory.Button("PlayAgain", dim.transform, "Play again", ItemPalette.Valid, onPlayAgain, out _);
             UiSkin.Primary(panel.PlayAgain);
+            panel.ViewBag = UiFactory.Button("ViewBag", box.transform, "View bag", ItemPalette.Panel, panel.ShowBag, out _);
+            UiSkin.Plaque(panel.ViewBag);
+            panel._dim = dim;
             dim.gameObject.SetActive(false);
             return panel;
         }
 
+        public Button ViewBag { get; private set; }
+        public bool BoxShown => _box.gameObject.activeSelf;
+        Image _dim;
+        float _w, _h;
+
         public void Layout(float width, float height)
         {
-            float w = Mathf.Min(width - 2 * LayoutMath.Margin, 800f), h = 360f;
+            _w = width; _h = height;
+            float w = Mathf.Min(width - 2 * LayoutMath.Margin, 800f), h = 460f;
             _box.anchorMin = _box.anchorMax = new Vector2(0f, 1f);
             UiFactory.Place(_box, (width - w) / 2f, (height - h) / 2f, w, h);
             UiFactory.Place((RectTransform)_title.transform, 0, 40, w, 120);
-            UiFactory.Place((RectTransform)PlayAgain.transform, (w - 420f) / 2f, 210, 420, 96);
+            UiFactory.Place((RectTransform)ViewBag.transform, (w - 420f) / 2f, 330, 420, 80);
+            PlacePlayAgain();
+        }
+
+        void PlacePlayAgain()
+        {
+            float w = Mathf.Min(_w - 2 * LayoutMath.Margin, 800f);
+            float y = BoxShown ? (_h - 460f) / 2f + 210f : _h - LayoutMath.Margin - 120f; // viewing the bag: bottom
+            UiFactory.Place((RectTransform)PlayAgain.transform, (_w - 420f) / 2f, y, 420, 96);
         }
 
         public void Show(string title)
         {
             _title.text = title;
+            _box.gameObject.SetActive(true);
+            _dim.color = new Color(0f, 0f, 0f, 0.45f);
+            _dim.raycastTarget = true;
+            PlacePlayAgain();
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+        }
+
+        /// <summary>GD 9.2: look at the final bag — the box goes, the field shows, Play again stays.</summary>
+        void ShowBag()
+        {
+            _box.gameObject.SetActive(false);
+            _dim.color = Color.clear;
+            _dim.raycastTarget = false;
+            PlacePlayAgain();
         }
 
         public void Hide() => gameObject.SetActive(false);

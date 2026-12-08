@@ -71,6 +71,7 @@ namespace DoggoToss.Tests.PlayMode
             var tennis = Flow.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball");
             Assert.That(_screen.ViewOf(tennis.Uid).CooldownVisible, Is.False, "no bars while preparing");
             yield return StartPaused();
+            Flow.Battle.DebugPlaceEnemy('B', 0.6f, 1); // cooldowns only run while something is in range (sim rule)
             _run.StepTicks(10);
             yield return null;
             var view = _screen.ViewOf(tennis.Uid);

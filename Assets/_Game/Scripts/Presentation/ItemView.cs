@@ -24,6 +24,35 @@ namespace DoggoToss.Presentation
         static readonly Color KitTile = new Color32(0xE8, 0xD5, 0xB5, 0xFF);
 
         public Sprite IconSprite => _icon.sprite;
+        Image _cdBack, _cdFill;
+        float _cdWidth;
+        public bool CooldownVisible => _cdBack != null && _cdBack.gameObject.activeSelf;
+        public float CooldownFill { get; private set; }
+
+        /// <summary>
+        /// Battle-only cooldown underline (the demo's blue bar): full = ready to throw. Created lazily, reused.
+        /// </summary>
+        public void SetCooldown(bool visible, float fill)
+        {
+            if (_cdBack == null)
+            {
+                if (!visible) return;
+                _cdBack = UiFactory.Image("Cooldown", Rect, new Color(0.18f, 0.14f, 0.1f, 0.55f));
+                _cdFill = UiFactory.Image("Fill", _cdBack.transform, new Color32(0x5B, 0xB8, 0xF5, 0xFF));
+            }
+            if (_cdBack.gameObject.activeSelf != visible) _cdBack.gameObject.SetActive(visible);
+            if (!visible) return;
+            CooldownFill = Mathf.Clamp01(fill);
+            var r = Rect.rect;
+            float w = r.width * 0.7f;
+            if (!Mathf.Approximately(w, _cdWidth))
+            {
+                _cdWidth = w;
+                UiFactory.Place(_cdBack.rectTransform, (r.width - w) / 2f, r.height - 14f, w, 9f);
+            }
+            UiFactory.Place(_cdFill.rectTransform, 0f, 0f, w * CooldownFill, 9f);
+            _cdFill.color = CooldownFill >= 1f ? new Color32(0x7C, 0xE0, 0x6A, 0xFF) : new Color32(0x5B, 0xB8, 0xF5, 0xFF);
+        }
         public bool LabelShown => _label.enabled;
 
         public static ItemView Create(Transform parent, ItemInstance item)

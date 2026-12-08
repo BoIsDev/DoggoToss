@@ -223,6 +223,25 @@ namespace DoggoToss.Presentation
             Tweens.Move(rt, to, seconds, ease);
         }
 
+        /// <summary>Battle: each attack item's cooldown underline follows the sim (allocation-free).</summary>
+        public void ShowCooldowns(CombatSim sim)
+        {
+            var c = sim.Combat;
+            for (int i = 0; i < sim.ItemCount; i++)
+            {
+                ref readonly var it = ref sim.Item(i);
+                if (!_views.TryGetValue(it.Uid, out var v)) continue;
+                float full = CombatSim.EffectiveCooldown(c, in it);
+                float fill = it.Ready || it.InBatch ? 1f : full > 0f ? 1f - it.Cooldown / full : 1f;
+                v.SetCooldown(true, fill);
+            }
+        }
+
+        public void HideCooldowns()
+        {
+            foreach (var v in _views.Values) v.SetCooldown(false, 0f);
+        }
+
         public ItemView ViewOf(int uid) => _views.TryGetValue(uid, out var v) ? v : null;
 
         ItemView ViewFor(ItemInstance item)
