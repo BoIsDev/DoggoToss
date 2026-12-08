@@ -21,6 +21,7 @@ namespace DoggoToss.Presentation
         Text _label;
         Image _icon;
         bool _kit;
+        static readonly Color KitTile = new Color32(0xE8, 0xD5, 0xB5, 0xFF);
 
         public Sprite IconSprite => _icon.sprite;
         public bool LabelShown => _label.enabled;
@@ -56,7 +57,8 @@ namespace DoggoToss.Presentation
             Item = item;
             float sp = LayoutMath.Spacing;
             var fp = item.Def.Footprint;
-            var baseColor = ItemPalette.For(item.Def.Id);
+            // Kit art brings its own colours: its tiles are a quiet parchment so the toy is what you see.
+            var baseColor = _kit ? KitTile : ItemPalette.For(item.Def.Id);
             float bw = ItemPalette.BorderWidth(item.Level) * cell / 200f + 1f;
 
             UiFactory.Place(Rect, Rect.anchoredPosition.x, -Rect.anchoredPosition.y,

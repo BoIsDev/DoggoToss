@@ -27,6 +27,7 @@ namespace DoggoToss.Presentation
             var bg = UiFactory.Image("ItemDetail", parent, Color.white, raycast: true); // opaque: nothing shows through
             var panel = bg.gameObject.AddComponent<ItemDetailPanel>();
             panel._screen = screen;
+            UiSkin.Panel(bg, 24f);
             panel._text = UiFactory.Text("Text", bg.transform, "", 30, TextAnchor.UpperLeft, ItemPalette.Ink);
             panel._text.resizeTextForBestFit = true;
             panel._text.resizeTextMinSize = 14;
@@ -35,10 +36,12 @@ namespace DoggoToss.Presentation
             UiFactory.Stretch((RectTransform)panel._text.transform, 16f);
             panel.BuyButton = UiFactory.Button("Buy", bg.transform, "", ItemPalette.Valid, panel.BuyShown, out panel._buyLabel);
             panel._buyLabel.fontSize = 40;
+            UiSkin.Primary(panel.BuyButton);
             panel._error = UiFactory.Text("Error", bg.transform, "", 28, TextAnchor.MiddleRight, new Color32(0xC0, 0x30, 0x30, 0xFF));
             panel.BuyButton.gameObject.SetActive(false);
             panel.CloseButton = UiFactory.Button("Close", bg.transform, "✕", ItemPalette.Panel, panel.Hide, out var x);
             x.fontSize = 36;
+            UiSkin.Icon(panel.CloseButton, KitGui.Close);
             bg.gameObject.SetActive(false);
             return panel;
         }

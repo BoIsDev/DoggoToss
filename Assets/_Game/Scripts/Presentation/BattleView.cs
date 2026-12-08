@@ -40,6 +40,7 @@ namespace DoggoToss.Presentation
         const float KitDoggoAspect = 192f / 224f, KitDoggoHeight = 0.26f;
 
         public Sprite DoggoSprite => _doggo.sprite;
+        public Sprite GroundSprite => _ground.sprite;
 
         public RectTransform Rect => (RectTransform)transform;
         public int VisibleEnemyCount { get; private set; }
@@ -51,6 +52,13 @@ namespace DoggoToss.Presentation
             var rt = UiFactory.Rect("Battle", parent);
             var v = rt.gameObject.AddComponent<BattleView>();
             v._ground = UiFactory.Image("Ground", rt, new Color32(0xE4, 0xF0, 0xCF, 0xFF));
+            if (KitArt.Ground != null)
+            {
+                v._ground.sprite = KitArt.Ground;
+                v._ground.type = Image.Type.Tiled;
+                v._ground.pixelsPerUnitMultiplier = 1.6f; // ~320 px grass tiles
+                v._ground.color = Color.white;
+            }
             v._traps = new Image[32];
             for (int i = 0; i < v._traps.Length; i++)
             {

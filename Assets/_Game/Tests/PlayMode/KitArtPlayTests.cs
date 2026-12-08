@@ -83,5 +83,59 @@ namespace DoggoToss.Tests.PlayMode
             if (!_boot.Flow.Battle.MotionActive) Assert.That(_run.Battle.DoggoSprite, Is.SameAs(KitArt.DoggoIdle(0)));
             Assert.That(a, Is.Not.Null);
         }
+    
+        static Sprite SpriteOf(Component c) => c.GetComponent<UnityEngine.UI.Image>().sprite;
+
+        [UnityTest]
+        public IEnumerator Skin_UsesKitGui()
+        {
+            yield return null;
+            Assert.That(SpriteOf(_run.BattleButton), Is.SameAs(KitArt.Gui(KitGui.ButtonPrimary)));
+            Assert.That(SpriteOf(_screen.Detail.BuyButton), Is.SameAs(KitArt.Gui(KitGui.ButtonPrimary)));
+            Assert.That(SpriteOf(_run.Hud.SettingsButton), Is.SameAs(KitArt.Gui(KitGui.Plaque)));
+            Assert.That(SpriteOf(_screen.Supplies), Is.SameAs(KitArt.Gui(KitGui.SuppliesPanel)));
+            Assert.That(SpriteOf(_screen.Backpack.transform.Find("Cell00")), Is.SameAs(KitArt.Gui(KitGui.Cell)));
+            Assert.That(_run.Battle.GroundSprite, Is.SameAs(KitArt.Ground));
+        }
+
+        [UnityTest]
+        public IEnumerator Highlight_StillShowsOnSkinnedCells()
+        {
+            yield return null;
+            _screen.Backpack.Highlight(new Cell(3, 3), ItemPalette.Invalid);
+            Assert.That(_screen.Backpack.HighlightOf(new Cell(3, 3)), Is.EqualTo((Color?)ItemPalette.Invalid));
+            _screen.Backpack.ClearHighlight();
+            Assert.That(_screen.Backpack.HighlightOf(new Cell(3, 3)), Is.Null);
+        }
+    
+        static Rect WorldRect(RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+        }
+
+        [UnityTest]
+        public IEnumerator ShopCard_IconClearsNameAndPrice()
+        {
+            yield return null;
+            var card = (RectTransform)_run.Shop.CardButton(0).transform;
+            var icon = WorldRect((RectTransform)card.Find("Icon"));
+            var c = WorldRect(card);
+            var name = card.GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == "Label");
+            var price = card.GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == "Price");
+            float unit = c.height / card.rect.height; // world units per canvas unit
+            Assert.That(icon.yMax, Is.LessThanOrEqualTo(c.yMax - name.fontSize * unit), "icon below the name");
+            Assert.That(icon.yMin, Is.GreaterThanOrEqualTo(c.yMin + price.fontSize * unit), "icon above the price");
+        }
+
+        [UnityTest]
+        public IEnumerator Panels_AreOpaque()
+        {
+            yield return null;
+            var back = _screen.Detail.transform.Find("Back")?.GetComponent<UnityEngine.UI.Image>();
+            Assert.That(back, Is.Not.Null, "solid backing under the painted frame");
+            Assert.That(back.color.a, Is.EqualTo(1f));
+        }
     }
 }

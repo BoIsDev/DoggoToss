@@ -95,6 +95,7 @@ namespace DoggoToss.Presentation
             var stage = _screen.Stage;
             BattleButton = UiFactory.Button("BattleButton", stage, "Battle", ItemPalette.Valid, StartBattle, out _battleLabel);
             _battleLabel.fontSize = 44;
+            UiSkin.Primary(BattleButton);
             _battleLabel.supportRichText = true;
             PreviewText = UiFactory.Text("WavePreview", stage, "", 28, TextAnchor.MiddleLeft, ItemPalette.Ink);
             SummaryText = UiFactory.Text("WaveSummary", stage, "", 28, TextAnchor.MiddleLeft, new Color32(0x2E, 0x7D, 0x32, 0xFF));
