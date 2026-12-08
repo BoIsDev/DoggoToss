@@ -26,6 +26,8 @@ namespace DoggoToss.Tests.PlayMode
             _cam.targetTexture = _rt;
             _dir = dir;
             Directory.CreateDirectory(dir);
+            // A fresh run starts from an empty folder: stale screenshots from older runs misled reviews.
+            foreach (var old in Directory.GetFiles(dir, "*.png")) File.Delete(old);
         }
 
         public Camera Cam => _cam;

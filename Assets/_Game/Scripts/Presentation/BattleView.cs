@@ -70,11 +70,11 @@ namespace DoggoToss.Presentation
             var texts = _texts.GetComponentsInChildren<Text>(true);
             if (texts.Length > 0)
             {
-                foreach (int size in new[] { 30, 34, 40 })
+                foreach (int size in new[] { 30, 32, 34, 40 })
                     texts[0].font.RequestCharactersInTexture("CRIT 0123456789+-DOGEcoins!", size);
             }
             // Every popup slot, at every popup size (hits 30, heals 34, crits/leaks 40), rebuilt once.
-            foreach (int size in new[] { 30, 34, 40 })
+            foreach (int size in new[] { 30, 32, 34, 40 })
             {
                 foreach (var t in texts) { t.text = "CRIT 99999"; t.fontSize = size; }
                 Canvas.ForceUpdateCanvases();
