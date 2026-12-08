@@ -13,6 +13,7 @@ namespace DoggoToss.Presentation
     public sealed class HudView : MonoBehaviour
     {
         const float PillH = 84f;
+        float _squareX, _squareY, _square;
         static readonly Color Outline1 = new Color32(0x4A, 0x2C, 0x14, 0xFF);
 
         Text _hp, _coins, _wave;
@@ -116,6 +117,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)_coinIcon.transform, -coin * 0.12f, -12f, coin, coin);
             UiFactory.Place((RectTransform)_coins.transform, coin * 0.9f, 0f, walletW - coin * 0.9f - 22f, PillH - 12f);
             float sx = width - m - square;
+            _squareX = sx; _squareY = y - 4f; _square = square;
             UiFactory.Place((RectTransform)SettingsButton.transform, sx, y - 4f, square, square);
             UiFactory.Place((RectTransform)_pause.transform, sx, y - 4f, square, square);
             UiFactory.Place((RectTransform)_speed.transform, sx - 8f - 96f, y + square + 6f, 96f, 44f);
@@ -162,7 +164,11 @@ namespace DoggoToss.Presentation
         public void SetBattleControls(bool visible, bool paused, float speed)
         {
             _pause.gameObject.SetActive(visible);
-            SettingsButton.gameObject.SetActive(!visible);
+            // Paused battles can still reach Settings (mute, Reduce Motion): "?" drops in under the pause square.
+            SettingsButton.gameObject.SetActive(!visible || paused);
+            if (_square > 0f)
+                UiFactory.Place((RectTransform)SettingsButton.transform, _squareX,
+                    visible ? _squareY + _square + 60f : _squareY, _square, _square);
             _speed.gameObject.SetActive(visible && Debug.isDebugBuild);
             _pauseLabel.text = _pauseIcon.enabled ? "" : paused ? "Resume" : "Pause";
             if (_pauseIcon.enabled) _pauseIcon.sprite = KitArt.Gui(paused ? KitGui.Play : KitGui.Pause);

@@ -43,6 +43,8 @@ namespace DoggoToss.Presentation
         public string PreviewSummary { get; private set; } = "";
         public int PreviewIconCount { get; private set; }
         const int MaxPreviewIcons = 8;
+        const float PreviewLabelW = 200f;
+        Text _previewMore;
         readonly Image[] _previewIcons = new Image[MaxPreviewIcons];
         readonly RectTransform[] _previewSlots = new RectTransform[MaxPreviewIcons];
         readonly Text[] _previewCounts = new Text[MaxPreviewIcons];
@@ -151,10 +153,12 @@ namespace DoggoToss.Presentation
                 _previewIcons[i].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
                 _previewCounts[i] = Outlined(UiFactory.Text($"PreviewCount{i}", stage, "", 26, TextAnchor.MiddleLeft, Color.white), Color.white);
             }
+            _previewMore = Outlined(UiFactory.Text("PreviewMore", stage, "", 28, TextAnchor.MiddleLeft, Color.white), Color.white);
             Shop = ShopView.Create(stage, _screen);
             _screen.Supplies.PlaceOverlayAbove(Shop.transform);
             Battle = BattleView.Create(stage);
-            Arena = ArenaBackground.Create(stage, KitArt.Meadow); // first sibling: behind HUD, field and dock
+            // Behind everything and outside the safe-area stage, so notch and home-indicator bands show meadow too.
+            Arena = ArenaBackground.Create(stage.GetComponentInParent<Canvas>().rootCanvas.transform, KitArt.Meadow);
             Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
             Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().NewRun());
             _screen.LaidOut += Relayout;
@@ -199,9 +203,9 @@ namespace DoggoToss.Presentation
             _battleLabel.fontSize = Mathf.RoundToInt(l.BattleH * 0.4f);
             float ps = l.BattleH * 0.46f;
             UiFactory.Place((RectTransform)BattleButton.transform.Find("PlayIcon"), l.BattleW / 2f + l.BattleH * 0.55f, (l.BattleH - ps) / 2f - 4f, ps, ps);
-            const float waveLabelW = 200f;
-            UiFactory.Place((RectTransform)PreviewText.transform, m, l.PreviewY, waveLabelW, LayoutMath.PreviewHeight);
-            float ix = m + waveLabelW, ih = LayoutMath.PreviewHeight - 8f;
+            UiFactory.Place((RectTransform)PreviewText.transform, m, l.PreviewY, PreviewLabelW, LayoutMath.PreviewHeight);
+            float ix = m + PreviewLabelW, ih = LayoutMath.PreviewHeight - 8f;
+            UiFactory.Place((RectTransform)_previewMore.transform, ix, l.PreviewY, 70f, LayoutMath.PreviewHeight);
             for (int i = 0; i < MaxPreviewIcons; i++)
             {
                 UiFactory.Place(_previewSlots[i], ix, l.PreviewY + 4f, ih, ih);
@@ -212,7 +216,11 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
             Shop.Layout(l.ShopX, l.ShopY, l.ShopW, l.ShopCardSize);
             Battle.Layout(0f, 0f, size.x, l.ArenaHeight);
-            Arena.Layout(size.x, size.y, l.ArenaHeight);
+            var canvasRt = (RectTransform)Arena.transform.parent;
+            var corners = new Vector3[4];
+            _screen.Stage.GetWorldCorners(corners);
+            float topInset = canvasRt.rect.yMax - canvasRt.InverseTransformPoint(corners[1]).y;
+            Arena.Layout(canvasRt.rect.width, canvasRt.rect.height, topInset + l.ArenaHeight);
             Result.Layout(size.x, size.y);
             Settings.Layout(size.x, size.y);
         }
@@ -234,6 +242,7 @@ namespace DoggoToss.Presentation
             _screen.SetChromeVisible(prepare);
             BattleButton.gameObject.SetActive(prepare);
             PreviewText.gameObject.SetActive(prepare);
+            _previewMore.gameObject.SetActive(prepare);
             for (int i = 0; i < MaxPreviewIcons; i++)
             {
                 _previewSlots[i].gameObject.SetActive(prepare && i < PreviewIconCount);
@@ -323,15 +332,23 @@ namespace DoggoToss.Presentation
         /// <summary>Demo "Wave N" row: one icon per enemy kind of the coming wave, with its count.</summary>
         void ShowPreviewIcons()
         {
-            int n = 0;
-            foreach (var g in _flow.CurrentWave.SpawnCodes.GroupBy(c => c))
+            int fit = Mathf.Min(MaxPreviewIcons, WavePreview.MaxIcons(_screen.Stage.rect.width, PreviewLabelW, LayoutMath.PreviewHeight - 8f, 56f));
+            var row = WavePreview.Kinds(_flow.CurrentWave.SpawnCodes, fit,
+                c => (_flow.Balance.Enemy(c).Skills & EnemySkill.Boss) != 0);
+            int n = row.Codes.Length;
+            for (int i = 0; i < n; i++)
             {
-                if (n >= MaxPreviewIcons) break;
-                _previewIcons[n].sprite = GameArt.Enemy(g.Key);
-                _previewCounts[n].text = "×" + g.Count();
-                n++;
+                _previewIcons[i].sprite = GameArt.Enemy(row.Codes[i]);
+                _previewCounts[i].text = "×" + row.Counts[i];
             }
             PreviewIconCount = n;
+            _previewMore.text = row.Hidden > 0 ? "+" + row.Hidden : "";
+            if (n < MaxPreviewIcons)
+            {
+                var r = (RectTransform)_previewMore.transform;
+                var at = _previewSlots[n].anchoredPosition;
+                r.anchoredPosition = new Vector2(at.x, r.anchoredPosition.y);
+            }
             bool show = _flow.Phase == RunPhase.Prepare;
             for (int i = 0; i < MaxPreviewIcons; i++)
             {

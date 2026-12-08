@@ -38,6 +38,7 @@ namespace DoggoToss.Presentation
 
         public Sprite DoggoSprite => _doggo.sprite;
         public RectTransform ActorLayer => _enemyLayer;
+        public RectTransform BossBarRect => (RectTransform)_bossBarBg.transform;
         readonly RectTransform[] _sortT = new RectTransform[160];
         readonly float[] _sortY = new float[160];
 
@@ -141,7 +142,8 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)_doggoShadow.transform, dp.x - d * 0.22f, dp.y - d * 0.04f, d * 0.44f, d * 0.08f);
             _doggo.rectTransform.anchoredPosition = new Vector2(dp.x, -dp.y);
             _doggo.rectTransform.sizeDelta = GameArt.HasKitDoggo ? new Vector2(d * KitDoggoAspect, d) : new Vector2(d, d);
-            UiFactory.Place((RectTransform)_bossBarBg.transform, _rect.width * 0.2f, 12f, _rect.width * 0.6f, 34f);
+            // The arena starts at the top of the screen: keep the boss bar under the HUD pills.
+            UiFactory.Place((RectTransform)_bossBarBg.transform, _rect.width * 0.2f, LayoutMath.HudHeight + 8f, _rect.width * 0.6f, 34f);
             UiFactory.Place((RectTransform)_banner.transform, 0f, _rect.height * 0.3f, _rect.width, 120f);
         }
 

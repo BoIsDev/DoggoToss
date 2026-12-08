@@ -113,5 +113,48 @@ namespace DoggoToss.Tests.PlayMode
                     Assert.That(img.color.a, Is.EqualTo(0f), $"{img.name}: no parchment tile under kit art (demo)");
             Assert.That(tennis.FirstTile.GetComponent<Image>().raycastTarget, Is.True, "still grabbable");
         }
+    
+        [UnityTest]
+        public IEnumerator DraggedItem_DrawsAboveShopAndSellOverlay()
+        {
+            var drag = _screen.GetComponent<DragController>();
+            var tennis = _screen.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball");
+            var onOffer = ScreenCenter((RectTransform)_run.Shop.CardButton(1).transform);
+            drag.Begin(tennis.Uid, 0, ScreenCenter(_screen.ViewOf(tennis.Uid).FirstTile));
+            drag.Move(0, onOffer);
+            yield return null;
+            var stage = _screen.Stage;
+            int items = _screen.ItemLayer.GetSiblingIndex();
+            Assert.That(items, Is.GreaterThan(_run.Shop.transform.GetSiblingIndex()), "above the offers");
+            Assert.That(items, Is.GreaterThan(stage.Find("SellOverlay").GetSiblingIndex()), "above Sell +N");
+            Assert.That(items, Is.GreaterThan(_run.BattleButton.transform.GetSiblingIndex()), "above BATTLE");
+            drag.Cancel();
+        }
+
+        [UnityTest]
+        public IEnumerator Arena_CoversTheWholeCanvas_NotJustTheSafeArea()
+        {
+            yield return null;
+            var canvas = (RectTransform)_screen.GetComponentInParent<Canvas>().rootCanvas.transform;
+            Assert.That(_run.Arena.transform.parent, Is.SameAs(canvas), "outside the safe-area stage");
+            var a = WorldRect((RectTransform)_run.Arena.transform);
+            var c = WorldRect(canvas);
+            Assert.That(a.xMin <= c.xMin + 0.01f && a.xMax >= c.xMax - 0.01f && a.yMin <= c.yMin + 0.01f && a.yMax >= c.yMax - 0.01f, Is.True);
+        }
+    
+        [UnityTest]
+        public IEnumerator KitItem_BuffGlow_IsAFrameNotAFill()
+        {
+            yield return null;
+            var item = _screen.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball");
+            var view = _screen.ViewOf(item.Uid);
+            view.Render(item, true, _screen.Backpack.Cell);
+            foreach (var img in view.GetComponentsInChildren<Image>())
+                if (img.name.StartsWith("Glow"))
+                {
+                    Assert.That(img.enabled, Is.True);
+                    Assert.That(img.fillCenter, Is.False, "gold frame around the cell, not a yellow block under transparent tiles");
+                }
+        }
     }
 }

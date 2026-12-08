@@ -74,6 +74,13 @@ namespace DoggoToss.Presentation
                 UiFactory.Place((RectTransform)border.transform, x, y, w, h);
                 UiFactory.Place((RectTransform)glow.transform, x - 4, y - 4, w + 8, h + 8);
                 glow.enabled = buffed;
+                if (_kit && glow.sprite == null)
+                {
+                    // Tiles are invisible under kit art, so a filled glow would read as a yellow block: draw a frame.
+                    UiSkin.Sliced(glow, KitArt.Gui(KitGui.Cell), 14f);
+                    glow.fillCenter = false;
+                    glow.color = ItemPalette.Buff;
+                }
                 border.color = ItemPalette.Border(baseColor, item.Level);
                 fill.color = Canvas32.Lighten(baseColor, 0.55f); // pastel tile so the toy icon reads
                 if (_kit)

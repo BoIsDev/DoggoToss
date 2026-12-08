@@ -29,6 +29,7 @@ namespace DoggoToss.Presentation
         ItemView _view;
         Vector2Int _screenSize;
 
+        int _itemLayerIndex = -1;
         ItemView _returning;
         Vector2 _returnFrom, _returnTo;
         float _returnT;
@@ -71,6 +72,9 @@ namespace DoggoToss.Presentation
                 _grab = fp.Cells[0];
 
             FinishReturn();
+            // The held piece must draw over the dock (shop offers, Sell +N, BATTLE): lift the item layer while dragging.
+            _itemLayerIndex = _screen.ItemLayer.GetSiblingIndex();
+            _screen.ItemLayer.SetAsLastSibling();
             _screen.Tweens?.Complete(view.Rect); // a pop/snap/slide still running would pull the held piece back
             AudioPlayer.Play(Sfx.Pick);
             view.Rect.SetAsLastSibling();
@@ -195,6 +199,9 @@ namespace DoggoToss.Presentation
 
         void Clear()
         {
+            if (_itemLayerIndex >= 0 && _screen != null && _screen.ItemLayer != null)
+                _screen.ItemLayer.SetSiblingIndex(_itemLayerIndex);
+            _itemLayerIndex = -1;
             if (_screen != null && _screen.Backpack != null)
             {
                 _screen.Backpack.ClearHighlight();

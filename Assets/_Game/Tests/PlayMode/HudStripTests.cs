@@ -59,12 +59,13 @@ namespace DoggoToss.Tests.PlayMode
             yield return Load(true);
             var hud = _screen.Hud;
             Assert.That(hud.SettingsButton.gameObject.activeInHierarchy, Is.True);
+            var corner = WorldRect((RectTransform)hud.SettingsButton.transform).center;
             _run.BattleButton.onClick.Invoke();
             yield return null;
             Assert.That(hud.SettingsButton.gameObject.activeInHierarchy, Is.False);
             Assert.That(hud.PauseButton.gameObject.activeInHierarchy, Is.True);
-            Assert.That(WorldRect((RectTransform)hud.PauseButton.transform).center,
-                Is.EqualTo(WorldRect((RectTransform)hud.SettingsButton.transform).center), "same corner as the demo's square button");
+            Assert.That(WorldRect((RectTransform)hud.PauseButton.transform).center, Is.EqualTo(corner),
+                "pause takes the square's corner, like the demo");
         }
 
         [UnityTest]
@@ -104,6 +105,34 @@ namespace DoggoToss.Tests.PlayMode
                 Assert.That(count.xMin, Is.GreaterThanOrEqualTo(icon.xMax - 0.01f), $"count {i} right of its icon");
                 lastRight = count.xMax - 0.01f;
             }
+        }
+    
+        [UnityTest]
+        public IEnumerator Battle_PausedShowsSettings()
+        {
+            yield return Load(true);
+            var hud = _screen.Hud;
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            Assert.That(hud.SettingsButton.gameObject.activeInHierarchy, Is.False, "running battle: only pause");
+            hud.PauseButton.onClick.Invoke();
+            _run.Battle.Sync(_boot.Flow.Battle);
+            yield return null;
+            Assert.That(_run.Paused, Is.True);
+            Assert.That(hud.SettingsButton.gameObject.activeInHierarchy, Is.True, "paused: settings reachable (mute, reduce motion)");
+            var s = WorldRect((RectTransform)hud.SettingsButton.transform);
+            Assert.That(Shrink(s).Overlaps(Shrink(WorldRect((RectTransform)hud.PauseButton.transform))), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator BossBar_BelowTheHud()
+        {
+            yield return Load(true);
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            var bar = WorldRect(_run.Battle.BossBarRect);
+            var hp = WorldRect(_screen.Hud.HpPill);
+            Assert.That(bar.yMax, Is.LessThanOrEqualTo(hp.yMin - 0.01f), "boss bar not hidden under the HUD pills");
         }
     }
 }
