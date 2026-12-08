@@ -98,6 +98,19 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Word_DoesNotCoverALiveNumber()
+        {
+            yield return StartPaused();
+            var pool = _run.Battle.GetComponentInChildren<FloatingTextPool>();
+            pool.Clear();
+            pool.ShowHit(3, 136, true, new Vector2(500f, 500f));
+            pool.Spawn(WeaponFx.Squeak, new Vector2(500f, 500f), Color.yellow, 34);
+            var live = Enumerable.Range(0, 32).Where(pool.IsLive).Select(pool.Box).ToList();
+            Assert.That(live.Count, Is.EqualTo(2));
+            Assert.That(live[0].Overlaps(live[1]), Is.False, $"{live[0]} vs {live[1]}: SQUEAK! sat on CRIT 136 in a crowd");
+        }
+
+        [UnityTest]
         public IEnumerator Bat_ShadowStaysOnTheGround()
         {
             BagOnly("tennis-ball");
@@ -319,7 +332,7 @@ namespace DoggoToss.Tests.PlayMode
             int before = _run.RunKills;
             Assert.That(StepUntil(CombatEventType.Kill), Is.True);
             Assert.That(_run.RunKills, Is.EqualTo(before + 1));
-            Assert.That(_run.VictorySummary, Does.Contain("defeated").And.Contain("coins"));
+            Assert.That(_run.VictorySummary, Does.Contain("defeated").And.Contain("coin"));
         }
 
         [UnityTest]

@@ -256,7 +256,7 @@ namespace DoggoToss.Presentation
         /// <summary>Run totals for the Victory summary (M7 A10).</summary>
         public int RunKills { get; private set; }
         public int RunLeaks { get; private set; }
-        public string VictorySummary => $"{RunKills} defeated · {RunLeaks} got through · {_flow.Run.Coins} coins";
+        public string VictorySummary => $"{RunKills} defeated · {RunLeaks} got through · {_flow.Run.Coins} {(_flow.Run.Coins == 1 ? "coin" : "coins")}";
 
         void OnPhaseChanged()
         {

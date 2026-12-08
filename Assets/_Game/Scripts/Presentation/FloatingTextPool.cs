@@ -58,7 +58,7 @@ namespace DoggoToss.Presentation
             int size = n.Crit ? CritSize : HitSize;
             // A merged total stays where it was; a new number steps up past any live one it would cover
             // ("CRIT 224" landing on "8" when two enemies stand together).
-            at = n.Merged && _age[n.Slot] < Life ? _origin[n.Slot] : ClearSpot(n.Slot, at, Width(text, size), size);
+            at = n.Merged && _age[n.Slot] < Life ? _origin[n.Slot] : ClearSpot(n.Slot, ClampToField(at, text, size, n.Crit), Width(text, size), size);
             Show(n.Slot, text, n.Crit ? (Color)new Color32(0xFF, 0xC4, 0x20, 0xFF) : Color.white, size, at);
             _pop[n.Slot] = n.Crit && !Juice.ReduceMotion; // crits bounce
         }
@@ -72,7 +72,7 @@ namespace DoggoToss.Presentation
             for (int tries = 0; tries < 10; tries++)
             {
                 bool moved = false;
-                for (int j = 0; j < HitSlots; j++)
+                for (int j = 0; j < Size; j++) // words (SQUEAK!, DODGE) too, not only numbers
                 {
                     if (j == self || _age[j] >= Life) continue;
                     var b = Box(j);
@@ -101,7 +101,18 @@ namespace DoggoToss.Presentation
         {
             int i = HitSlots + _next;
             _next = (_next + 1) % (Size - HitSlots);
-            Show(i, text, color, fontSize, at);
+            // Words keep clear of live numbers as well ("SQUEAK!" sat on "CRIT 136" in a crowd).
+            Show(i, text, color, fontSize, ClearSpot(i, ClampToField(at, text, fontSize, false), Width(text, fontSize), fontSize));
+        }
+
+        /// <summary>Keeps the whole label on screen: a crit at the right edge was cut off ("CRIT 90…").</summary>
+        Vector2 ClampToField(Vector2 at, string text, int fontSize, bool pops)
+        {
+            float fieldW = ((RectTransform)transform).rect.width;
+            float half = Width(text, fontSize) * (pops ? 1.45f : 1f) / 2f + 10f;
+            if (fieldW > 2f * half) at.x = Mathf.Clamp(at.x, half, fieldW - half);
+            at.y = Mathf.Max(at.y, fontSize);
+            return at;
         }
 
         void Show(int i, string text, Color color, int fontSize, Vector2 at)
@@ -111,11 +122,7 @@ namespace DoggoToss.Presentation
             t.text = text;
             t.color = color;
             t.fontSize = fontSize;
-            // Keep the whole number on screen: a crit at the right edge was cut off ("CRIT 90…").
-            float fieldW = ((RectTransform)transform).rect.width;
-            float half = Width(text, fontSize) * (i < HitSlots && fontSize >= CritSize ? 1.45f : 1f) / 2f + 10f;
-            if (fieldW > 2f * half) at.x = Mathf.Clamp(at.x, half, fieldW - half);
-            at.y = Mathf.Max(at.y, fontSize);
+            at = ClampToField(at, text, fontSize, i < HitSlots && fontSize >= CritSize);
             _origin[i] = at;
             _age[i] = 0f;
             Place(i);
