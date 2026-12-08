@@ -27,6 +27,7 @@ namespace DoggoToss.Presentation
             v._rim = UiFactory.Image("Rim", rt, Color.white);
             v._rim.sprite = ProceduralArt.Particle;
             v._rim.color = Color.clear;
+            v._rim.canvasRenderer.cullTransparentMesh = true; // invisible (no status) rims cost no overdraw
             v._body = UiFactory.Image("Body", rt, Color.white);
             v._body.preserveAspect = true;
             UiFactory.Stretch((RectTransform)v._body.transform);

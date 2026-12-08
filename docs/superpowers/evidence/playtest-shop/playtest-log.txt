@@ -12,7 +12,7 @@ tap (623.57, 311.60) -> Card2
 tap (880.00, 1601.53) -> Buy
 bought card 2 (frisbee) coins 12->2 err=''
 tap (1012.00, 1746.00) -> Close
-drag (204.40, 570.56) -> (440.40, 1106.88) starting on Tile(0,0)
+drag (193.09, 581.87) -> (440.40, 1106.88) starting on Tile(0,0)
 prepare done: wave=1 phase=Prepare hp=100 coins=2 bag=[bone1,tennis2,water1,frisbee1] stash=[] warning=False summary='' threats='New: Blue Slime; Red Slime — speeds up below half HP'
 screenshot docs/superpowers/evidence/playtest-shop/02-w1-prepare.png
 tap (540.00, 105.00) -> BattleButton
@@ -20,63 +20,66 @@ tap (908.00, 1776.00) -> Speed
 tap (908.00, 1776.00) -> Speed
 screenshot docs/superpowers/evidence/playtest-shop/03-w1-battle.png
 battle ended: wave=2 phase=Prepare hp=100 coins=16 bag=[bone1,tennis2,water1,frisbee1] stash=[] lastSummary=14
-tap (623.57, 311.60) -> Card2
+tap (237.99, 311.60) -> Card0
 tap (880.00, 1601.53) -> Buy
-bought card 2 (frisbee) coins 16->6 err=''
+bought card 0 (rubber-chicken) coins 16->8 err=''
 tap (1012.00, 1746.00) -> Close
-drag (204.34, 570.62) -> (440.40, 1106.88) starting on Tile(0,0)
-prepare done: wave=2 phase=Prepare hp=100 coins=6 bag=[bone1,tennis2,water1,frisbee2] stash=[] warning=False summary='Wave 1 cleared: +14 coins' threats='New: Monkey — dodges the first hit'
+drag (221.28, 577.89) -> (838.80, 1106.88) starting on Tile(0,0)
+tap (833.18, 311.60) -> Reroll
+prepare done: wave=2 phase=Prepare hp=100 coins=6 bag=[bone1,tennis2,water1,frisbee1,rubber1] stash=[] warning=False summary='Wave 1 cleared: +14 coins' threats='New: Monkey — dodges the first hit'
 screenshot docs/superpowers/evidence/playtest-shop/04-w2-prepare.png
 tap (540.00, 105.00) -> BattleButton
 screenshot docs/superpowers/evidence/playtest-shop/05-w2-battle.png
-battle ended: wave=3 phase=Prepare hp=100 coins=22 bag=[bone1,tennis2,water1,frisbee2] stash=[] lastSummary=16
-tap (623.57, 311.60) -> Card2
-tap (880.00, 1601.53) -> Buy
-bought card 2 (bone-boomerang) coins 22->13 err=''
-tap (1012.00, 1746.00) -> Close
-drag (204.40, 570.56) -> (241.20, 1306.08) starting on Tile(0,0)
+battle ended: wave=3 phase=Prepare hp=100 coins=22 bag=[bone1,tennis2,water1,frisbee1,rubber1] stash=[] lastSummary=16
 tap (430.78, 311.60) -> Card1
 tap (880.00, 1601.53) -> Buy
-bought card 1 (fish-toy) coins 13->6 err=''
+bought card 1 (tennis-ball) coins 22->16 err=''
 tap (1012.00, 1746.00) -> Close
-drag (204.46, 553.68) -> (241.20, 708.48) starting on Tile(0,0)
-prepare done: wave=3 phase=Prepare hp=100 coins=6 bag=[bone2,tennis2,water1,frisbee2,fish1] stash=[] warning=False summary='Wave 2 cleared: +16 coins' threats='New: Chicken — fast; Raccoon — steals 3 coins if it gets through; Bat — flying — only Frisbee and Kibble hit it'
+drag (221.28, 553.68) -> (241.20, 907.68) starting on Tile(0,0)
+tap (623.57, 311.60) -> Card2
+tap (880.00, 1601.53) -> Buy
+bought card 2 (bone-biscuit) coins 16->9 err=''
+tap (1012.00, 1746.00) -> Close
+drag (197.07, 553.68) -> (241.20, 708.48) starting on Tile(0,0)
+tap (833.18, 311.60) -> Reroll
+prepare done: wave=3 phase=Prepare hp=100 coins=7 bag=[bone1,tennis2,water1,frisbee1,rubber1,tennis1,bone1] stash=[] warning=False summary='Wave 2 cleared: +16 coins' threats='New: Chicken — fast; Raccoon — steals 3 coins if it gets through; Bat — flying — only Frisbee and Kibble hit it'
 screenshot docs/superpowers/evidence/playtest-shop/06-w3-prepare.png
 tap (540.00, 105.00) -> BattleButton
 screenshot docs/superpowers/evidence/playtest-shop/07-w3-battle.png
-battle ended: wave=4 phase=Prepare hp=62 coins=24 bag=[bone2,tennis2,water1,frisbee2,fish1] stash=[] lastSummary=18
+battle ended: wave=4 phase=Prepare hp=60 coins=25 bag=[bone1,tennis2,water1,frisbee1,rubber1,tennis1,bone1] stash=[] lastSummary=18
 tap (237.99, 311.60) -> Card0
 tap (880.00, 1601.53) -> Buy
-bought card 0 (fish-toy) coins 24->17 err=''
+bought card 0 (water-balloon) coins 25->16 err=''
 tap (1012.00, 1746.00) -> Close
-drag (204.26, 553.68) -> (241.20, 708.48) starting on Tile(0,0)
-tap (623.57, 311.60) -> Card2
+drag (221.28, 553.68) -> (838.80, 1306.08) starting on Tile(0,0)
+tap (430.78, 311.60) -> Card1
 tap (880.00, 1601.53) -> Buy
-bought card 2 (frisbee) coins 17->7 err=''
+bought card 1 (frisbee) coins 16->6 err=''
 tap (1012.00, 1746.00) -> Close
-prepare done: wave=4 phase=Prepare hp=62 coins=7 bag=[bone2,tennis2,water1,frisbee2,fish2] stash=[frisbee] warning=False summary='Wave 3 cleared: +18 coins' threats='New: Turtle — armor 3 — Fish ignores armor; Boar — charges at mid-field; Jumping Fish — jumps — can't be hit mid-air; Purple Slime — splits in two on death'
+drag (197.05, 577.91) -> (440.40, 1106.88) starting on Tile(0,0)
+prepare done: wave=4 phase=Prepare hp=60 coins=6 bag=[bone1,tennis2,water2,frisbee2,rubber1,tennis1,bone1] stash=[] warning=False summary='Wave 3 cleared: +18 coins' threats='New: Turtle — armor 3 — Fish ignores armor; Boar — charges at mid-field; Jumping Fish — jumps — can't be hit mid-air; Purple Slime — splits in two on death'
 screenshot docs/superpowers/evidence/playtest-shop/08-w4-prepare.png
 tap (540.00, 105.00) -> BattleButton
 screenshot docs/superpowers/evidence/playtest-shop/09-w4-battle.png
-battle ended: wave=5 phase=Prepare hp=72 coins=27 bag=[bone2,tennis2,water1,frisbee2,fish2] stash=[frisbee] lastSummary=20
-tap (430.78, 311.60) -> Card1
-tap (880.00, 1601.53) -> Buy
-bought card 1 (frisbee) coins 27->17 err=''
-tap (1012.00, 1746.00) -> Close
-tap (623.57, 311.60) -> Card2
-tap (880.00, 1601.53) -> Buy
-bought card 2 (rubber-chicken) coins 17->9 err=''
-tap (1012.00, 1746.00) -> Close
-drag (540.00, 570.56) -> (838.80, 1106.88) starting on Tile(0,0)
+battle ended: wave=5 phase=Prepare hp=62 coins=26 bag=[bone1,tennis2,water2,frisbee2,rubber1,tennis1,bone1] stash=[] lastSummary=20
 tap (237.99, 311.60) -> Card0
 tap (880.00, 1601.53) -> Buy
-bought card 0 (bone-biscuit) coins 9->2 err=''
+bought card 0 (frisbee) coins 26->16 err=''
 tap (1012.00, 1746.00) -> Close
-drag (523.15, 553.68) -> (639.60, 708.48) starting on Tile(0,0)
-prepare done: wave=5 phase=Prepare hp=72 coins=2 bag=[bone2,tennis2,water1,frisbee2,fish2,rubber1,bone1] stash=[frisbee,frisbee] warning=False summary='Wave 4 cleared: +20 coins' threats='New: Ice Cube — immune to slow, root and push; Gorilla King — boss — calls monkeys at 60% and 30% HP'
+tap (430.78, 311.60) -> Card1
+tap (880.00, 1601.53) -> Buy
+bought card 1 (bone-boomerang) coins 16->7 err=''
+tap (1012.00, 1746.00) -> Close
+drag (356.41, 577.91) -> (241.20, 1306.08) starting on Tile(0,0)
+tap (623.57, 311.60) -> Card2
+tap (880.00, 1601.53) -> Buy
+bought card 2 (fish-toy) coins 7->0 err=''
+tap (1012.00, 1746.00) -> Close
+drag (356.41, 553.68) -> (639.60, 708.48) starting on Tile(0,0)
+prepare done: wave=5 phase=Prepare hp=62 coins=0 bag=[bone2,tennis2,water2,frisbee2,rubber1,tennis1,bone1,fish1] stash=[frisbee] warning=False summary='Wave 4 cleared: +20 coins' threats='New: Ice Cube — immune to slow, root and push; Gorilla King — boss — calls monkeys at 60% and 30% HP'
 screenshot docs/superpowers/evidence/playtest-shop/10-w5-prepare.png
 tap (540.00, 105.00) -> BattleButton
 screenshot docs/superpowers/evidence/playtest-shop/11-w5-battle.png
-battle ended: wave=5 phase=Victory hp=38 coins=2 bag=[bone2,tennis2,water1,frisbee2,fish2,rubber1,bone1] stash=[frisbee,frisbee] lastSummary=0
-END wave=5 phase=Victory hp=38 coins=2 bag=[bone2,tennis2,water1,frisbee2,fish2,rubber1,bone1] stash=[frisbee,frisbee]
+battle ended: wave=5 phase=Victory hp=30 coins=0 bag=[bone2,tennis2,water2,frisbee2,rubber1,tennis1,bone1,fish1] stash=[frisbee] lastSummary=0
+END wave=5 phase=Victory hp=30 coins=0 bag=[bone2,tennis2,water2,frisbee2,rubber1,tennis1,bone1,fish1] stash=[frisbee]
 screenshot docs/superpowers/evidence/playtest-shop/12-result.png

@@ -17,12 +17,12 @@ PlayMode = `PLATFORM=PlayMode tools/run-tests.sh`, Player = `PLATFORM=Standalone
 | Status | CC immunity | `IceCube_Armor1_ImmuneSlow`, `IceCube_ImmuneToControl_StillDamaged`, `Push_Bat_Immune` | ✅ |
 | Status | Boss ½ | `Boss_Control_HalfDuration`, `Boss_Slow_HalfDuration_FullStrength`, `Push_Boss_Half` | ✅ |
 | Status | Jumping fish can't be hit | `Fish_Jumping_Untargetable_NoSplash_NoDotTick` | ✅ |
-| Status | Dead enemies never leak | `DeadEnemy_AtTheEnd_NeverLeaks` (M5a), `Dot_StopsWhenEnemyDies` | ✅ |
+| Status | Dead enemies never leak | `EnemyKilled_OnTheTickItWouldCross_NeverLeaks` + control `EnemyAboutToCross_WithoutDamage_Leaks` (M5a), `Dot_StopsWhenEnemyDies` | ✅ |
 | Economy | Buy / reroll / sell / rewards | `Buy_Ok_ChargesPrice_ToStash_MarksSold`, `Reroll_Costs2Then3Then4_ResetsOnOpen`, `Drag_ToSupplies_Sells`, `WaveCleared_AddsReward_NextPrepare`, `CashBeforeWave5_Is86` | ✅ |
 | Economy | Failed purchase costs nothing | `Buy_NotEnoughCoins_NoCharge`, `Buy_StashFull_Rejected`, `DoubleBuy_ChargesOnce`, `Reroll_NotEnoughCoins_NoChange` | ✅ |
 | Economy | Raccoon never makes coins negative | `Raccoon_Leak_ReducesReward_NotBelowZero` (penalty only reduces the reward) | ✅ |
 | Economy | Shop seed independent of crits | `ShopSeed_IndependentOfCombat` | ✅ |
-| Waves | 8/10/12/14/16 enemies | `GdV1Tests` (wave spawn counts), `Counts_12Items_12Enemies_5Waves_Version1` | ✅ |
+| Waves | 8/10/12/14/16 enemies | `Wave_Counts_8_10_12_14_16`, `Counts_12Items_12Enemies_5Waves_Version1` | ✅ |
 | Waves | Summons count for wave end | `Children_CountForWaveEnd`, `Boss_At60_Summons2_At30_Summons2_Once` | ✅ |
 | Waves | Boss leak −60 | `Gorilla_FixedHp1450_Leak60` | ✅ |
 | Waves | Defeat wins ties | `LeakKillsDoggo_SameTickAsLastEnemy_IsDefeat` | ✅ |

@@ -21,10 +21,9 @@ namespace DoggoToss.Tests.PlayMode
         PrepareScreen _screen;
         Bootstrap _boot;
 
-        sealed class Allocator : MonoBehaviour
+        static class Allocator
         {
             public static object Sink;
-            void Update() => Sink = new byte[32];
         }
 
         [UnitySetUp]
@@ -108,22 +107,63 @@ namespace DoggoToss.Tests.PlayMode
             // Warm up for 10 s of sim (150 frames at 4 ticks): every toy has thrown at least once (Water's 3 s cooldown
             // included), so one-off first-use growth — uGUI's internal lists sized by the biggest burst so far — is
             // behind us. What remains is the steady per-frame cost, which must be zero.
-            for (int i = 0; i < 150; i++) { _run.StepTicks(4); yield return null; }
+            for (int i = 0; i < 150; i++)
+            {
+                if (i == 10)
+                {
+                    // The rare moments happen once while warming up too: their first-ever run (JIT, uGUI growth) is
+                    // a one-off; the measured window below repeats them and must then be allocation-free.
+                    sim.DebugPlaceEnemy('Q', 0.99f, 0);
+                    sim.DebugPlaceEnemy('C', 0.99f, 2);
+                    sim.DebugPlaceEnemy('P', 0.30f, 1);
+                    // Crits are random: show one crit popup + sound now so a first crit inside the window is not a first use.
+                    _run.Battle.GetComponentInChildren<FloatingTextPool>().ShowHit(-1, 123, true, new Vector2(400f, 400f));
+                    AudioPlayer.Play(Sfx.Crit);
+                }
+                _run.StepTicks(4);
+                yield return null;
+            }
             var updates = FrameUpdates();
             Assert.That(updates.Count, Is.GreaterThan(5), "game Update()s found");
             int frames = 0, dirty = 0;
             var dirtyEvents = new System.Text.StringBuilder();
-            for (int i = 0; i < 150 && _boot.Flow.Phase == RunPhase.Battle; i++)
+            var seen = new bool[32];
+            bool seenCrit = false, seenRaccoonLeak = false;
+            var battle = _run.Battle;
+            var hud = _screen.Hud;
+            // One real frame: 4 ticks (4x at 60 FPS) with their events, view sync, HUD, every game Update and the uGUI
+            // rebuild (mesh/text/layout run in willRenderCanvases — forced here so they are measured too).
+            TestDelegate frame = () =>
             {
-                bool clean = true;
-                try
+                for (int k = 0; k < 4 && flow.Phase == RunPhase.Battle; k++)
                 {
-                    Assert.That(() =>
+                    flow.Tick();
+                    battle.Consume(sim);
+                    for (int e = 0; e < sim.EventCount; e++)
                     {
-                        _run.StepTicks(4);
-                        for (int u = 0; u < updates.Count; u++) updates[u]();
-                    }, Is.Not.AllocatingGCMemory());
+                        ref readonly var ev = ref sim.Event(e);
+                        seen[(int)ev.Type] = true;
+                        if (ev.Type == CombatEventType.Hit && ev.Crit) seenCrit = true;
+                        if (ev.Type == CombatEventType.Leak && ev.Code == 'Q') seenRaccoonLeak = true;
+                    }
                 }
+                if (flow.Phase == RunPhase.Battle) battle.Sync(sim);
+                hud.Render(flow.Run);
+                for (int u = 0; u < updates.Count; u++) updates[u]();
+                Canvas.ForceUpdateCanvases();
+            };
+            for (int i = 0; i < 150 && flow.Phase == RunPhase.Battle; i++)
+            {
+                if (i == 20)
+                {
+                    // Make the rare, expensive moments happen inside the measured window: leaks (HUD + popup),
+                    // a raccoon leak (penalty popup) and a purple slime that splits when it dies.
+                    sim.DebugPlaceEnemy('Q', 0.99f, 0);
+                    sim.DebugPlaceEnemy('C', 0.99f, 2);
+                    sim.DebugPlaceEnemy('P', 0.30f, 1);
+                }
+                bool clean = true;
+                try { Assert.That(frame, Is.Not.AllocatingGCMemory()); }
                 catch (AssertionException) { clean = false; }
                 if (!clean)
                 {
@@ -134,6 +174,10 @@ namespace DoggoToss.Tests.PlayMode
                 frames++;
                 yield return null;
             }
+            foreach (var t in new[] { CombatEventType.Throw, CombatEventType.Hit, CombatEventType.Kill, CombatEventType.Leak, CombatEventType.Spawn })
+                Assert.That(seen[(int)t], Is.True, $"{t} happened in the measured frames");
+            // Crits are random (~10%): not required here; they use the same size-40 popup path as leaks.
+            Assert.That(seenRaccoonLeak, Is.True, "a raccoon leak happened in the measured frames");
             Assert.That(frames, Is.GreaterThanOrEqualTo(120), "enough battle frames measured (no early defeat/clear)");
             Assert.That(sim.Overflowed, Is.False, "test stays within the sim's pools");
             Assert.That(dirty, Is.EqualTo(0), $"{dirty} of {frames} battle frames allocated; last-tick events: {dirtyEvents}");

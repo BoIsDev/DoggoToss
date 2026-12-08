@@ -100,18 +100,39 @@ namespace DoggoToss.Tests.Combat
             Assert.That(normal, Is.EqualTo(0.0384f * 1.15f * Dt).Within(1e-6f));
         }
     
-        [Test]
-        public void DeadEnemy_AtTheEnd_NeverLeaks()
+        static (CombatSim sim, RunState run, int slot) EnemyAboutToCross()
         {
-            // GD 10.1 Status: "quái chết không lọt" — an enemy killed right before the end of the path costs no HP.
             var run = RunWithBag();
-            int hp = run.Hp;
             var sim = Sim(run, "");
-            int slot = sim.DebugPlaceEnemy('B', 0.999f, 1);
-            sim.DebugKill(slot);
-            var events = Collect(sim, 60 * 3);
+            int slot = sim.DebugPlaceEnemy('B', 0.5f, 1);
+            sim.DebugSetProgress(slot, 0.99995f); // the next move crosses the end of the path
+            sim.DebugSetHp(slot, 1);
+            return (sim, run, slot);
+        }
+
+        [Test]
+        public void EnemyKilled_OnTheTickItWouldCross_NeverLeaks()
+        {
+            // GD 10.1 Status: "quái chết không lọt". Damage runs before movement inside a tick: a DoT tick that kills
+            // the enemy on the very tick it would reach Doggo must not also count as a leak.
+            var (sim, run, slot) = EnemyAboutToCross();
+            int hp = run.Hp;
+            sim.DebugSetDot(slot, 5f, sim.Time, sim.Time + 3f);
+            var events = Collect(sim, 1);
+            Assert.That(events.Any(x => x.e.Type == CombatEventType.Kill), Is.True, "the DoT killed it this tick");
             Assert.That(events.Any(x => x.e.Type == CombatEventType.Leak), Is.False);
             Assert.That(run.Hp, Is.EqualTo(hp));
+        }
+
+        [Test]
+        public void EnemyAboutToCross_WithoutDamage_Leaks()
+        {
+            // Control for the test above: the same setup without the DoT does leak, so the test can fail.
+            var (sim, run, _) = EnemyAboutToCross();
+            int hp = run.Hp;
+            var events = Collect(sim, 1);
+            Assert.That(events.Any(x => x.e.Type == CombatEventType.Leak), Is.True);
+            Assert.That(run.Hp, Is.LessThan(hp));
         }
     }
 }

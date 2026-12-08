@@ -10,7 +10,7 @@ Mọi thứ kiểm được mà không cần điện thoại đều xong và có
 ## 2. Goals / Non-goals / Anti-goals
 **Goals**
 1. **0 B GC/frame trong Battle** đo bằng PlayMode test (wave đông quái, 4×, nhiều hit/crit/đạn/hạt/số sát thương) — phần hiển thị không cấp phát mỗi frame. Số sát thương dùng chuỗi cache.
-2. **Texture**: silhouette chớp trắng tạo sẵn lúc import (không còn texture đọc được/không nén); **Sprite Atlas** theo nhóm (Items, Enemies, Doggo, Gui+Map); không mipmap; Android ASTC.
+2. **Texture**: silhouette chớp trắng tạo sẵn lúc import (không còn texture đọc được/không nén); **Sprite Atlas** theo nhóm (Items, Enemies, Doggo, Gui; Map để riêng — ảnh nền một tấm, ground cần wrap Repeat); không mipmap; Android ASTC.
 3. **Build config** (prompt §11): IL2CPP, ARM64, Managed Stripping Medium, `Application.targetFrameRate = 60`, app id `com.boisdev.doggotoss`, portrait.
 4. **Build tool** batch: `BuildTool.AndroidDev` (development + profiler), `BuildTool.AndroidRelease`, `BuildTool.ExportIos` (project Xcode). Output `Builds/` (gitignore). Chạy thật, ghi kích thước APK.
 5. **Báo cáo cân bằng 30 seed** (headless, kinh tế thật, bot mua hợp lý + không mua) ghi vào `docs/superpowers/evidence/m5-balance-report.md`; kiểm lại mục tiêu GD 8.

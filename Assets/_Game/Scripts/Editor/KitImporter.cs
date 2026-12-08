@@ -7,8 +7,8 @@ namespace DoggoToss.Editor
 {
     /// <summary>
     /// Import settings for the GD kit art in Resources/Kit (files come from tools/kit/import_kit.py):
-    /// sprites, no mipmaps, 9-slice borders for the GUI frames, a repeating ground, and readable enemies so the
-    /// hit flash can build a silhouette.
+    /// sprites, no mipmaps, 9-slice borders for the GUI frames, a repeating ground; nothing readable (hit-flash
+    /// silhouettes are pre-made by the import script).
     /// </summary>
     public sealed class KitImporter : AssetPostprocessor
     {

@@ -72,9 +72,15 @@ namespace DoggoToss.Presentation
             {
                 foreach (int size in new[] { 30, 34, 40 })
                     texts[0].font.RequestCharactersInTexture("CRIT 0123456789+-DOGEcoins!", size);
-                foreach (var t in texts) { t.text = "CRIT 99999"; t.fontSize = 40; }
             }
-            Canvas.ForceUpdateCanvases();
+            // Every popup slot, at every popup size (hits 30, heals 34, crits/leaks 40), rebuilt once.
+            foreach (int size in new[] { 30, 34, 40 })
+            {
+                foreach (var t in texts) { t.text = "CRIT 99999"; t.fontSize = size; }
+                Canvas.ForceUpdateCanvases();
+                foreach (var t in texts) { t.text = "-60 coins"; }
+                Canvas.ForceUpdateCanvases();
+            }
             foreach (var t in texts) t.text = "";
             foreach (var g in off) g.enabled = false;
             for (int i = 0; i < pooled.Count; i++) pooled[i].SetActive(was[i]);

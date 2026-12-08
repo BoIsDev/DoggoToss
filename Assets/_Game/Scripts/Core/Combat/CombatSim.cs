@@ -236,6 +236,15 @@ namespace DoggoToss.Core
 
         internal void DebugSetJumpTimer(int slot, float seconds) => _enemies[slot].JumpTimer = seconds;
 
+        internal void DebugSetProgress(int slot, float p) => _enemies[slot].P = p;
+
+        internal void DebugSetDot(int slot, float damage, float nextTick, float until)
+        {
+            _enemies[slot].DotDamage = damage;
+            _enemies[slot].DotNextTick = nextTick;
+            _enemies[slot].DotUntil = until;
+        }
+
         internal void DebugSetHp(int slot, int hp)
         {
             _enemies[slot].Hp = hp;
