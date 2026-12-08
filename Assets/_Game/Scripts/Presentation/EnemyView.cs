@@ -88,6 +88,8 @@ namespace DoggoToss.Presentation
 
         public bool ShowsCharge { get; private set; }
         public bool ShowsEnrage { get; private set; }
+        public float BodyLean => _body.rectTransform.localEulerAngles.z;
+        public float FlashLean => _flash.rectTransform.localEulerAngles.z;
 
         /// <summary>
         /// Readable skills (GD 7.1): a charging boar leans into its run; an enraged red slime (below half HP, faster)
@@ -98,7 +100,9 @@ namespace DoggoToss.Presentation
             ShowsCharge = charging;
             ShowsEnrage = enraged;
             bool still = Juice.ReduceMotion;
-            _body.rectTransform.localEulerAngles = new Vector3(0f, 0f, charging && !still ? 9f : 0f);
+            var lean = new Vector3(0f, 0f, charging && !still ? 9f : 0f);
+            _body.rectTransform.localEulerAngles = lean;
+            _flash.rectTransform.localEulerAngles = lean; // the white hit flash must cover the leaning body
             float pulse = still ? 0.5f : 0.5f + 0.5f * Mathf.Sin(time * 10f);
             _body.color = enraged ? Color.Lerp(Color.white, new Color(1f, 0.55f, 0.5f, 1f), 0.35f + 0.45f * pulse) : Color.white;
         }

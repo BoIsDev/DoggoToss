@@ -18,3 +18,16 @@ Final: minor (deferred): no negative IMMUNE tests (tennis vs Ice Cube, water vs 
 Final: minor (deferred): several IMMUNE texts from one splash can crowd out damage numbers.
 Final: minor (deferred): _paused stays true when a test-stepped battle ends while paused.
 Final: minor (deferred): a projectile in flight on the final tick stays frozen behind the result.
+
+# M6b — deferred minors (branch `m6b/minor-fixes`, Windows machine, 2026-12-08)
+Tests: `Tests/PlayMode/M6MinorTests.cs` (10), `Tests/EditMode/Presentation/ControlItemTests.cs` (2).
+Run on the Mac: EditMode, PlayMode and player GC gate all green (user report). Merged to main.
+M6b: fixed: cooldown bars prewarmed in OnPhaseChanged right after Battle.Begin.
+M6b: fixed: Settings over a paused battle hides the pause modal (one dim); closing brings the modal back if the battle was paused before.
+M6b: fixed: Settings opened during the 0.6 s result delay is lifted above the result when it opens.
+M6b: fixed: charge lean also rotates the hit flash (EnemyView.BodyLean/FlashLean for tests).
+M6b: fixed: BattleView.IsControl reads slowDuration/rootDuration/pushDistance stats (public, EditMode-tested).
+M6b: fixed: negative IMMUNE tests added (tennis vs Ice Cube, water vs Blue Slime).
+M6b: Ruling: at most one IMMUNE label per sim tick (one splash = one label) — cost if wrong: a second control toy landing on the same tick says nothing.
+M6b: fixed: _paused cleared whenever the phase leaves Battle.
+M6b: fixed: toys still in flight on the final tick are hidden (BattleView.ClearProjectiles).

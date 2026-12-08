@@ -12,7 +12,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **M6 (gameplay fidelity) xong, đã merge `main`** → tiếp: **art AI còn thiếu** (Mud/Kibble/Jar/Chicken/Rope + bộ quái mới — `tools/kit/gen/run.sh`, chế độ assisted, chờ quota ChatGPT) rồi **M5b — trên máy thật** (tạm hoãn theo yêu cầu) |
+| Phase Superpowers đang ở | **M6 + M6b (9 minor M6) xong, đã merge `main`** (test M6b xanh trên Mac) → tiếp: **art AI còn thiếu** (Mud/Kibble/Jar/Chicken/Rope + bộ quái mới — `tools/kit/gen/run.sh`, chế độ assisted, chờ quota ChatGPT) rồi **M5b — trên máy thật** (tạm hoãn theo yêu cầu) |
 | Milestone | M1–M4d + M5a + **M6** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-08** — M6b (máy Windows): sửa 9 minor còn nợ của M6 trên branch `m6b/minor-fixes`. Thanh cooldown tạo sẵn khi vào trận; Settings mở lúc pause thì ẩn bảng Pause (một lớp mờ), đóng thì bảng quay lại; Settings mở trong 0,6 s chờ kết quả nằm trên màn kết quả; chớp trắng nghiêng theo heo rừng; IMMUNE đọc từ chỉ số slow/root/push, tối đa 1 chữ mỗi tick; thêm test IMMUNE âm; hết trận thì bỏ pause và ẩn đồ đang bay. Test mới: PlayMode `M6MinorTests` (10), EditMode `ControlItemTests` (2). Viết trên Windows (chưa có Unity 6000.0.71f1; `tools/run-tests.sh` mặc định đường dẫn macOS — đặt biến `UNITY`), chạy test trên Mac: EditMode, PlayMode và cổng GC đều xanh. Merge vào `main`.
 
 - **2026-12-08** — M6 Gameplay fidelity xong, merge vào `main`. Vòng tròn văng nước/gà/bùn khi đồ chạm đất; chữ IMMUNE khi đồ khống chế trúng Ice Cube; đạn bay dùng art đúng cấp; heo rừng nghiêng người + bụi khi húc, slime đỏ nhấp nháy đỏ khi nổi điên; thanh cooldown dưới từng món trong trận (chỉ chạy khi có mục tiêu — luật GD); bảng Pause (Tiếp tục / Cài đặt / Chơi lại có xác nhận); màn kết quả mở sau 0,6 s cho bụi chết tan + nút View bag. Chơi thử bot: số sát thương còn dính khi quái chồng nhau → tách thêm theo hàng; Play again che ba lô → dời lên trên. Final review (opus): 0 Critical, 1 Important đã sửa (quái hạ cuối cùng còn đứng sau màn kết quả, có test). Test: EditMode 392/392, PlayMode 98/98, player GC 3/3. Ledger: `docs/superpowers/evidence/m6-execution-ledger.md`.
 
