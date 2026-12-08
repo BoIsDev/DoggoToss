@@ -21,6 +21,9 @@ namespace DoggoToss.Presentation
 
         void Awake()
         {
+            // Prompt §11: 60 FPS target; vSync off so the target rate decides (mobile ignores vSync anyway).
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 60;
             Settings = GameSettings.Load(Store);
             ApplySettings();
             NewRun();

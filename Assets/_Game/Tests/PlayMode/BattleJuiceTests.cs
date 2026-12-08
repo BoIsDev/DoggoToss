@@ -104,5 +104,27 @@ namespace DoggoToss.Tests.PlayMode
             _run.RequestHitStop(0.04f);
             Assert.That(_run.HitStopRemaining, Is.GreaterThan(0f));
         }
+    
+        [UnityTest]
+        public IEnumerator HitNumbers_ReadableAndNotStacked()
+        {
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            var pool = _run.Battle.GetComponentInChildren<FloatingTextPool>();
+            var at = new Vector2(500f, 500f);
+            pool.ShowHit(1, 75, false, at);
+            pool.ShowHit(2, 26, false, at);
+            yield return null;
+            var shown = new System.Collections.Generic.List<UnityEngine.UI.Text>();
+            foreach (var t in pool.GetComponentsInChildren<UnityEngine.UI.Text>()) if (t.text == "75" || t.text == "26") shown.Add(t);
+            Assert.That(shown.Count, Is.EqualTo(2));
+            Assert.That(Mathf.Abs(shown[0].rectTransform.anchoredPosition.x - shown[1].rectTransform.anchoredPosition.x),
+                Is.GreaterThanOrEqualTo(24f), "two enemies hit at the same spot don't merge into one number (\"7526\")");
+            foreach (var t in shown)
+            {
+                Assert.That(t.GetComponent<UnityEngine.UI.Outline>(), Is.Not.Null, "light outline over the sky (demo)");
+                Assert.That(t.fontStyle, Is.EqualTo(FontStyle.Bold));
+            }
+        }
     }
 }

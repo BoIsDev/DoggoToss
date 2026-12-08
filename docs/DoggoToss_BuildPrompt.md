@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **1. Brainstorm M5** (đã hỏi người dùng: có máy thật/Xcode không — chờ trả lời) |
-| Milestone | M4a/M4b/M4c + **M4d Giao diện theo demo xong, đã merge `main`** (sân cố định, quái quay mặt về Doggo, HUD viên, dock Backpack/Stash/Supplies-shop/BATTLE, ba lô 4×4) → tiếp **M5 — hiệu năng, build, haptic, checklist GD 10.1** |
-| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m4d-demo-layout-design.md` (M5 chưa có spec) |
-| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m4d-demo-layout.md` (đã xong) |
-| Task tiếp theo | Brainstorm M5. Máy có module Android + NDK; chưa có Xcode (chỉ CLT), chưa có thiết bị/adb. Art: `tools/kit/import_kit.py` + `docs/kit/README.md`. Nợ minor: ledger m4a/m4b/m4c |
+| Phase Superpowers đang ở | **M5a xong, đã merge `main`** → tiếp **M5b — trên máy thật** (cần điện thoại Android; iOS cần Xcode) |
+| Milestone | M1–M4d + **M5a** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
+| Task tiếp theo | Brainstorm M5b khi có máy. Build: `Unity -batchmode -quit -projectPath . -executeMethod DoggoToss.Editor.BuildTool.AndroidDev` (hoặc AndroidRelease / ExportIos) → `Builds/`. Cổng 0 GC: `PLATFORM=StandaloneOSX tools/run-tests.sh DoggoToss.Tests.PlayMode.PerformanceTests`. Bằng chứng: `docs/superpowers/evidence/m5-checklist-10-1.md`, `m5-balance-report.md`, `m5a-execution-ledger.md` |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -231,6 +231,10 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-08** — M5a Tối ưu & QA (không cần máy) xong, merge vào `main`. 0 B GC mỗi frame trong trận, chứng minh bằng cổng chạy trong player macOS (sim + event + hiển thị + mọi Update + uGUI rebuild; ép lọt/gấu mèo/slime tách xảy ra trong lúc đo). Atlas V2 (Items/Enemies/Doggo/Gui, ASTC 6×6), texture không còn bản CPU, silhouette dựng sẵn. Build: IL2CPP, ARM64, stripping Medium, portrait, 60 FPS; APK release 40.8 MB / dev 51.5 MB, xuất project Xcode. Báo cáo cân bằng 30 seed: không mua 0/30, mua hợp lý 11/30 (thua đều ở boss). Checklist GD 10.1 đối chiếu test (còn FPS trên máy → M5b). Sửa thêm theo yêu cầu: quái luôn quay mặt về Doggo (cá procedural trước bị lật ngược); chơi thử 4 lượt → số sát thương đậm/viền/tách nhau. Test: EditMode 392/392, PlayMode 89/89, player 3/3. Final review (opus): 0 Critical; sửa 3 Important.
+
+- **2026-12-08** — M5a bắt đầu (branch `m5a/optimize-qa`, chưa merge). Spec/plan đã viết (người dùng duyệt cách A: tách M5a không cần máy / M5b trên máy thật). Task 1 (0 GC trong trận) đang làm: cổng đo chuẩn chạy trong player macOS (Editor có cấp phát riêng của uGUI/editor); từ 2168 lần cấp phát/180 frame còn 2/180 frame. Đã sửa: cache chuỗi số sát thương/HP/xu, tạo sẵn pool view quái, cache art không cấp phát. Mọi test khác xanh (EditMode 379/379). Tạm dừng theo yêu cầu (hết token); chi tiết bước tiếp trong `docs/superpowers/evidence/m5a-wip-ledger.md`.
 
 - **2026-12-08** — M4d Giao diện theo demo xong (6 task, TDD), merge vào `main`. Theo mã demo của GD: nền `meadow-map` phủ cả màn hình (giữ chân trời 35% arena), sân cố định từ đỉnh tới ba lô, ánh xạ x·W / y·H, quái **lật mặt về Doggo**, đứng trên chân, to/nhỏ theo độ sâu, nhún, vẽ đè theo y; HUD viên (HP, WAVE, ví, nút vuông ?/pause); dock: BACKPACK, STASH gắn liền, SUPPLIES = shop (icon + chip giá, REROLL cam) kiêm chỗ bán, BATTLE ▶; dải "Wave N" + icon quái (+k, luôn giữ boss). Ba lô giữ **4×4** theo GD (demo là 5×4). Test: EditMode 378/378, PlayMode 86/86 (+2 bot thắng run). Final review (opus): 0 Critical; sửa 5 Important (món kéo bị che, thanh máu boss dưới HUD, icon wave tràn, nền không phủ notch, Settings khi pause) + viền buff.
 

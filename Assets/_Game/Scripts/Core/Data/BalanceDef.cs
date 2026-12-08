@@ -24,10 +24,16 @@ namespace DoggoToss.Core
             Economy = economy;
             Combat = combat;
             Shop = shop;
+            foreach (var i in Items) if (!_items.ContainsKey(i.Id)) _items.Add(i.Id, i);
+            foreach (var e in Enemies) if (!_enemies.ContainsKey(e.Code)) _enemies.Add(e.Code, e);
         }
 
-        public ItemDef Item(string id) => Items.First(i => i.Id == id);
-        public EnemyDef Enemy(char code) => Enemies.First(e => e.Code == code);
+        // Lookup tables: called mid-battle on every leak and summon, so no LINQ/closure per call.
+        readonly Dictionary<string, ItemDef> _items = new Dictionary<string, ItemDef>();
+        readonly Dictionary<char, EnemyDef> _enemies = new Dictionary<char, EnemyDef>();
+
+        public ItemDef Item(string id) => _items[id];
+        public EnemyDef Enemy(char code) => _enemies[code];
 
         /// <summary>M(level) = 1 + 0.6 × (level − 1).</summary>
         public static float LevelMultiplier(int level) => 1f + 0.6f * (level - 1);

@@ -22,9 +22,11 @@ namespace DoggoToss.Presentation
         RectTransform _enemyLayer;
         Image[] _projectiles, _ghostA, _ghostB, _traps;
         readonly Vector2[] _prevA = new Vector2[MaxProjectiles], _prevB = new Vector2[MaxProjectiles];
-        readonly Dictionary<int, EnemyView> _byId = new Dictionary<int, EnemyView>();
+        /// <summary>Sim enemy cap (CombatSim.MaxEnemies): views, maps and lists are sized for it up front.</summary>
+        const int MaxEnemyViews = 64;
+        readonly Dictionary<int, EnemyView> _byId = new Dictionary<int, EnemyView>(MaxEnemyViews * 2);
         readonly Stack<EnemyView> _free = new Stack<EnemyView>();
-        readonly List<int> _release = new List<int>();
+        readonly List<int> _release = new List<int>(MaxEnemyViews);
         int _stamp;
         FloatingTextPool _texts;
         Rect _rect;
@@ -37,6 +39,53 @@ namespace DoggoToss.Presentation
         const float KitDoggoAspect = 192f / 224f, KitDoggoHeight = 0.26f;
 
         public Sprite DoggoSprite => _doggo.sprite;
+        string _raccoonText = "";
+        bool _uiPrewarmed;
+
+        /// <summary>
+        /// uGUI keeps internal lists (graphics per canvas, rebuild queue) that grow the first time many elements turn on
+        /// in one frame — 16 hit numbers, 4 toys with trails. Turn every pooled element on once, rebuild, turn them off:
+        /// those lists reach full size before the first battle frame instead of during it.
+        /// </summary>
+        void PrewarmUi()
+        {
+            if (_uiPrewarmed) return;
+            _uiPrewarmed = true;
+            var pooled = new List<GameObject>();
+            foreach (var g in _projectiles) pooled.Add(g.gameObject);
+            foreach (var g in _ghostA) pooled.Add(g.gameObject);
+            foreach (var g in _ghostB) pooled.Add(g.gameObject);
+            foreach (var g in _traps) pooled.Add(g.gameObject);
+            foreach (var v in _free) pooled.Add(v.gameObject);
+            foreach (Transform t in _texts.transform) pooled.Add(t.gameObject);
+            foreach (Transform t in Particles.transform) pooled.Add(t.gameObject);
+            var was = new List<bool>(pooled.Count);
+            foreach (var go in pooled) { was.Add(go.activeSelf); go.SetActive(true); }
+            var off = new List<Behaviour>();
+            foreach (var go in pooled)
+                foreach (var g in go.GetComponentsInChildren<Graphic>(true))
+                    if (!g.enabled) { off.Add(g); g.enabled = true; }
+            // Text meshes size their buffers to the longest string they have shown, and the dynamic font atlas adds
+            // glyphs per size on demand: show the longest popup at every popup size once.
+            var texts = _texts.GetComponentsInChildren<Text>(true);
+            if (texts.Length > 0)
+            {
+                foreach (int size in new[] { 30, 32, 34, 40 })
+                    texts[0].font.RequestCharactersInTexture("CRIT 0123456789+-DOGEcoins!", size);
+            }
+            // Every popup slot, at every popup size (hits 30, heals 34, crits/leaks 40), rebuilt once.
+            foreach (int size in new[] { 30, 32, 34, 40 })
+            {
+                foreach (var t in texts) { t.text = "CRIT 99999"; t.fontSize = size; }
+                Canvas.ForceUpdateCanvases();
+                foreach (var t in texts) { t.text = "-60 coins"; }
+                Canvas.ForceUpdateCanvases();
+            }
+            foreach (var t in texts) t.text = "";
+            foreach (var g in off) g.enabled = false;
+            for (int i = 0; i < pooled.Count; i++) pooled[i].SetActive(was[i]);
+            Canvas.ForceUpdateCanvases();
+        }
         public RectTransform ActorLayer => _enemyLayer;
         public RectTransform BossBarRect => (RectTransform)_bossBarBg.transform;
         readonly RectTransform[] _sortT = new RectTransform[160];
@@ -58,6 +107,7 @@ namespace DoggoToss.Presentation
         public static BattleView Create(Transform parent)
         {
             KitArt.PrewarmEnemies(); // first gorilla at 4x must not stall on a texture load
+            NumberText.Prewarm();
             var rt = UiFactory.Rect("Battle", parent);
             var v = rt.gameObject.AddComponent<BattleView>();
             v._traps = new Image[32];
@@ -85,6 +135,8 @@ namespace DoggoToss.Presentation
                 v._ghostA[i] = v.ProjectileImage($"GA{i}", rt);
                 v._projectiles[i] = v.ProjectileImage($"P{i}", rt);
             }
+            // Prompt §11: prewarm pools for the biggest wave — no view is created mid-battle (boss summons included).
+            for (int i = 0; i < MaxEnemyViews; i++) { var ev = EnemyView.Create(v._enemyLayer); ev.Hide(); v._free.Push(ev); }
             v.Particles = ParticleBurst.Create(rt);
             v._texts = FloatingTextPool.Create(rt);
             v._vignette = UiFactory.Image("Vignette", rt, new Color(0.85f, 0.1f, 0.1f, 0f));
@@ -122,12 +174,17 @@ namespace DoggoToss.Presentation
         public void Begin(CombatSim sim)
         {
             _c = sim.Combat;
+            _raccoonText = $"-{_c.RaccoonPenalty} coins"; // built once per battle, not on every raccoon leak
+            // Sprites for every enemy kind (summons and splits included) and every toy, before the first frame.
+            foreach (var def in sim.Balance.Enemies) { GameArt.Enemy(def.Code); GameArt.EnemyFlash(def.Code); }
+            foreach (var item in sim.Balance.Items) GameArt.Item(item.Id, 1);
             foreach (var v in _byId.Values) { v.Hide(); _free.Push(v); }
             _byId.Clear();
             _texts.Clear();
             Particles.Clear();
             _bossBarBg.gameObject.SetActive(false);
             gameObject.SetActive(true);
+            PrewarmUi();
             PlaceStatic();
             ShowBanner($"Wave {sim.Wave.Number}", 1.1f);
             Sync(sim);
@@ -194,7 +251,7 @@ namespace DoggoToss.Presentation
                         Particles.Burst(at, EnemyLook.ColorFor(e.Code), e.Code == 'P' ? 14 : 8);
                         break;
                     case CombatEventType.Heal:
-                        _texts.Spawn("+" + e.Amount, at, new Color32(0x2E, 0xA0, 0x4F, 0xFF), 34);
+                        _texts.Spawn(NumberText.Plus(e.Amount), at, new Color32(0x2E, 0xA0, 0x4F, 0xFF), 34);
                         break;
                     case CombatEventType.Overflow:
                         // Spec M3a 2.7: never fail silently — something (enemy/projectile/trap) was dropped.
@@ -206,11 +263,11 @@ namespace DoggoToss.Presentation
                     case CombatEventType.Leak:
                         AudioPlayer.Play(Sfx.Leak);
                         var doggo = _map.ToLocal(_c.DoggoPos);
-                        _texts.Spawn("-" + e.Amount, doggo, new Color32(0xD0, 0x30, 0x30, 0xFF), 40);
+                        _texts.Spawn(NumberText.Minus(e.Amount), doggo, new Color32(0xD0, 0x30, 0x30, 0xFF), 40);
                         var leaker = sim.Balance.Enemy(e.Code);
                         bool rewardLeft = sim.Wave.Number <= sim.Balance.Economy.WaveRewards.Count;
                         if ((leaker.Skills & EnemySkill.StealsReward) != 0 && rewardLeft)
-                            _texts.Spawn($"-{_c.RaccoonPenalty} coins", doggo + new Vector2(0f, 50f), new Color32(0x8A, 0x60, 0x10, 0xFF), 30);
+                            _texts.Spawn(_raccoonText, doggo + new Vector2(0f, 50f), new Color32(0x8A, 0x60, 0x10, 0xFF), 30);
                         Shake(0.15f);
                         _vignetteLeft = 0.35f;
                         break;
@@ -372,7 +429,9 @@ namespace DoggoToss.Presentation
                 {
                     var sprite = pellet ? ProceduralArt.Particle : GameArt.Item(p.Hit.Def.Id, 1);
                     var color = pellet ? (Color)new Color32(0x7A, 0x4A, 0x24, 0xFF) : Color.white;
-                    foreach (var g in new[] { img, _ghostA[i], _ghostB[i] }) { g.sprite = sprite; g.color = color; }
+                    img.sprite = sprite; img.color = color;
+                    _ghostA[i].sprite = sprite;
+                    _ghostB[i].sprite = sprite;
                     _ghostA[i].color = new Color(color.r, color.g, color.b, 0.35f);
                     _ghostB[i].color = new Color(color.r, color.g, color.b, 0.15f);
                     _prevA[i] = _prevB[i] = at;

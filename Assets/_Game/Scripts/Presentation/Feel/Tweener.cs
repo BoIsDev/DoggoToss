@@ -32,7 +32,7 @@ namespace DoggoToss.Presentation
         }
 
         public void Move(RectTransform rt, Vector2 to, float seconds, Func<float, float> ease) =>
-            Start(rt, Kind.Move, rt.anchoredPosition, to, seconds, ease);
+            StartTween(rt, Kind.Move, rt.anchoredPosition, to, seconds, ease);
 
         void ApplyAt(int i, Vector3 v)
         {
@@ -55,7 +55,7 @@ namespace DoggoToss.Presentation
             for (int k = 0; k < Capacity; k++)
                 if (_tweens[k].Active && _tweens[k].Target == rt && _tweens[k].Kind == Kind.Scale) Finish(k);
             var restPos = rt.anchoredPosition; // after settling a replaced centred tween
-            int i = Start(rt, Kind.Scale, new Vector3(from, from, 1f), new Vector3(to, to, 1f), seconds, ease);
+            int i = StartTween(rt, Kind.Scale, new Vector3(from, from, 1f), new Vector3(to, to, 1f), seconds, ease);
             if (i < 0) return;
             _tweens[i].Centered = centered;
             _tweens[i].RestPos = restPos;
@@ -63,7 +63,7 @@ namespace DoggoToss.Presentation
         }
 
         /// <returns>The running slot, or -1 when it was applied instantly.</returns>
-        int Start(RectTransform rt, Kind kind, Vector3 from, Vector3 to, float seconds, Func<float, float> ease)
+        int StartTween(RectTransform rt, Kind kind, Vector3 from, Vector3 to, float seconds, Func<float, float> ease)
         {
             int free = -1;
             for (int i = 0; i < Capacity; i++)

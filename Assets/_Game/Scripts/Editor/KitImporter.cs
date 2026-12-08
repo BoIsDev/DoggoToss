@@ -7,8 +7,8 @@ namespace DoggoToss.Editor
 {
     /// <summary>
     /// Import settings for the GD kit art in Resources/Kit (files come from tools/kit/import_kit.py):
-    /// sprites, no mipmaps, 9-slice borders for the GUI frames, a repeating ground, and readable enemies so the
-    /// hit flash can build a silhouette.
+    /// sprites, no mipmaps, 9-slice borders for the GUI frames, a repeating ground; nothing readable (hit-flash
+    /// silhouettes are pre-made by the import script).
     /// </summary>
     public sealed class KitImporter : AssetPostprocessor
     {
@@ -40,8 +40,7 @@ namespace DoggoToss.Editor
             ti.spritePixelsPerUnit = 100f;
             ti.textureCompression = TextureImporterCompression.Compressed;
             ti.wrapMode = assetPath.EndsWith("meadow-ground.png") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-            ti.isReadable = assetPath.Contains("/Enemies/");
-            if (ti.isReadable) ti.textureCompression = TextureImporterCompression.Uncompressed; // silhouette reads pixels
+            ti.isReadable = false; // hit-flash silhouettes are pre-made by tools/kit/import_kit.py (prompt §11: no CPU copies)
             ti.npotScale = TextureImporterNPOTScale.None;
             var settings = new TextureImporterSettings();
             ti.ReadTextureSettings(settings);

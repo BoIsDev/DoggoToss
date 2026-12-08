@@ -109,19 +109,7 @@ namespace DoggoToss.Presentation
             if (code == 'm') { LoadEnemy('M'); Enemies[code] = Enemies['M']; Flashes[code] = Flashes['M']; return; }
             var s = Resources.Load<Sprite>("Kit/Enemies/" + file);
             Enemies[code] = s;
-            if (s != null) Flashes[code] = Silhouette(s);
-        }
-
-        static Sprite Silhouette(Sprite s)
-        {
-            var src = s.texture;
-            if (!src.isReadable) return null;
-            var px = src.GetPixels32();
-            for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, px[i].a);
-            var tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false) { name = s.name + "-flash", wrapMode = TextureWrapMode.Clamp };
-            tex.SetPixels32(px);
-            tex.Apply(false, true); // GPU only: no CPU copy kept
-            return Sprite.Create(tex, s.rect, new Vector2(0.5f, 0.5f), s.pixelsPerUnit);
+            if (s != null) Flashes[code] = Resources.Load<Sprite>("Kit/Enemies/" + file + "-flash");
         }
 
         public static Sprite DoggoIdle(int frame)

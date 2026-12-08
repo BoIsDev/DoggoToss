@@ -41,5 +41,21 @@ namespace DoggoToss.Tests.Presentation
             e.SlowUntil = 0;
             Assert.That(EnemyLook.StatusRim(in e, 1f), Is.Null);
         }
+    
+        [Test]
+        public void Facing_EveryEnemyLooksAtDoggo()
+        {
+            // Doggo stands on the left: after mirroring every enemy must face left or straight at the camera.
+            foreach (var e in B.Enemies)
+            {
+                int native = EnemyLook.NativeFacing(e.Code);
+                int shown = native * (EnemyLook.Mirror(e.Code) ? -1 : 1);
+                Assert.That(shown, Is.LessThanOrEqualTo(0), $"{e.Code} {e.Name} faces away from Doggo");
+            }
+            Assert.That(EnemyLook.NativeFacing('C'), Is.EqualTo(1), "kit chicken is drawn facing right");
+            Assert.That(EnemyLook.NativeFacing('F'), Is.EqualTo(-1), "procedural fish is drawn facing left");
+            Assert.That(EnemyLook.Mirror('F'), Is.False);
+            Assert.That(EnemyLook.Mirror('C'), Is.True);
+        }
     }
 }

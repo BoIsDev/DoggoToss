@@ -28,7 +28,14 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < Size; i++)
             {
                 pool._texts[i] = UiFactory.Text($"T{i}", rt, "", 30, TextAnchor.MiddleCenter, Color.white);
-                pool._texts[i].gameObject.SetActive(false);
+                // Popups stay active and blank when idle: toggling Text on/off re-registers it with the canvas and
+                // font tracker, which allocates when many appear in one frame (a water splash hitting 16 enemies).
+                pool._texts[i].text = "";
+                // Demo style: bold brown numbers with a light outline so they read over sky and grass.
+                pool._texts[i].fontStyle = FontStyle.Bold;
+                var o = pool._texts[i].gameObject.AddComponent<UnityEngine.UI.Outline>();
+                o.effectColor = new Color32(0xFF, 0xF8, 0xE8, 0xFF);
+                o.effectDistance = new Vector2(3f, -3f);
                 pool._age[i] = Life;
             }
             return pool;
@@ -37,8 +44,11 @@ namespace DoggoToss.Presentation
         public void ShowHit(int enemyId, int amount, bool crit, Vector2 at)
         {
             var n = _hits.Add(enemyId, amount, crit, Time.unscaledTime);
-            Show(n.Slot, n.Crit ? "CRIT " + n.Total : n.Total.ToString(),
-                n.Crit ? (Color)new Color32(0xFF, 0x8A, 0x00, 0xFF) : ItemPalette.Ink, n.Crit ? 40 : 30, at);
+            // Neighbours in a crowd get their own column (−2..+2 × 28 px, interleaved by enemy id so consecutive
+            // spawns land far apart): "75" and "26" never fuse into "7526".
+            at.x += ((((enemyId * 3) % 5) + 5) % 5 - 2) * 28f;
+            Show(n.Slot, n.Crit ? NumberText.Crit(n.Total) : NumberText.Plain(n.Total),
+                n.Crit ? (Color)new Color32(0xFF, 0x7A, 0x00, 0xFF) : (Color)new Color32(0x9E, 0x60, 0x40, 0xFF), n.Crit ? 40 : 32, at);
         }
 
         public void Spawn(string text, Vector2 at, Color color, int fontSize)
@@ -56,14 +66,13 @@ namespace DoggoToss.Presentation
             t.fontSize = fontSize;
             _origin[i] = at;
             _age[i] = 0f;
-            t.gameObject.SetActive(true);
             Place(i);
         }
 
         public void Clear()
         {
             _hits.Clear();
-            for (int i = 0; i < Size; i++) { _age[i] = Life; _texts[i].gameObject.SetActive(false); }
+            for (int i = 0; i < Size; i++) { _age[i] = Life; _texts[i].text = ""; }
         }
 
         void Update()
@@ -72,7 +81,7 @@ namespace DoggoToss.Presentation
             {
                 if (_age[i] >= Life) continue;
                 _age[i] += Time.unscaledDeltaTime;
-                if (_age[i] >= Life) { _texts[i].gameObject.SetActive(false); continue; }
+                if (_age[i] >= Life) { _texts[i].text = ""; continue; }
                 Place(i);
             }
         }
