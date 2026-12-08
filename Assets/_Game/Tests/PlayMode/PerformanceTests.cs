@@ -138,5 +138,12 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(sim.Overflowed, Is.False, "test stays within the sim's pools");
             Assert.That(dirty, Is.EqualTo(0), $"{dirty} of {frames} battle frames allocated; last-tick events: {dirtyEvents}");
         }
+    
+        [UnityTest]
+        public IEnumerator Bootstrap_Targets60Fps()
+        {
+            yield return null;
+            Assert.That(Application.targetFrameRate, Is.EqualTo(60), "prompt §11");
+        }
     }
 }

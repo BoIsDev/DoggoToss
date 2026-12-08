@@ -33,9 +33,7 @@ namespace DoggoToss.Presentation
             v._flash = UiFactory.Image("Flash", rt, new Color(1f, 1f, 1f, 0f));
             v._flash.preserveAspect = true;
             UiFactory.Stretch((RectTransform)v._flash.transform);
-            // The kit draws enemies facing right; the demo mirrors them so they look at Doggo on the left.
-            v._body.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-            v._flash.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+
             v._label = UiFactory.Text("Code", rt, "", 28, TextAnchor.MiddleCenter, Color.white);
             UiFactory.Stretch((RectTransform)v._label.transform);
             v._label.enabled = false; // art replaces the letter
@@ -45,7 +43,10 @@ namespace DoggoToss.Presentation
         }
 
         /// <param name="feet">Where the enemy stands (demo: sprite drawn up from its feet, 95% above them).</param>
-        public bool FacingLeft => _body.rectTransform.localScale.x < 0f;
+        int _nativeFacing;
+
+        /// <summary>True when the drawn enemy looks left (at Doggo) or straight at the camera.</summary>
+        public bool FacingLeft => _nativeFacing * _body.rectTransform.localScale.x <= 0f;
 
         /// <summary>Screen y (down) of the feet, used to draw nearer actors on top.</summary>
         public float FeetY { get; private set; }
@@ -59,6 +60,11 @@ namespace DoggoToss.Presentation
                 EnemyId = e.Id;
                 _body.sprite = GameArt.Enemy(e.Def.Code);
                 _flash.sprite = GameArt.EnemyFlash(e.Def.Code);
+                // Face Doggo: mirror only art drawn looking right (kit) — the procedural fish already looks left.
+                _nativeFacing = EnemyLook.NativeFacing(e.Def.Code);
+                var face = new Vector3(EnemyLook.Mirror(e.Def.Code) ? -1f : 1f, 1f, 1f);
+                _body.rectTransform.localScale = face;
+                _flash.rectTransform.localScale = face;
                 _flashLeft = 0f;
                 _flash.color = new Color(1f, 1f, 1f, 0f);
                 _body.color = Color.white;

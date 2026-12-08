@@ -33,6 +33,24 @@ namespace DoggoToss.Presentation
             }
         }
 
+        /// <summary>
+        /// Which way the shown art looks: +1 right, −1 left, 0 straight at the camera. Kit enemies are drawn facing right
+        /// (the gorilla faces front); of the procedural stand-ins the fish faces left and the turtle right.
+        /// </summary>
+        public static int NativeFacing(char code)
+        {
+            if (KitArt.Enemy(code) != null) return code == 'K' ? 0 : 1;
+            switch (code)
+            {
+                case 'F': return -1;
+                case 'T': return 1;
+                default: return 0;
+            }
+        }
+
+        /// <summary>Mirror only art that looks right, so every enemy faces Doggo on the left (demo: scale(-1, 1)).</summary>
+        public static bool Mirror(char code) => NativeFacing(code) > 0;
+
         /// <summary>Boss 1.6×, armoured/big 1.15×, summoned children 0.7×.</summary>
         public static float SizeFactor(EnemyDef def)
         {

@@ -99,5 +99,19 @@ namespace DoggoToss.Tests.Combat
             Assert.That(enraged / normal, Is.EqualTo(1.3f).Within(1e-3f));
             Assert.That(normal, Is.EqualTo(0.0384f * 1.15f * Dt).Within(1e-6f));
         }
+    
+        [Test]
+        public void DeadEnemy_AtTheEnd_NeverLeaks()
+        {
+            // GD 10.1 Status: "quái chết không lọt" — an enemy killed right before the end of the path costs no HP.
+            var run = RunWithBag();
+            int hp = run.Hp;
+            var sim = Sim(run, "");
+            int slot = sim.DebugPlaceEnemy('B', 0.999f, 1);
+            sim.DebugKill(slot);
+            var events = Collect(sim, 60 * 3);
+            Assert.That(events.Any(x => x.e.Type == CombatEventType.Leak), Is.False);
+            Assert.That(run.Hp, Is.EqualTo(hp));
+        }
     }
 }

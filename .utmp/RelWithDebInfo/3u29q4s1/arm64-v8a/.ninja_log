@@ -1,0 +1,12 @@
+# ninja log v5
+5	395	1796718942343287670	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	be5f47a4e4b327a4
+396	692	1796718942641827227	/Users/bao.nguyen/Documents/GitHub/DoggoToss/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3u29q4s1/obj/arm64-v8a/libswappywrapper.so	ffa03d35a2cee13
+1	1439	1796718943375823642	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	d05bb00124f41367
+1	1452	1796718943396948817	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	cdf23d60581ba06d
+2	1464	1796718943410050811	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	e6dfbbbdfeebe346
+0	1512	1796718943461814418	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	1d21dac48b0040e4
+1	1542	1796718943491552728	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	fd2d07e7316cd133
+4	1560	1796718943509434122	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	ae2ad293a1e2ef41
+1	1680	1796718943630273857	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	37a33ac369e7a6e4
+0	1750	1796718943700438522	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	4f6232eb4d344338
+1750	1871	1796718943823116125	/Users/bao.nguyen/Documents/GitHub/DoggoToss/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3u29q4s1/obj/arm64-v8a/libgame.so	97256b27d8061697

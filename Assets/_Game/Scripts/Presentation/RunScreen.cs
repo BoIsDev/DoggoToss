@@ -150,7 +150,7 @@ namespace DoggoToss.Presentation
                 _previewIcons[i] = UiFactory.Image("Icon", _previewSlots[i], Color.white);
                 _previewIcons[i].preserveAspect = true;
                 UiFactory.Stretch(_previewIcons[i].rectTransform);
-                _previewIcons[i].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+
                 _previewCounts[i] = Outlined(UiFactory.Text($"PreviewCount{i}", stage, "", 26, TextAnchor.MiddleLeft, Color.white), Color.white);
             }
             _previewMore = Outlined(UiFactory.Text("PreviewMore", stage, "", 28, TextAnchor.MiddleLeft, Color.white), Color.white);
@@ -339,6 +339,7 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < n; i++)
             {
                 _previewIcons[i].sprite = GameArt.Enemy(row.Codes[i]);
+                _previewIcons[i].rectTransform.localScale = new Vector3(EnemyLook.Mirror(row.Codes[i]) ? -1f : 1f, 1f, 1f);
                 _previewCounts[i].text = "×" + row.Counts[i];
             }
             PreviewIconCount = n;
