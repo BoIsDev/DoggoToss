@@ -87,6 +87,7 @@ namespace DoggoToss.Tests.PlayMode
             FinishBattle();
             yield return null;
             Assert.That(Flow.Phase, Is.EqualTo(RunPhase.Defeat));
+            yield return new WaitForSecondsRealtime(0.9f); // M6: results open once the death dust has settled
             Assert.That(_runScreen.Result.gameObject.activeSelf, Is.True);
             Assert.That(_runScreen.Result.Title, Does.Contain("Defeat"));
             _runScreen.Result.PlayAgain.onClick.Invoke();

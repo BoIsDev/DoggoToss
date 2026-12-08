@@ -87,6 +87,22 @@ namespace DoggoToss.Presentation
             Canvas.ForceUpdateCanvases();
         }
         public RectTransform ActorLayer => _enemyLayer;
+        public RingFx Rings { get; private set; }
+        public EnemyView ViewOfEnemy(int id) => _byId.TryGetValue(id, out var v) ? v : null;
+        const string ImmuneText = "IMMUNE";
+        static readonly Color WaterRing = new Color32(0x6F, 0xC8, 0xF0, 0xE0), ChickenRing = new Color32(0xFF, 0xD3, 0x4A, 0xE0),
+            MudRing = new Color32(0x7A, 0x52, 0x2E, 0xE0), ImmuneColor = new Color32(0x5A, 0x9F, 0xD8, 0xFF);
+
+        /// <summary>The thrown toy's definition by its bag uid (a few items: a loop, no allocation).</summary>
+        static ItemDef ItemOf(CombatSim sim, int uid)
+        {
+            for (int i = 0; i < sim.ItemCount; i++) if (sim.Item(i).Uid == uid) return sim.Item(i).Def;
+            return null;
+        }
+
+        /// <summary>Toys whose hit slows, roots, stuns or moves — what Ice Cube shrugs off (GD 7.1).</summary>
+        static bool IsControl(ItemDef d) =>
+            d != null && (d.Id == "water-balloon" || d.Id == "banana-peel" || d.Id == "rubber-chicken" || d.Id == "rope-knot");
         public RectTransform BossBarRect => (RectTransform)_bossBarBg.transform;
         readonly RectTransform[] _sortT = new RectTransform[160];
         readonly float[] _sortY = new float[160];
@@ -137,6 +153,8 @@ namespace DoggoToss.Presentation
             }
             // Prompt §11: prewarm pools for the biggest wave — no view is created mid-battle (boss summons included).
             for (int i = 0; i < MaxEnemyViews; i++) { var ev = EnemyView.Create(v._enemyLayer); ev.Hide(); v._free.Push(ev); }
+            v.Rings = RingFx.Create(rt);
+            v.Rings.transform.SetSiblingIndex(v._enemyLayer.GetSiblingIndex()); // on the ground, under the actors
             v.Particles = ParticleBurst.Create(rt);
             v._texts = FloatingTextPool.Create(rt);
             v._vignette = UiFactory.Image("Vignette", rt, new Color(0.85f, 0.1f, 0.1f, 0f));
@@ -182,6 +200,7 @@ namespace DoggoToss.Presentation
             _byId.Clear();
             _texts.Clear();
             Particles.Clear();
+            Rings.Clear();
             _bossBarBg.gameObject.SetActive(false);
             gameObject.SetActive(true);
             PrewarmUi();
@@ -240,6 +259,8 @@ namespace DoggoToss.Presentation
                     case CombatEventType.Hit:
                         AudioPlayer.Play(e.Crit ? Sfx.Crit : Sfx.Hit);
                         if (_byId.TryGetValue(e.EnemyId, out var hit)) hit.Flash();
+                        if (e.Code != '\0' && (sim.Balance.Enemy(e.Code).Skills & EnemySkill.ImmuneControl) != 0 && IsControl(ItemOf(sim, e.ItemUid)))
+                            _texts.Spawn(ImmuneText, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.35f), ImmuneColor, 30);
                         _texts.ShowHit(e.EnemyId, e.Amount, e.Crit, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.05f));
                         break;
                     case CombatEventType.Dodge:
@@ -257,6 +278,16 @@ namespace DoggoToss.Presentation
                         // Spec M3a 2.7: never fail silently — something (enemy/projectile/trap) was dropped.
                         Debug.LogError($"[Doggo Toss] Combat pool overflow at t={sim.Time:0.00}s in wave {sim.Wave.Number}: an enemy, projectile or trap was dropped.");
                         break;
+                    case CombatEventType.Land:
+                    {
+                        var d = ItemOf(sim, e.ItemUid);
+                        if (d == null) break;
+                        // Real radii from GD 4.2 in screen pixels (x scale), drawn as a ground ellipse.
+                        if (d.Id == "water-balloon") Rings.Spawn(at, 0.18f * _map.Width, WaterRing, d.Id);
+                        else if (d.Id == "rubber-chicken") Rings.Spawn(at, 0.12f * _map.Width, ChickenRing, d.Id);
+                        else if (d.Id == "mud-ball") Rings.Spawn(at, 0.06f * _map.Width, MudRing, d.Id);
+                        break;
+                    }
                     case CombatEventType.Spawn:
                         if (e.Code == 'K') ShowBanner("Gorilla King!", 1.4f);
                         break;
@@ -305,6 +336,10 @@ namespace DoggoToss.Presentation
                 float size = _map.EnemyWidth(pos.Y, boss) * (boss ? 1f : EnemyLook.SizeFactor(e.Def));
                 float bob = Juice.ReduceMotion ? 0f : Mathf.Abs(Mathf.Sin(sim.Time * 8f + e.Id)) * 6f;
                 view.Show(in e, at, size, EnemyLook.StatusRim(in e, sim.Time), bob);
+                view.SetMood(e.Charging, e.Enraged, sim.Time);
+                // Charging boar kicks up dust behind it (GD 7.1: the charge must read).
+                if (e.Charging && !Juice.ReduceMotion && (sim.TickCount + e.Id) % 9 == 0)
+                    Particles.Burst(at + new Vector2(size * 0.35f, 0f), new Color32(0xB0, 0x92, 0x6A, 0xFF), 3, 120f);
             }
             _release.Clear();
             foreach (var kv in _byId) if (kv.Value.Stamp != _stamp) _release.Add(kv.Key);
@@ -427,7 +462,7 @@ namespace DoggoToss.Presentation
                 at.y -= p.Height * _map.Height;
                 if (!img.gameObject.activeSelf)
                 {
-                    var sprite = pellet ? ProceduralArt.Particle : GameArt.Item(p.Hit.Def.Id, 1);
+                    var sprite = pellet ? ProceduralArt.Particle : GameArt.Item(p.Hit.Def.Id, p.Hit.Level); // rank art in flight
                     var color = pellet ? (Color)new Color32(0x7A, 0x4A, 0x24, 0xFF) : Color.white;
                     img.sprite = sprite; img.color = color;
                     _ghostA[i].sprite = sprite;

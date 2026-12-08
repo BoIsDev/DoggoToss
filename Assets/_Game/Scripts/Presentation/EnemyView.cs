@@ -86,6 +86,23 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_hpFill, 2f, 2f, (bw - 4f) * Mathf.Clamp01((float)e.Hp / e.MaxHp), bh - 4f);
         }
 
+        public bool ShowsCharge { get; private set; }
+        public bool ShowsEnrage { get; private set; }
+
+        /// <summary>
+        /// Readable skills (GD 7.1): a charging boar leans into its run; an enraged red slime (below half HP, faster)
+        /// pulses red. Reduce Motion keeps the tint but drops the lean and pulse.
+        /// </summary>
+        public void SetMood(bool charging, bool enraged, float time)
+        {
+            ShowsCharge = charging;
+            ShowsEnrage = enraged;
+            bool still = Juice.ReduceMotion;
+            _body.rectTransform.localEulerAngles = new Vector3(0f, 0f, charging && !still ? 9f : 0f);
+            float pulse = still ? 0.5f : 0.5f + 0.5f * Mathf.Sin(time * 10f);
+            _body.color = enraged ? Color.Lerp(Color.white, new Color(1f, 0.55f, 0.5f, 1f), 0.35f + 0.45f * pulse) : Color.white;
+        }
+
         /// <summary>White hit flash for 70 ms (prompt §10).</summary>
         public void Flash() => _flashLeft = 0.07f;
 

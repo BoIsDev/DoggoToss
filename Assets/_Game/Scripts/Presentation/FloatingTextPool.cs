@@ -47,6 +47,7 @@ namespace DoggoToss.Presentation
             // Neighbours in a crowd get their own column (−2..+2 × 28 px, interleaved by enemy id so consecutive
             // spawns land far apart): "75" and "26" never fuse into "7526".
             at.x += ((((enemyId * 3) % 5) + 5) % 5 - 2) * 28f;
+            at.y += ((((enemyId * 7) % 3) + 3) % 3 - 1) * 26f; // overlapping bodies also split by row (15 slots)
             Show(n.Slot, n.Crit ? NumberText.Crit(n.Total) : NumberText.Plain(n.Total),
                 n.Crit ? (Color)new Color32(0xFF, 0x7A, 0x00, 0xFF) : (Color)new Color32(0x9E, 0x60, 0x40, 0xFF), n.Crit ? 40 : 32, at);
         }

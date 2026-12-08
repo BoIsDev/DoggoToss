@@ -1,0 +1,5 @@
+Create a sprite sheet of 6 enemy characters for the mobile game "Doggo Toss", arranged in a 3 columns x 2 rows grid on a 1536x1024 canvas (each cell 512x512, one character centred per cell).
+Style (match the existing "Doggo Toss" kit): cute chunky cartoon game sticker style, thick dark-brown outlines, soft cel shading with glossy highlights, saturated warm colors, mobile game asset quality. Plain flat pure white background (#FFFFFF) everywhere: no glow, no vignette, no gradient, no shadows on the ground, no text, no frames, every element fully inside its cell with generous empty margin.
+All characters face RIGHT, angry-cute expressions, same proportions and line weight as the references.
+Row 1: (1) a small purple bat with spread wings, flying; (2) a grey raccoon thief with a black eye mask, sneaky; (3) a sturdy brown wild boar with small white tusks, charging pose.
+Row 2: (4) a teal jumping fish mid-leap (body arched, fins out); (5) a light-blue translucent ice cube with a cute face, slight frosty sparkle; (6) a big purple slime blob with two bubble lumps on top (it splits in two when defeated).

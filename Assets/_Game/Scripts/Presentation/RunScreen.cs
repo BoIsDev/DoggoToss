@@ -67,6 +67,11 @@ namespace DoggoToss.Presentation
         public ResultPanel Result { get; private set; }
         public SettingsPanel Settings { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
+        public PauseModal PauseMenu { get; private set; }
+        float _resultDelay;
+        string _resultTitle;
+        /// <summary>GD 9.1: the death dust finishes before the result opens.</summary>
+        const float ResultDelay = 0.6f;
         /// <summary>The fixed painted meadow behind everything (demo: the arena never moves between phases).</summary>
         public ArenaBackground Arena { get; private set; }
         public HudView Hud => _screen.Hud;
@@ -76,7 +81,7 @@ namespace DoggoToss.Presentation
         public bool Paused
         {
             get => _paused;
-            set { _paused = value; RefreshHud(); }
+            set { _paused = value; RefreshHud(); UpdatePauseMenu(); }
         }
 
         public void Bind(RunFlow flow)
@@ -96,6 +101,8 @@ namespace DoggoToss.Presentation
             Shop.Bind(flow);
             _paused = false;
             _accumulator = 0;
+            _resultDelay = 0f;
+            PauseMenu?.Hide();
             Relayout();
             OnPhaseChanged();
             StartTutorialIfNeeded();
@@ -164,6 +171,11 @@ namespace DoggoToss.Presentation
             _screen.LaidOut += Relayout;
             Settings = SettingsPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
             _screen.Hud.SettingsClicked = OpenSettings;
+            PauseMenu = PauseModal.Create(stage, () => Paused = false, OpenSettings, () =>
+            {
+                PauseMenu.Hide();
+                GetComponentInParent<Bootstrap>().NewRun();
+            });
             Tutorial = TutorialOverlay.Create(stage, _screen, this);
             Tutorial.Finished += () => { var b = Boot; if (b == null) return; b.Settings.TutorialDone = true; b.SaveSettings(); };
             Settings.ReplayTutorialRequested += () =>
@@ -221,8 +233,9 @@ namespace DoggoToss.Presentation
             _screen.Stage.GetWorldCorners(corners);
             float topInset = canvasRt.rect.yMax - canvasRt.InverseTransformPoint(corners[1]).y;
             Arena.Layout(canvasRt.rect.width, canvasRt.rect.height, topInset + l.ArenaHeight);
-            Result.Layout(size.x, size.y);
+            Result.Layout(size.x, size.y, l.BattleBagY - LayoutMath.LabelHeight - 96f - 12f); // View bag: above the bag
             Settings.Layout(size.x, size.y);
+            PauseMenu.Layout(size.x, size.y);
         }
 
         RunPhase? _lastPhase;
@@ -252,21 +265,29 @@ namespace DoggoToss.Presentation
             SummaryText.gameObject.SetActive(prepare);
             Shop.gameObject.SetActive(prepare);
 
+            _resultDelay = 0f;
             if (phase == RunPhase.Battle)
             {
                 _accumulator = 0;
                 _paused = false;
+                UpdatePauseMenu();
                 _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
                 Battle.Begin(_flow.Battle);
             }
-            else
+            else if (phase == RunPhase.Prepare)
             {
                 Battle.End();
             }
+            if (phase != RunPhase.Battle)
+            {
+                _screen.HideCooldowns();
+                UpdatePauseMenu();
+            }
 
-            if (phase == RunPhase.Victory) Result.Show("Victory!");
-            else if (phase == RunPhase.Defeat) Result.Show($"Defeat — reached wave {_flow.Wave}");
-            else Result.Hide();
+            // The field stays up after the last blow so its dust can settle; the result opens a moment later.
+            Result.Hide();
+            if (phase == RunPhase.Victory) { _resultTitle = "Victory!"; _resultDelay = ResultDelay; }
+            else if (phase == RunPhase.Defeat) { _resultTitle = $"Defeat — reached wave {_flow.Wave}"; _resultDelay = ResultDelay; }
 
             RefreshPrepare();
             RefreshHud();
@@ -380,12 +401,34 @@ namespace DoggoToss.Presentation
                         RequestHitStop(0.04f);
                 }
             }
-            if (_flow.Phase == RunPhase.Battle) Battle.Sync(_flow.Battle);
+            if (_flow.Phase == RunPhase.Battle)
+            {
+                Battle.Sync(_flow.Battle);
+                _screen.ShowCooldowns(_flow.Battle);
+            }
+            else if (_flow.Phase == RunPhase.Victory || _flow.Phase == RunPhase.Defeat)
+            {
+                Battle.Sync(_flow.Battle); // the final blow: release the fallen/leaked actor so it doesn't stand behind the result
+            }
             _screen.Hud.Render(_flow.Run);
+        }
+
+        void UpdatePauseMenu()
+        {
+            if (PauseMenu == null) return;
+            bool show = _paused && _flow != null && _flow.Phase == RunPhase.Battle;
+            if (show && !PauseMenu.gameObject.activeSelf) PauseMenu.Show();
+            else if (!show && PauseMenu.gameObject.activeSelf) PauseMenu.Hide();
+            if (show && Settings.gameObject.activeSelf) Settings.transform.SetAsLastSibling();
         }
 
         void Update()
         {
+            if (_resultDelay > 0f)
+            {
+                _resultDelay -= Time.unscaledDeltaTime;
+                if (_resultDelay <= 0f) Result.Show(_resultTitle);
+            }
             if (_flow == null || _flow.Phase != RunPhase.Battle) return;
             _hitStopCooldown = Mathf.Max(0f, _hitStopCooldown - Time.unscaledDeltaTime);
             if (_hitStopLeft > 0f)

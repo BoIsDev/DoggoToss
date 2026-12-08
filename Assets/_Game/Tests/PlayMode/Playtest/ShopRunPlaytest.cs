@@ -58,7 +58,11 @@ namespace DoggoToss.Tests.PlayMode
                 yield return Battle();
             }
             _bot.Note("END " + State());
+            yield return new WaitForSecondsRealtime(1f); // the result opens after the death dust (GD 9.1)
             _bot.Screenshot("result");
+            _bot.Tap(_bot.ScreenOf((RectTransform)_run.Result.ViewBag.transform));
+            yield return null;
+            _bot.Screenshot("result-bag");
             _bot.SaveLog();
             _bot.Release();
             Assert.Pass(State());

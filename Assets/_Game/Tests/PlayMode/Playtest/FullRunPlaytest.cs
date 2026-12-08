@@ -133,7 +133,11 @@ namespace DoggoToss.Tests.PlayMode
 
             for (int w = 1; w <= 5 && Flow.Phase == RunPhase.Prepare; w++)
                 yield return Battle($"wave{w}");
+            yield return new WaitForSecondsRealtime(1f); // the result opens after the death dust (GD 9.1)
             _bot.Screenshot("result");
+            _bot.Tap(_bot.ScreenOf((RectTransform)_run.Result.ViewBag.transform));
+            yield return null;
+            _bot.Screenshot("result-bag");
 
             // 9. Play again.
             if (_run.Result.gameObject.activeSelf)
