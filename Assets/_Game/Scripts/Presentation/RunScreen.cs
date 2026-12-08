@@ -39,6 +39,26 @@ namespace DoggoToss.Presentation
         public ShopView Shop { get; private set; }
         public Text SummaryText { get; private set; }
         public Text ThreatText { get; private set; }
+        /// <summary>Full "Next: Blue Slime ×5, …" list (the screen shows "Wave N" + enemy icons, like the demo).</summary>
+        public string PreviewSummary { get; private set; } = "";
+        public int PreviewIconCount { get; private set; }
+        const int MaxPreviewIcons = 8;
+        readonly Image[] _previewIcons = new Image[MaxPreviewIcons];
+        readonly RectTransform[] _previewSlots = new RectTransform[MaxPreviewIcons];
+        readonly Text[] _previewCounts = new Text[MaxPreviewIcons];
+
+        public RectTransform PreviewIconRect(int i) => _previewIcons[i].rectTransform;
+        public RectTransform PreviewCountRect(int i) => (RectTransform)_previewCounts[i].transform;
+
+        static Text Outlined(Text t, Color color)
+        {
+            t.color = color;
+            t.fontStyle = FontStyle.Bold;
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color32(0x3A, 0x24, 0x12, 0xFF);
+            o.effectDistance = new Vector2(2f, -2f);
+            return t;
+        }
         Text _battleLabel;
         public string BattleLabel => _battleLabel.text;
         public BattleView Battle { get; private set; }
@@ -115,7 +135,22 @@ namespace DoggoToss.Presentation
             ThreatText.horizontalOverflow = HorizontalWrapMode.Wrap;
             ThreatText.resizeTextForBestFit = true;
             ThreatText.resizeTextMinSize = 14;
-            ThreatText.resizeTextMaxSize = 24;
+            ThreatText.resizeTextMaxSize = 26;
+            // Over the sky: light bold text with a dark outline (demo labels).
+            Outlined(PreviewText, Color.white);
+            Outlined(SummaryText, new Color32(0xD8, 0xFF, 0xA8, 0xFF));
+            Outlined(ThreatText, new Color32(0xFF, 0xF0, 0xC8, 0xFF));
+            PreviewText.resizeTextMaxSize = 34;
+            for (int i = 0; i < MaxPreviewIcons; i++)
+            {
+                // Slot holds the place; the icon inside is mirrored around its centre (facing Doggo, like the field).
+                _previewSlots[i] = UiFactory.Rect($"PreviewIcon{i}", stage);
+                _previewIcons[i] = UiFactory.Image("Icon", _previewSlots[i], Color.white);
+                _previewIcons[i].preserveAspect = true;
+                UiFactory.Stretch(_previewIcons[i].rectTransform);
+                _previewIcons[i].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+                _previewCounts[i] = Outlined(UiFactory.Text($"PreviewCount{i}", stage, "", 26, TextAnchor.MiddleLeft, Color.white), Color.white);
+            }
             Shop = ShopView.Create(stage, _screen);
             _screen.Supplies.PlaceOverlayAbove(Shop.transform);
             Battle = BattleView.Create(stage);
@@ -164,7 +199,15 @@ namespace DoggoToss.Presentation
             _battleLabel.fontSize = Mathf.RoundToInt(l.BattleH * 0.4f);
             float ps = l.BattleH * 0.46f;
             UiFactory.Place((RectTransform)BattleButton.transform.Find("PlayIcon"), l.BattleW / 2f + l.BattleH * 0.55f, (l.BattleH - ps) / 2f - 4f, ps, ps);
-            UiFactory.Place((RectTransform)PreviewText.transform, m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight);
+            const float waveLabelW = 200f;
+            UiFactory.Place((RectTransform)PreviewText.transform, m, l.PreviewY, waveLabelW, LayoutMath.PreviewHeight);
+            float ix = m + waveLabelW, ih = LayoutMath.PreviewHeight - 8f;
+            for (int i = 0; i < MaxPreviewIcons; i++)
+            {
+                UiFactory.Place(_previewSlots[i], ix, l.PreviewY + 4f, ih, ih);
+                UiFactory.Place((RectTransform)_previewCounts[i].transform, ix + ih + 2f, l.PreviewY, 50f, LayoutMath.PreviewHeight);
+                ix += ih + 56f;
+            }
             UiFactory.Place((RectTransform)ThreatText.transform, m, l.ThreatY, size.x - 2 * m, LayoutMath.ThreatHeight);
             UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
             Shop.Layout(l.ShopX, l.ShopY, l.ShopW, l.ShopCardSize);
@@ -191,6 +234,11 @@ namespace DoggoToss.Presentation
             _screen.SetChromeVisible(prepare);
             BattleButton.gameObject.SetActive(prepare);
             PreviewText.gameObject.SetActive(prepare);
+            for (int i = 0; i < MaxPreviewIcons; i++)
+            {
+                _previewSlots[i].gameObject.SetActive(prepare && i < PreviewIconCount);
+                _previewCounts[i].gameObject.SetActive(prepare && i < PreviewIconCount);
+            }
             ThreatText.gameObject.SetActive(prepare);
             SummaryText.gameObject.SetActive(prepare);
             Shop.gameObject.SetActive(prepare);
@@ -252,7 +300,9 @@ namespace DoggoToss.Presentation
             BattleButton.interactable = _flow.CanStartBattle;
             _screen.Hud.Render(_flow.Run); // rerolls change coins without touching the inventory
             if (_flow.Phase != RunPhase.Prepare) return;
-            PreviewText.text = Preview(_flow);
+            PreviewSummary = Preview(_flow);
+            PreviewText.text = $"Wave {_flow.Wave}";
+            ShowPreviewIcons();
             ThreatText.text = EnemyHints.ThreatLine(_flow.NewThreats);
             SummaryText.text = EnemyHints.SummaryLine(_flow.LastSummary);
             // GD 5.2: warn in place, never block Battle.
@@ -270,6 +320,26 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>"Next: Blue Slime ×5, Red Slime ×3" in first-appearance order (GD 9.1 wave preview).</summary>
+        /// <summary>Demo "Wave N" row: one icon per enemy kind of the coming wave, with its count.</summary>
+        void ShowPreviewIcons()
+        {
+            int n = 0;
+            foreach (var g in _flow.CurrentWave.SpawnCodes.GroupBy(c => c))
+            {
+                if (n >= MaxPreviewIcons) break;
+                _previewIcons[n].sprite = GameArt.Enemy(g.Key);
+                _previewCounts[n].text = "×" + g.Count();
+                n++;
+            }
+            PreviewIconCount = n;
+            bool show = _flow.Phase == RunPhase.Prepare;
+            for (int i = 0; i < MaxPreviewIcons; i++)
+            {
+                _previewSlots[i].gameObject.SetActive(show && i < n);
+                _previewCounts[i].gameObject.SetActive(show && i < n);
+            }
+        }
+
         public static string Preview(RunFlow flow)
         {
             var sb = new StringBuilder("Next: ");
