@@ -4,7 +4,10 @@ using UnityEngine.UI;
 
 namespace DoggoToss.Presentation
 {
-    /// <summary>Shop row: 3 level-1 cards (tap → detail with Buy) and a near-square Reroll button (GD 2, 5.1).</summary>
+    /// <summary>
+    /// Demo shop inside the Supplies panel: three level-1 offers (toy + coin price, tap → detail with Buy) and an
+    /// orange REROLL button with its cost (GD 2, 5.1). Dropping an item on any of it sells (Supplies zone).
+    /// </summary>
     public sealed class ShopView : MonoBehaviour
     {
         RunFlow _flow;
@@ -13,9 +16,10 @@ namespace DoggoToss.Presentation
         readonly Text[] _names = new Text[3];
         readonly Image[] _icons = new Image[3];
         readonly Text[] _prices = new Text[3];
+        readonly RectTransform[] _chips = new RectTransform[3];
         readonly GameObject[] _sold = new GameObject[3];
-        Text _rerollLabel;
-        bool _rerollIcon;
+        Text _rerollLabel, _rerollTitle;
+        RectTransform _rerollChip, _rerollIcon;
 
         public Button RerollButton { get; private set; }
         public string RerollLabel => _rerollLabel.text;
@@ -30,41 +34,38 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < 3; i++)
             {
                 int index = i;
-                v._cards[i] = UiFactory.Button($"Card{i}", rt, "", Color.white, () => v.Tap(index), out var name);
-                UiSkin.Panel(v._cards[i].image, 16f);
-                v._names[i] = name;
+                v._cards[i] = UiFactory.Button($"Card{i}", rt, "", new Color(1f, 1f, 1f, 0f), () => v.Tap(index), out var name);
+                v._names[i] = name; // only shown for toys without kit art
+                name.alignment = TextAnchor.UpperCenter;
                 var icon = UiFactory.Image("Icon", v._cards[i].transform, Color.white);
                 icon.preserveAspect = true;
-                UiFactory.Stretch((RectTransform)icon.transform, 22f);
                 v._icons[i] = icon;
-                name.alignment = TextAnchor.UpperCenter;
-                v._prices[i] = UiFactory.Text("Price", v._cards[i].transform, "", 34, TextAnchor.LowerCenter, ItemPalette.Ink);
-                UiFactory.Stretch((RectTransform)v._prices[i].transform, 8f);
-                var sold = UiFactory.Image("Sold", v._cards[i].transform, new Color(0f, 0f, 0f, 0.55f));
+                v._prices[i] = UiSkin.CoinChip(v._cards[i].transform, "PriceChip", out v._chips[i], out _);
+                var sold = UiFactory.Image("Sold", v._cards[i].transform, new Color(0.2f, 0.12f, 0.06f, 0.6f));
                 UiFactory.Stretch((RectTransform)sold.transform);
                 var soldText = UiFactory.Text("Label", sold.transform, "SOLD", 34, TextAnchor.MiddleCenter, Color.white);
+                soldText.fontStyle = FontStyle.Bold;
                 UiFactory.Stretch((RectTransform)soldText.transform);
                 v._sold[i] = sold.gameObject;
             }
-            v.RerollButton = UiFactory.Button("Reroll", rt, "", ItemPalette.Panel, () =>
+            v.RerollButton = UiFactory.Button("Reroll", rt, "", new Color32(0xF0, 0x7A, 0x2E, 0xFF), () =>
             {
                 if (v._flow == null) return;
                 AudioPlayer.Play(v._flow.Shop.Reroll() ? Sfx.Reroll : Sfx.Invalid);
-            }, out v._rerollLabel);
-            v._rerollLabel.fontSize = 34;
-            UiSkin.Panel(v.RerollButton.image, 16f);
-            var rerollIcon = KitArt.Gui(KitGui.Reroll);
-            if (rerollIcon != null)
-            {
-                var icon = UiFactory.Image("RerollIcon", v.RerollButton.transform, Color.white);
-                icon.sprite = rerollIcon;
-                icon.preserveAspect = true;
-                var ir = (RectTransform)icon.transform;
-                UiFactory.Stretch(ir, 18f);
-                ir.offsetMin = new Vector2(18f, 46f); // leave the bottom for the cost
-                v._rerollLabel.alignment = TextAnchor.LowerCenter;
-                v._rerollIcon = true;
-            }
+            }, out v._rerollTitle);
+            UiSkin.Sliced(v.RerollButton.image, KitArt.Gui(KitGui.ButtonSecondary), 30f);
+            v._rerollTitle.text = "REROLL";
+            v._rerollTitle.color = Color.white;
+            v._rerollTitle.fontStyle = FontStyle.Bold;
+            v._rerollTitle.alignment = TextAnchor.UpperRight;
+            var ro = v._rerollTitle.gameObject.AddComponent<Outline>();
+            ro.effectColor = new Color32(0x9A, 0x3A, 0x10, 0xFF);
+            ro.effectDistance = new Vector2(2f, -2f);
+            var rIcon = UiFactory.Image("RerollIcon", v.RerollButton.transform, Color.white);
+            rIcon.sprite = KitArt.Gui(KitGui.Reroll);
+            rIcon.preserveAspect = true;
+            v._rerollIcon = (RectTransform)rIcon.transform;
+            v._rerollLabel = UiSkin.CoinChip(v.RerollButton.transform, "CostChip", out v._rerollChip, out _);
             return v;
         }
 
@@ -79,21 +80,30 @@ namespace DoggoToss.Presentation
 
         public void Layout(float x, float y, float width, float card)
         {
-            float total = 4 * card + 3 * LayoutMath.Spacing;
-            UiFactory.Place((RectTransform)transform, x + (width - total) / 2f, y, total, card);
+            UiFactory.Place((RectTransform)transform, x, y, width, card);
+            float rerollW = Mathf.Min(card * 1.05f, width * 0.27f);
+            float offersW = width - rerollW - LayoutMath.Spacing;
+            float slot = offersW / 3f;
+            float chipH = Mathf.Clamp(card * 0.24f, 30f, 56f);
             for (int i = 0; i < 3; i++)
-                UiFactory.Place((RectTransform)_cards[i].transform, i * (card + LayoutMath.Spacing), 0, card, card);
-            UiFactory.Place((RectTransform)RerollButton.transform, 3 * (card + LayoutMath.Spacing), 0, card, card);
-            int font = Mathf.Clamp(Mathf.RoundToInt(card * 0.17f), 14, 32);
-            foreach (var n in _names) n.fontSize = font;
-            foreach (var p in _prices) p.fontSize = Mathf.RoundToInt(font * 1.15f);
-            // The toy sits between its name (top) and price (bottom) instead of under both.
-            foreach (var icon in _icons)
             {
-                var ir = (RectTransform)icon.transform;
-                ir.offsetMin = new Vector2(12f, 8f + Mathf.RoundToInt(font * 1.15f) * 1.1f);
-                ir.offsetMax = new Vector2(-12f, -(6f + font * 1.15f));
+                UiFactory.Place((RectTransform)_cards[i].transform, i * slot, 0, slot - LayoutMath.Spacing, card);
+                float iw = Mathf.Min(slot - LayoutMath.Spacing, card - chipH - 8f);
+                UiFactory.Place((RectTransform)_icons[i].transform, (slot - LayoutMath.Spacing - iw) / 2f, 0f, iw, card - chipH - 8f);
+                float cw = Mathf.Min(slot * 0.62f, chipH * 2.6f);
+                UiSkin.PlaceChip(_chips[i], (slot - LayoutMath.Spacing - cw) / 2f + chipH * 0.3f, card - chipH, cw, chipH);
+                _names[i].fontSize = Mathf.Clamp(Mathf.RoundToInt(card * 0.15f), 14, 28);
             }
+            var rr = (RectTransform)RerollButton.transform;
+            UiFactory.Place(rr, width - rerollW, 0, rerollW, card);
+            UiFactory.Place(_rerollIcon, rerollW * 0.08f, card * 0.08f, rerollW * 0.34f, rerollW * 0.34f);
+            var title = (RectTransform)_rerollTitle.transform;
+            title.offsetMin = new Vector2(rerollW * 0.40f, 0f);
+            title.offsetMax = new Vector2(-rerollW * 0.05f, -card * 0.16f);
+            _rerollTitle.horizontalOverflow = HorizontalWrapMode.Overflow; // one word, never wrapped
+            _rerollTitle.fontSize = Mathf.Clamp(Mathf.RoundToInt(rerollW * 0.105f), 12, 28);
+            float rcw = rerollW * 0.6f, rch = Mathf.Min(chipH, card * 0.3f);
+            UiSkin.PlaceChip(_rerollChip, (rerollW - rcw) / 2f + rch * 0.3f, card * 0.56f, rcw, rch);
         }
 
         public void Refresh()
@@ -103,22 +113,21 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < 3; i++)
             {
                 var card = shop.Cards[i];
-                var img = _cards[i].GetComponent<Image>();
-                UiSkin.Tint(img, GameArt.HasKitItem(card.Item.Id) ? (Color?)null : Canvas32.Lighten(ItemPalette.For(card.Item.Id), 0.55f));
+                bool kit = GameArt.HasKitItem(card.Item.Id);
                 _icons[i].sprite = GameArt.Item(card.Item.Id, 1);
-                _names[i].text = ItemPalette.ShortName(card.Item);
+                _names[i].text = kit ? "" : ItemPalette.ShortName(card.Item);
                 _prices[i].text = card.Item.Price.ToString();
-                _prices[i].color = card.Item.Price > _flow.Run.Coins ? (Color)ItemPalette.Invalid : ItemPalette.Ink;
+                _prices[i].color = card.Item.Price > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
                 if (card.Sold && !_sold[i].activeSelf)
                 {
-                    // Flip-in: the card squeezes and springs back as SOLD lands on it.
+                    // Flip-in: the offer squeezes and springs back as SOLD lands on it.
                     var tweens = GetComponentInParent<Tweener>();
                     if (tweens != null) tweens.Scale((RectTransform)_cards[i].transform, 0.6f, 1f, 0.3f, Ease.OutBack, centered: true);
                 }
                 _sold[i].SetActive(card.Sold);
             }
-            _rerollLabel.text = (_rerollIcon ? "" : "↻ ") + shop.RerollCost;
-            _rerollLabel.color = shop.RerollCost > _flow.Run.Coins ? (Color)ItemPalette.Invalid : ItemPalette.Ink;
+            _rerollLabel.text = shop.RerollCost.ToString();
+            _rerollLabel.color = shop.RerollCost > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
         }
 
         void Tap(int i)

@@ -95,8 +95,12 @@ namespace DoggoToss.Presentation
         {
             _screen = GetComponent<PrepareScreen>();
             var stage = _screen.Stage;
-            BattleButton = UiFactory.Button("BattleButton", stage, "Battle", ItemPalette.Valid, StartBattle, out _battleLabel);
-            _battleLabel.fontSize = 44;
+            BattleButton = UiFactory.Button("BattleButton", stage, "BATTLE", ItemPalette.Valid, StartBattle, out _battleLabel);
+            _battleLabel.fontSize = 64;
+            var play = UiFactory.Image("PlayIcon", BattleButton.transform, Color.white);
+            play.sprite = KitArt.Gui(KitGui.Play);
+            play.preserveAspect = true;
+            play.enabled = play.sprite != null;
             UiSkin.Primary(BattleButton);
             _battleLabel.supportRichText = true;
             PreviewText = UiFactory.Text("WavePreview", stage, "", 28, TextAnchor.MiddleLeft, ItemPalette.Ink);
@@ -113,6 +117,7 @@ namespace DoggoToss.Presentation
             ThreatText.resizeTextMinSize = 14;
             ThreatText.resizeTextMaxSize = 24;
             Shop = ShopView.Create(stage, _screen);
+            _screen.Supplies.PlaceOverlayAbove(Shop.transform);
             Battle = BattleView.Create(stage);
             Arena = ArenaBackground.Create(stage, KitArt.Meadow); // first sibling: behind HUD, field and dock
             Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
@@ -152,6 +157,13 @@ namespace DoggoToss.Presentation
             var size = _screen.Stage.rect.size;
             float m = LayoutMath.Margin;
             UiFactory.Place((RectTransform)BattleButton.transform, l.BattleX, l.BattleY, l.BattleW, l.BattleH);
+            // Label left of centre, ▶ icon to its right (demo "BATTLE ▶").
+            var bl = (RectTransform)_battleLabel.transform;
+            bl.offsetMin = new Vector2(0f, 0f);
+            bl.offsetMax = new Vector2(-l.BattleH * 0.7f, 0f);
+            _battleLabel.fontSize = Mathf.RoundToInt(l.BattleH * 0.4f);
+            float ps = l.BattleH * 0.46f;
+            UiFactory.Place((RectTransform)BattleButton.transform.Find("PlayIcon"), l.BattleW / 2f + l.BattleH * 0.55f, (l.BattleH - ps) / 2f - 4f, ps, ps);
             UiFactory.Place((RectTransform)PreviewText.transform, m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight);
             UiFactory.Place((RectTransform)ThreatText.transform, m, l.ThreatY, size.x - 2 * m, LayoutMath.ThreatHeight);
             UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
@@ -206,23 +218,18 @@ namespace DoggoToss.Presentation
 
         const float SlideSeconds = 0.25f;
 
-        /// <summary>GD 2: bag glides to its battle/prepare spot, field drops in from above, shop rises from below.</summary>
+        /// <summary>
+        /// Demo: the arena never moves; the dock does. The bag glides between its battle and prepare spots, and the
+        /// shop and Battle button rise from below with the stash and Supplies.
+        /// </summary>
         void Slide(RunPhase phase)
         {
             float rise = _screen.Stage.rect.height * 0.35f;
             _screen.SlideFromSnapshot(SlideSeconds, rise);
-            if (phase == RunPhase.Battle)
-            {
-                var field = Battle.Rect;
-                _screen.SlideFrom(field, field.anchoredPosition + new Vector2(0f, field.rect.height), SlideSeconds);
-            }
-            else if (phase == RunPhase.Prepare)
-            {
-                var below = new Vector2(0f, -rise);
-                foreach (var rt in new[] { (RectTransform)BattleButton.transform, (RectTransform)Shop.transform,
-                             (RectTransform)PreviewText.transform, (RectTransform)ThreatText.transform, (RectTransform)SummaryText.transform })
-                    _screen.SlideFrom(rt, rt.anchoredPosition + below, SlideSeconds);
-            }
+            if (phase != RunPhase.Prepare) return;
+            var below = new Vector2(0f, -rise);
+            _screen.SlideFrom((RectTransform)BattleButton.transform, ((RectTransform)BattleButton.transform).anchoredPosition + below, SlideSeconds);
+            _screen.SlideFrom((RectTransform)Shop.transform, ((RectTransform)Shop.transform).anchoredPosition + below, SlideSeconds);
         }
 
         static void PlayPhaseAudio(RunPhase? from, RunPhase to)
@@ -249,7 +256,7 @@ namespace DoggoToss.Presentation
             ThreatText.text = EnemyHints.ThreatLine(_flow.NewThreats);
             SummaryText.text = EnemyHints.SummaryLine(_flow.LastSummary);
             // GD 5.2: warn in place, never block Battle.
-            _battleLabel.text = _flow.NeedsAntiAirWarning ? "Battle\n<size=26><color=#B02020>No anti-air!</color></size>" : "Battle";
+            _battleLabel.text = _flow.NeedsAntiAirWarning ? "BATTLE\n<size=28><color=#FFE08A>No anti-air!</color></size>" : "BATTLE";
             Shop.Refresh();
         }
 

@@ -76,6 +76,12 @@ namespace DoggoToss.Presentation
                 glow.enabled = buffed;
                 border.color = ItemPalette.Border(baseColor, item.Level);
                 fill.color = Canvas32.Lighten(baseColor, 0.55f); // pastel tile so the toy icon reads
+                if (_kit)
+                {
+                    // Demo: kit toys sit straight on the green cells. The tiles stay (invisible) as the grab area.
+                    border.color = new Color(1f, 1f, 1f, 0f);
+                    fill.color = new Color(1f, 1f, 1f, 0f);
+                }
                 // Border only on the piece's outer edges: inner edges run the fill to the tile edge.
                 var fr = (RectTransform)fill.transform;
                 UiFactory.Stretch(fr);

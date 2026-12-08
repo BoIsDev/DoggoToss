@@ -78,6 +78,56 @@ namespace DoggoToss.Presentation
             back.color = color.HasValue ? Color.Lerp(ItemPalette.Background, color.Value, 0.6f) : ItemPalette.Background;
         }
 
+        static readonly Color LabelInk = new Color32(0x5A, 0x34, 0x18, 0xFF);
+
+        /// <summary>
+        /// Demo panel name ("BACKPACK") on a tan plaque straddling the panel's top edge. The plaque is a child of
+        /// <paramref name="panel"/>; <see cref="PlaceLabel"/> positions it.
+        /// </summary>
+        public static RectTransform PanelLabel(Transform panel, string text)
+        {
+            var plaque = UiFactory.Image("Plaque", panel, new Color32(0xE9, 0xB9, 0x7A, 0xFF));
+            Sliced(plaque, KitArt.Gui(KitGui.Plaque), 22f);
+            var t = UiFactory.Text("PanelLabel", plaque.transform, text, 30, TextAnchor.MiddleCenter, LabelInk);
+            t.fontStyle = FontStyle.Bold;
+            UiFactory.Stretch((RectTransform)t.transform);
+            return (RectTransform)plaque.transform;
+        }
+
+        /// <summary>Puts a panel label at x (relative to the panel's left), centred on the panel's top edge.</summary>
+        public static void PlaceLabel(RectTransform plaque, float x, float width)
+        {
+            UiFactory.Place(plaque, x, -LayoutMath.LabelHeight / 2f, width, LayoutMath.LabelHeight);
+            plaque.GetComponentInChildren<Text>().fontSize = Mathf.RoundToInt(LayoutMath.LabelHeight * 0.55f);
+        }
+
+        /// <summary>Price pill: dark wallet with the paw coin on its left and a white number (demo offers/reroll).</summary>
+        public static Text CoinChip(Transform parent, string name, out RectTransform chip, out Image coin)
+        {
+            var bg = UiFactory.Image(name, parent, new Color32(0x8A, 0x52, 0x2A, 0xFF));
+            Sliced(bg, KitArt.Gui(KitGui.Wallet), 14f);
+            chip = (RectTransform)bg.transform;
+            coin = UiFactory.Image("Coin", bg.transform, Color.white);
+            coin.sprite = KitArt.Gui(KitGui.PawCoin);
+            coin.preserveAspect = true;
+            var t = UiFactory.Text("Price", bg.transform, "", 30, TextAnchor.MiddleRight, Color.white);
+            t.fontStyle = FontStyle.Bold;
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color32(0x4A, 0x2C, 0x14, 0xFF);
+            o.effectDistance = new Vector2(2f, -2f);
+            return t;
+        }
+
+        /// <summary>Lays a coin chip out: coin overlapping the left end, number right-aligned.</summary>
+        public static void PlaceChip(RectTransform chip, float x, float y, float w, float h)
+        {
+            UiFactory.Place(chip, x, y, w, h);
+            UiFactory.Place((RectTransform)chip.Find("Coin"), -h * 0.15f, -h * 0.15f, h * 1.3f, h * 1.3f);
+            var t = chip.Find("Price").GetComponent<Text>();
+            UiFactory.Place((RectTransform)t.transform, h * 1.1f, 0f, w - h * 1.1f - h * 0.3f, h);
+            t.fontSize = Mathf.RoundToInt(h * 0.66f);
+        }
+
         /// <summary>Whole-icon button (close X): no slicing, keeps its proportions.</summary>
         public static void Icon(Button b, KitGui icon)
         {

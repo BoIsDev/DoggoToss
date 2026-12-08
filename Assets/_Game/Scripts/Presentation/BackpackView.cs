@@ -12,6 +12,7 @@ namespace DoggoToss.Presentation
         readonly Image[,] _hl = new Image[BackpackGrid.Width, BackpackGrid.Height];
         readonly Color?[,] _shown = new Color?[BackpackGrid.Width, BackpackGrid.Height];
         Image _panel;
+        RectTransform _label;
         public RectTransform Rect => (RectTransform)transform;
 
         public static BackpackView Create(Transform parent)
@@ -21,6 +22,7 @@ namespace DoggoToss.Presentation
             view._panel = UiFactory.Image("Panel", rt, Color.clear);
             UiSkin.Panel(view._panel, 26f);
             if (view._panel.sprite == null) view._panel.enabled = false;
+            view._label = UiSkin.PanelLabel(view._panel.transform, "BACKPACK");
             for (int x = 0; x < BackpackGrid.Width; x++)
                 for (int y = 0; y < BackpackGrid.Height; y++)
                 {
@@ -42,8 +44,9 @@ namespace DoggoToss.Presentation
             Cell = cell;
             float size = LayoutMath.GridSize(BackpackGrid.Width, cell, LayoutMath.Spacing);
             UiFactory.Place(Rect, x, y, size, size);
-            const float frame = 10f; // stitched frame peeks out around the grid (fits in the side margin)
-            UiFactory.Place((RectTransform)_panel.transform, -frame, -frame, size + 2 * frame, size + 2 * frame);
+            float pad = LayoutMath.PanelPad, pw = size + 2 * pad;
+            UiFactory.Place((RectTransform)_panel.transform, -pad, -pad, pw, pw);
+            UiSkin.PlaceLabel(_label, pw * 0.27f, pw * 0.46f);
             for (int cx = 0; cx < BackpackGrid.Width; cx++)
                 for (int cy = 0; cy < BackpackGrid.Height; cy++)
                 {
