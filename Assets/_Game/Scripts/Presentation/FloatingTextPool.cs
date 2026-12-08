@@ -28,7 +28,9 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < Size; i++)
             {
                 pool._texts[i] = UiFactory.Text($"T{i}", rt, "", 30, TextAnchor.MiddleCenter, Color.white);
-                pool._texts[i].gameObject.SetActive(false);
+                // Popups stay active and blank when idle: toggling Text on/off re-registers it with the canvas and
+                // font tracker, which allocates when many appear in one frame (a water splash hitting 16 enemies).
+                pool._texts[i].text = "";
                 pool._age[i] = Life;
             }
             return pool;
@@ -56,14 +58,13 @@ namespace DoggoToss.Presentation
             t.fontSize = fontSize;
             _origin[i] = at;
             _age[i] = 0f;
-            t.gameObject.SetActive(true);
             Place(i);
         }
 
         public void Clear()
         {
             _hits.Clear();
-            for (int i = 0; i < Size; i++) { _age[i] = Life; _texts[i].gameObject.SetActive(false); }
+            for (int i = 0; i < Size; i++) { _age[i] = Life; _texts[i].text = ""; }
         }
 
         void Update()
@@ -72,7 +73,7 @@ namespace DoggoToss.Presentation
             {
                 if (_age[i] >= Life) continue;
                 _age[i] += Time.unscaledDeltaTime;
-                if (_age[i] >= Life) { _texts[i].gameObject.SetActive(false); continue; }
+                if (_age[i] >= Life) { _texts[i].text = ""; continue; }
                 Place(i);
             }
         }

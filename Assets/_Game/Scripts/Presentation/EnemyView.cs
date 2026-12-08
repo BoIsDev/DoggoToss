@@ -26,6 +26,7 @@ namespace DoggoToss.Presentation
             v._shadow.sprite = ProceduralArt.Shadow;
             v._rim = UiFactory.Image("Rim", rt, Color.white);
             v._rim.sprite = ProceduralArt.Particle;
+            v._rim.color = Color.clear;
             v._body = UiFactory.Image("Body", rt, Color.white);
             v._body.preserveAspect = true;
             UiFactory.Stretch((RectTransform)v._body.transform);
@@ -62,8 +63,8 @@ namespace DoggoToss.Presentation
                 _flash.color = new Color(1f, 1f, 1f, 0f);
                 _body.color = Color.white;
             }
-            _rim.enabled = rim.HasValue;
-            if (rim.HasValue) _rim.color = rim.Value;
+            // Always enabled; no status = transparent (enabling Graphics mid-battle re-registers them with the canvas).
+            _rim.color = rim ?? Color.clear;
             float r = size * 0.22f;
             UiFactory.Place((RectTransform)_rim.transform, -r, -r, size + 2 * r, size + 2 * r);
             UiFactory.Place((RectTransform)_shadow.transform, size * 0.22f, size * 0.9f, size * 0.56f, size * 0.12f);

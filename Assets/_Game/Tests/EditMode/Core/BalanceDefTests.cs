@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using DoggoToss.Core;
 using NUnit.Framework;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
 
 namespace DoggoToss.Tests.Core
 {
@@ -33,6 +35,20 @@ namespace DoggoToss.Tests.Core
                 new Dictionary<string, float[]> { { StatKeys.CdReduction, new[] { .20f, .25f, .30f, .35f } } });
             Assert.That(item.LevelStat(StatKeys.CdReduction, 3), Is.EqualTo(.30f).Within(1e-6f));
             Assert.That(item.LevelStat(StatKeys.DmgBonus, 3), Is.EqualTo(0f));
+        }
+    
+        [Test]
+        public void Lookups_ById_AllocateNothing_AndStillFindEverything()
+        {
+            // Called mid-battle on every leak and every summon/split (prompt §11: 0 B GC per frame).
+            var b = GdV1.Build();
+            foreach (var e in b.Enemies) Assert.That(b.Enemy(e.Code), Is.SameAs(e));
+            foreach (var i in b.Items) Assert.That(b.Item(i.Id), Is.SameAs(i));
+            NUnit.Framework.TestDelegate enemy = () => { b.Enemy('K'); }, item = () => { b.Item("frisbee"); };
+            enemy(); item();
+            Assert.That(enemy, Is.Not.AllocatingGCMemory());
+            Assert.That(item, Is.Not.AllocatingGCMemory());
+            Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => b.Enemy('?'));
         }
     }
 }

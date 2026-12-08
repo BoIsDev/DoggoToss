@@ -75,7 +75,12 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(() => { }, Is.Not.AllocatingGCMemory());
         }
 
+        /// <summary>
+        /// Players only: the Editor adds its own allocations around uGUI and object lookups. Run with
+        /// `PLATFORM=StandaloneOSX tools/run-tests.sh DoggoToss.Tests.PlayMode.PerformanceTests`.
+        /// </summary>
         [UnityTest]
+        [UnityPlatform(exclude = new[] { RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor })]
         public IEnumerator Battle_ZeroGcPerFrame()
         {
             // A busy late-game bag: pierce, pellets, arcs, area, armour-pierce.
@@ -99,13 +104,16 @@ namespace DoggoToss.Tests.PlayMode
             _run.Paused = true; // this test drives the frames itself: 4 ticks each, like 4x at 60 FPS
             var sim = _boot.Flow.Battle;
             foreach (var code in "BRMCAQTOFIPK")
-                for (int lane = 0; lane < 3; lane++) sim.DebugPlaceEnemy(code, 0.05f * lane, lane);
-            // Warm up: pools fill, sprites/strings load once.
-            for (int i = 0; i < 60; i++) { _run.StepTicks(4); yield return null; }
+                for (int lane = 0; lane < 2; lane++) sim.DebugPlaceEnemy(code, 0.05f * lane, lane); // stays under the 64 cap
+            // Warm up for 10 s of sim (150 frames at 4 ticks): every toy has thrown at least once (Water's 3 s cooldown
+            // included), so one-off first-use growth — uGUI's internal lists sized by the biggest burst so far — is
+            // behind us. What remains is the steady per-frame cost, which must be zero.
+            for (int i = 0; i < 150; i++) { _run.StepTicks(4); yield return null; }
             var updates = FrameUpdates();
             Assert.That(updates.Count, Is.GreaterThan(5), "game Update()s found");
             int frames = 0, dirty = 0;
-            for (int i = 0; i < 180 && _boot.Flow.Phase == RunPhase.Battle; i++)
+            var dirtyEvents = new System.Text.StringBuilder();
+            for (int i = 0; i < 150 && _boot.Flow.Phase == RunPhase.Battle; i++)
             {
                 bool clean = true;
                 try
@@ -117,12 +125,18 @@ namespace DoggoToss.Tests.PlayMode
                     }, Is.Not.AllocatingGCMemory());
                 }
                 catch (AssertionException) { clean = false; }
-                if (!clean) dirty++;
+                if (!clean)
+                {
+                    dirty++;
+                    for (int e = 0; e < sim.EventCount; e++) dirtyEvents.Append(sim.Event(e).Type).Append(' ');
+                    dirtyEvents.Append("| ");
+                }
                 frames++;
                 yield return null;
             }
-            Assert.That(frames, Is.GreaterThanOrEqualTo(120), "enough battle frames measured");
-            Assert.That(dirty, Is.EqualTo(0), $"{dirty} of {frames} battle frames allocated");
+            Assert.That(frames, Is.GreaterThanOrEqualTo(120), "enough battle frames measured (no early defeat/clear)");
+            Assert.That(sim.Overflowed, Is.False, "test stays within the sim's pools");
+            Assert.That(dirty, Is.EqualTo(0), $"{dirty} of {frames} battle frames allocated; last-tick events: {dirtyEvents}");
         }
     }
 }
