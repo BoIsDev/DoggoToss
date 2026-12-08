@@ -117,6 +117,20 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Defeat_SaysWhatGotThrough_AndOffersTryAgain()
+        {
+            BagOnly(("water-balloon", 0, 0));
+            Flow.Run.Hp = 1;
+            _run.BattleButton.onClick.Invoke();
+            for (int i = 0; i < 60 * 200 && Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);
+            Assert.That(Flow.Phase, Is.EqualTo(RunPhase.Defeat));
+            yield return new WaitForSecondsRealtime(0.9f);
+            Assert.That(_run.Result.Title, Does.Contain("Defeat").And.Contain("reached wave 1"));
+            Assert.That(_run.Result.Title, Does.Contain("Slime got through"), "GD 2: Defeat shows the last cause");
+            Assert.That(_run.Result.PlayAgainLabel, Is.EqualTo("Try again"), "GD 2: Defeat → Try Again");
+        }
+
+        [UnityTest]
         public IEnumerator BattleEndingWhilePaused_ClearsPause()
         {
             BagOnly(("water-balloon", 0, 0));

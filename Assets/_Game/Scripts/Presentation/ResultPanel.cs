@@ -21,7 +21,7 @@ namespace DoggoToss.Presentation
             UiSkin.Panel(box, 30f);
             panel._title = UiFactory.Text("Title", box.transform, "", 56, TextAnchor.MiddleCenter, ItemPalette.Ink);
             // Play again lives on the panel root so it stays when "View bag" hides the box (GD 9.2).
-            panel.PlayAgain = UiFactory.Button("PlayAgain", dim.transform, "Play again", ItemPalette.Valid, onPlayAgain, out _);
+            panel.PlayAgain = UiFactory.Button("PlayAgain", dim.transform, "Play again", ItemPalette.Valid, onPlayAgain, out panel._playLabel);
             UiSkin.Primary(panel.PlayAgain);
             panel.ViewBag = UiFactory.Button("ViewBag", box.transform, "View bag", ItemPalette.Panel, panel.ShowBag, out _);
             UiSkin.Plaque(panel.ViewBag);
@@ -31,6 +31,9 @@ namespace DoggoToss.Presentation
         }
 
         public Button ViewBag { get; private set; }
+        Text _playLabel;
+        /// <summary>GD 2: "Play again" after Victory, "Try again" after Defeat.</summary>
+        public string PlayAgainLabel => _playLabel.text;
         public bool BoxShown => _box.gameObject.activeSelf;
         Image _dim;
         float _w, _h, _bagViewY = -1f;
@@ -53,9 +56,10 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)PlayAgain.transform, (_w - 420f) / 2f, y, 420, 96);
         }
 
-        public void Show(string title)
+        public void Show(string title, bool defeat = false)
         {
             _title.text = title;
+            _playLabel.text = defeat ? "Try again" : "Play again";
             _box.gameObject.SetActive(true);
             _dim.color = new Color(0f, 0f, 0f, 0.45f);
             _dim.raycastTarget = true;

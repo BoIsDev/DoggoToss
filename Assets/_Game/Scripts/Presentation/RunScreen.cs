@@ -70,6 +70,8 @@ namespace DoggoToss.Presentation
         public PauseModal PauseMenu { get; private set; }
         float _resultDelay;
         string _resultTitle;
+        /// <summary>Name of the last enemy that leaked this battle (the Defeat cause), or null.</summary>
+        string _lastLeaker;
         /// <summary>GD 9.1: the death dust finishes before the result opens.</summary>
         const float ResultDelay = 0.6f;
         /// <summary>The fixed painted meadow behind everything (demo: the arena never moves between phases).</summary>
@@ -274,6 +276,7 @@ namespace DoggoToss.Presentation
             {
                 _accumulator = 0;
                 _paused = false;
+                _lastLeaker = null;
                 UpdatePauseMenu();
                 _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
                 Battle.Begin(_flow.Battle);
@@ -293,7 +296,13 @@ namespace DoggoToss.Presentation
             // The field stays up after the last blow so its dust can settle; the result opens a moment later.
             Result.Hide();
             if (phase == RunPhase.Victory) { _resultTitle = "Victory!"; _resultDelay = ResultDelay; }
-            else if (phase == RunPhase.Defeat) { _resultTitle = $"Defeat — reached wave {_flow.Wave}"; _resultDelay = ResultDelay; }
+            else if (phase == RunPhase.Defeat)
+            {
+                // GD 2: Defeat shows the wave reached and the last cause (the enemy whose leak ended the run).
+                _resultTitle = $"Defeat — reached wave {_flow.Wave}"
+                               + (_lastLeaker != null ? $"\n<size=34>{_lastLeaker} got through</size>" : "");
+                _resultDelay = ResultDelay;
+            }
 
             RefreshPrepare();
             RefreshHud();
@@ -405,6 +414,7 @@ namespace DoggoToss.Presentation
                     ref readonly var e = ref _flow.Battle.Event(k);
                     if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
                         RequestHitStop(0.04f);
+                    if (e.Type == CombatEventType.Leak) _lastLeaker = _flow.Balance.Enemy(e.Code).Name;
                 }
             }
             if (_flow.Phase == RunPhase.Battle)
@@ -435,7 +445,7 @@ namespace DoggoToss.Presentation
                 _resultDelay -= Time.unscaledDeltaTime;
                 if (_resultDelay <= 0f)
                 {
-                    Result.Show(_resultTitle);
+                    Result.Show(_resultTitle, defeat: _flow != null && _flow.Phase == RunPhase.Defeat);
                     // Settings the player opened during the delay stays usable, above the result.
                     if (Settings.gameObject.activeSelf) Settings.transform.SetAsLastSibling();
                 }
