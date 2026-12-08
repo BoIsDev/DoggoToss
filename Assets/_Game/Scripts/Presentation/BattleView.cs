@@ -190,11 +190,18 @@ namespace DoggoToss.Presentation
         public int DyingCount => _dying.Count;
 
         /// <summary>White flash over the whole field (crits, boss kill). Off with Reduce Motion.</summary>
-        void FlashScreen(float seconds)
+        void FlashScreen(float seconds) => FlashScreen(seconds, new Color(1f, 1f, 1f, 0.28f));
+
+        Color _flashColor = new Color(1f, 1f, 1f, 0.28f);
+        /// <summary>Colour of the current full-field flash (white for hits, dark for the boss entrance).</summary>
+        public Color ScreenFlashColor => _flashColor;
+
+        void FlashScreen(float seconds, Color color)
         {
             if (Juice.ReduceMotion) return;
             _critFlashTime = _critFlashLeft = seconds;
-            _critFlash.color = new Color(1f, 1f, 1f, 0.28f);
+            _flashColor = color;
+            _critFlash.color = color;
             _critFlash.gameObject.SetActive(true);
         }
 
@@ -320,7 +327,7 @@ namespace DoggoToss.Presentation
             // Sprites for every enemy kind (summons and splits included) and every toy, before the first frame.
             foreach (var def in sim.Balance.Enemies) { GameArt.Enemy(def.Code); GameArt.EnemyFlash(def.Code); }
             foreach (var item in sim.Balance.Items) GameArt.Item(item.Id, 1);
-            for (var s = EnemyLook.Status.Control; s <= EnemyLook.Status.Slow; s++) ProceduralArt.StatusIcon(s); // built before the first frame
+            var _ = ProceduralArt.StatusStrip; // status badges built before the first frame
             foreach (var v in _byId.Values) { v.Hide(); _free.Push(v); }
             _byId.Clear();
             _texts.Clear();
@@ -416,6 +423,9 @@ namespace DoggoToss.Presentation
                             && IsControl(hd))
                         {
                             _immuneTick = sim.TickCount;
+                            // M7 C4: the toy glances off the ice - a high clink and a few shards.
+                            AudioPlayer.Play(Sfx.Dodge, 1.8f);
+                            if (!Juice.ReduceMotion) Particles.Burst(at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 0.5f), ImmuneColor, 6, 260f);
                             _texts.Spawn(ImmuneText, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.35f), ImmuneColor, 30);
                         }
                         _texts.ShowHit(e.EnemyId, e.Amount, e.Crit, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.05f));
@@ -485,6 +495,7 @@ namespace DoggoToss.Presentation
                         if (e.Code == 'K')
                         {
                             ShowBanner("Gorilla King!", 1.6f);
+                            FlashScreen(0.5f, new Color(0f, 0f, 0f, 0.45f)); // M7 C5: the field darkens as he stomps in
                             Shake(0.3f); // the king stomps in
                             Particles.Burst(at, SpawnDust, 14, 360f);
                         }
@@ -713,7 +724,7 @@ namespace DoggoToss.Presentation
             if (_critFlashLeft > 0f)
             {
                 _critFlashLeft = Mathf.Max(0f, _critFlashLeft - dt);
-                _critFlash.color = new Color(1f, 1f, 1f, 0.28f * _critFlashLeft / _critFlashTime);
+                _critFlash.color = new Color(_flashColor.r, _flashColor.g, _flashColor.b, _flashColor.a * _critFlashLeft / _critFlashTime);
                 if (_critFlashLeft <= 0f) _critFlash.gameObject.SetActive(false);
             }
             if (_anyWarn)

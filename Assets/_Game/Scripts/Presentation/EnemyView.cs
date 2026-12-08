@@ -41,7 +41,10 @@ namespace DoggoToss.Presentation
             var bar = UiFactory.Image("HpBar", rt, new Color32(0x71, 0x5E, 0x46, 0xFF)); // demo colours
             v._hpFill = (RectTransform)UiFactory.Image("Fill", bar.transform, new Color32(0xA1, 0xC7, 0x6C, 0xFF)).transform;
             // M7 C2: status badge over the head. Always enabled, transparent with no status (no Graphic toggling).
-            v._statusIcon = UiFactory.Image("Status", rt, Color.clear);
+            // One strip texture; the badge changes by its UV window, never by a sprite swap (player GC gate).
+            v._statusIcon = UiFactory.Rect("Status", rt).gameObject.AddComponent<RawImage>();
+            v._statusIcon.texture = ProceduralArt.StatusStrip.texture;
+            v._statusIcon.color = Color.clear;
             v._statusIcon.raycastTarget = false;
             v._statusIcon.canvasRenderer.cullTransparentMesh = true;
             return v;
@@ -56,7 +59,7 @@ namespace DoggoToss.Presentation
         /// <summary>Screen y (down) of the feet, used to draw nearer actors on top.</summary>
         public float FeetY { get; private set; }
 
-        Image _statusIcon;
+        RawImage _statusIcon;
         EnemyLook.Status _shownStatus;
         /// <summary>Status badge currently drawn over the head (None = no badge).</summary>
         public EnemyLook.Status ShownStatus => _shownStatus;
@@ -108,7 +111,7 @@ namespace DoggoToss.Presentation
             if (status != _shownStatus)
             {
                 _shownStatus = status;
-                _statusIcon.sprite = ProceduralArt.StatusIcon(status);
+                _statusIcon.uvRect = ProceduralArt.StatusUv(status);
                 _statusIcon.color = status == EnemyLook.Status.None ? Color.clear : Color.white;
             }
             float ic = Mathf.Max(32f, size * 0.3f);

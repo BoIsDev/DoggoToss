@@ -324,46 +324,62 @@ namespace DoggoToss.Presentation
             return c.ToSprite("spark");
         });
 
+        static Sprite _statusStrip;
         static readonly Sprite[] _status = new Sprite[5];
+
         /// <summary>
-        /// Status badge over an enemy (M7 C2), indexed by <see cref="EnemyLook.Status"/>: rope loop = tied, down arrow =
-        /// weakened, flame = burning, snowflake = slowed. A round badge in the status colour so it reads on any enemy.
+        /// All four status badges side by side (M7 C2), in <see cref="EnemyLook.Status"/> order from Control: rope loop =
+        /// tied, down arrow = weakened, flame = burning, snowflake = slowed. One texture so an enemy's badge changes by
+        /// moving its UV window (RawImage.uvRect), never by swapping sprites mid-battle (that allocated: player GC gate).
         /// </summary>
+        public static Sprite StatusStrip => _statusStrip != null ? _statusStrip : _statusStrip = Cached("status-strip", () =>
+        {
+            var c = new Canvas32(192, 48, 2f);
+            for (var s = EnemyLook.Status.Control; s <= EnemyLook.Status.Slow; s++) DrawStatus(c, s, 48f * ((int)s - 1));
+            return c.ToSprite("status-strip");
+        });
+
+        /// <summary>UV window of one badge in <see cref="StatusStrip"/>.</summary>
+        public static Rect StatusUv(EnemyLook.Status s) =>
+            s == EnemyLook.Status.None ? new Rect(0f, 0f, 0.25f, 1f) : new Rect(((int)s - 1) * 0.25f, 0f, 0.25f, 1f);
+
+        /// <summary>One badge cut from the strip (tests, previews); null for no status.</summary>
         public static Sprite StatusIcon(EnemyLook.Status s)
         {
-            int i = (int)s;
             if (s == EnemyLook.Status.None) return null;
+            int i = (int)s;
             if (_status[i] != null) return _status[i];
-            return _status[i] = Cached("status" + i, () =>
+            var tex = StatusStrip.texture;
+            var uv = StatusUv(s);
+            return _status[i] = Sprite.Create(tex, new Rect(uv.x * tex.width, 0f, uv.width * tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        static void DrawStatus(Canvas32 c, EnemyLook.Status s, float ox)
+        {
+            var w = Color.white;
+            c.Ball(ox + 24, 24, 21, 21, EnemyLook.StatusColor(s), 3f);
+            switch (s)
             {
-                var c = new Canvas32(48, 48, 2f);
-                var fill = EnemyLook.StatusColor(s);
-                c.Ball(24, 24, 21, 21, fill, 3f);
-                var w = Color.white;
-                switch (s)
-                {
-                    case EnemyLook.Status.Control: // rope loop: two rings
-                        c.Arc(20, 24, 9, 0, 360, 4f, w);
-                        c.Arc(29, 24, 9, 0, 360, 4f, w);
-                        break;
-                    case EnemyLook.Status.Weaken: // down arrow
-                        c.RoundRect(20, 11, 28, 27, 2, w);
-                        c.Polygon(w, new Vector2(13, 25), new Vector2(35, 25), new Vector2(24, 38));
-                        break;
-                    case EnemyLook.Status.Dot: // flame
-                        c.Polygon(new Color(1f, 0.85f, 0.4f, 1f), new Vector2(24, 8), new Vector2(33, 24), new Vector2(32, 34),
-                            new Vector2(24, 39), new Vector2(16, 34), new Vector2(15, 24));
-                        c.Circle(24, 31, 5, w);
-                        break;
-                    case EnemyLook.Status.Slow: // snowflake: three crossed bars
-                        c.Line(24, 10, 24, 38, 3.5f, w);
-                        c.Line(12, 17, 36, 31, 3.5f, w);
-                        c.Line(12, 31, 36, 17, 3.5f, w);
-                        c.Circle(24, 24, 4, w);
-                        break;
-                }
-                return c.ToSprite("status" + i);
-            });
+                case EnemyLook.Status.Control: // rope loop: two rings
+                    c.Arc(ox + 20, 24, 9, 0, 360, 4f, w);
+                    c.Arc(ox + 29, 24, 9, 0, 360, 4f, w);
+                    break;
+                case EnemyLook.Status.Weaken: // down arrow
+                    c.RoundRect(ox + 20, 11, ox + 28, 27, 2, w);
+                    c.Polygon(w, new Vector2(ox + 13, 25), new Vector2(ox + 35, 25), new Vector2(ox + 24, 38));
+                    break;
+                case EnemyLook.Status.Dot: // flame
+                    c.Polygon(new Color(1f, 0.85f, 0.4f, 1f), new Vector2(ox + 24, 8), new Vector2(ox + 33, 24), new Vector2(ox + 32, 34),
+                        new Vector2(ox + 24, 39), new Vector2(ox + 16, 34), new Vector2(ox + 15, 24));
+                    c.Circle(ox + 24, 31, 5, w);
+                    break;
+                case EnemyLook.Status.Slow: // snowflake: three crossed bars
+                    c.Line(ox + 24, 10, ox + 24, 38, 3.5f, w);
+                    c.Line(ox + 12, 17, ox + 36, 31, 3.5f, w);
+                    c.Line(ox + 12, 31, ox + 36, 17, 3.5f, w);
+                    c.Circle(ox + 24, 24, 4, w);
+                    break;
+            }
         }
     }
 }
