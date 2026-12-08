@@ -12,8 +12,8 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **M5a xong, đã merge `main`** → tiếp **M5b — trên máy thật** (cần điện thoại Android; iOS cần Xcode) |
-| Milestone | M1–M4d + **M5a** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
+| Phase Superpowers đang ở | **M6 (gameplay fidelity) xong, đã merge `main`** → tiếp: **art AI còn thiếu** (Mud/Kibble/Jar/Chicken/Rope + bộ quái mới — `tools/kit/gen/run.sh`, chế độ assisted, chờ quota ChatGPT) rồi **M5b — trên máy thật** (tạm hoãn theo yêu cầu) |
+| Milestone | M1–M4d + M5a + **M6** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
 | Task tiếp theo | Brainstorm M5b khi có máy. Build: `Unity -batchmode -quit -projectPath . -executeMethod DoggoToss.Editor.BuildTool.AndroidDev` (hoặc AndroidRelease / ExportIos) → `Builds/`. Cổng 0 GC: `PLATFORM=StandaloneOSX tools/run-tests.sh DoggoToss.Tests.PlayMode.PerformanceTests`. Bằng chứng: `docs/superpowers/evidence/m5-checklist-10-1.md`, `m5-balance-report.md`, `m5a-execution-ledger.md` |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-08** — M6 Gameplay fidelity xong, merge vào `main`. Vòng tròn văng nước/gà/bùn khi đồ chạm đất; chữ IMMUNE khi đồ khống chế trúng Ice Cube; đạn bay dùng art đúng cấp; heo rừng nghiêng người + bụi khi húc, slime đỏ nhấp nháy đỏ khi nổi điên; thanh cooldown dưới từng món trong trận (chỉ chạy khi có mục tiêu — luật GD); bảng Pause (Tiếp tục / Cài đặt / Chơi lại có xác nhận); màn kết quả mở sau 0,6 s cho bụi chết tan + nút View bag. Chơi thử bot: số sát thương còn dính khi quái chồng nhau → tách thêm theo hàng; Play again che ba lô → dời lên trên. Final review (opus): 0 Critical, 1 Important đã sửa (quái hạ cuối cùng còn đứng sau màn kết quả, có test). Test: EditMode 392/392, PlayMode 98/98, player GC 3/3. Ledger: `docs/superpowers/evidence/m6-execution-ledger.md`.
 
 - **2026-12-08** — M5a Tối ưu & QA (không cần máy) xong, merge vào `main`. 0 B GC mỗi frame trong trận, chứng minh bằng cổng chạy trong player macOS (sim + event + hiển thị + mọi Update + uGUI rebuild; ép lọt/gấu mèo/slime tách xảy ra trong lúc đo). Atlas V2 (Items/Enemies/Doggo/Gui, ASTC 6×6), texture không còn bản CPU, silhouette dựng sẵn. Build: IL2CPP, ARM64, stripping Medium, portrait, 60 FPS; APK release 40.8 MB / dev 51.5 MB, xuất project Xcode. Báo cáo cân bằng 30 seed: không mua 0/30, mua hợp lý 11/30 (thua đều ở boss). Checklist GD 10.1 đối chiếu test (còn FPS trên máy → M5b). Sửa thêm theo yêu cầu: quái luôn quay mặt về Doggo (cá procedural trước bị lật ngược); chơi thử 4 lượt → số sát thương đậm/viền/tách nhau. Test: EditMode 392/392, PlayMode 89/89, player 3/3. Final review (opus): 0 Critical; sửa 3 Important.
 

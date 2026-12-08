@@ -176,6 +176,26 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FinalBlow_LeavesNoStaleActor()
+        {
+            BagOnly(("water-balloon", 0, 0));
+            Flow.Run.Hp = 1;
+            _run.BattleButton.onClick.Invoke();
+            int last = -1;
+            for (int i = 0; i < 60 * 200 && Flow.Phase == RunPhase.Battle; i++)
+            {
+                _run.StepTicks(1);
+                for (int k = 0; k < Flow.Battle.EventCount; k++)
+                    if (Flow.Battle.Event(k).Type == CombatEventType.Leak) last = Flow.Battle.Event(k).EnemyId;
+            }
+            yield return null;
+            Assert.That(Flow.Phase, Is.EqualTo(RunPhase.Defeat));
+            Assert.That(last, Is.GreaterThanOrEqualTo(0));
+            var v = _run.Battle.ViewOfEnemy(last);
+            Assert.That(v == null || !v.gameObject.activeSelf, Is.True, "the enemy that ended the battle must not stay standing behind the result");
+        }
+
+        [UnityTest]
         public IEnumerator SupportSelected_HighlightsBuffedNeighbours()
         {
             Place("bone-biscuit", 2, 1); // under Tennis at (2,0): Tennis gets the buff

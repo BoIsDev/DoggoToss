@@ -406,6 +406,10 @@ namespace DoggoToss.Presentation
                 Battle.Sync(_flow.Battle);
                 _screen.ShowCooldowns(_flow.Battle);
             }
+            else if (_flow.Phase == RunPhase.Victory || _flow.Phase == RunPhase.Defeat)
+            {
+                Battle.Sync(_flow.Battle); // the final blow: release the fallen/leaked actor so it doesn't stand behind the result
+            }
             _screen.Hud.Render(_flow.Run);
         }
 
