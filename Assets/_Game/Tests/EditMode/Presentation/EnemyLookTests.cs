@@ -57,5 +57,29 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(EnemyLook.Mirror('F'), Is.False);
             Assert.That(EnemyLook.Mirror('C'), Is.True);
         }
+
+        [Test]
+        public void StatusBadge_FollowsTheRimOrder()
+        {
+            var e = new EnemyState { SlowUntil = 5, SlowMul = 0.5f, DotDamage = 2, WeakenUntil = 5, WeakenAmount = .25f, ControlUntil = 5 };
+            Assert.That(EnemyLook.StatusOf(in e, 1f), Is.EqualTo(EnemyLook.Status.Control));
+            e.ControlUntil = 0;
+            Assert.That(EnemyLook.StatusOf(in e, 1f), Is.EqualTo(EnemyLook.Status.Weaken));
+            e.WeakenUntil = 0;
+            Assert.That(EnemyLook.StatusOf(in e, 1f), Is.EqualTo(EnemyLook.Status.Dot));
+            e.DotDamage = 0;
+            Assert.That(EnemyLook.StatusOf(in e, 1f), Is.EqualTo(EnemyLook.Status.Slow));
+            Assert.That(EnemyLook.StatusOf(in e, 6f), Is.EqualTo(EnemyLook.Status.None));
+        }
+
+        [Test]
+        public void StatusBadge_EachStatusHasItsOwnIcon()
+        {
+            Assert.That(ProceduralArt.StatusIcon(EnemyLook.Status.None), Is.Null);
+            var icons = new[] { EnemyLook.Status.Control, EnemyLook.Status.Weaken, EnemyLook.Status.Dot, EnemyLook.Status.Slow }
+                .Select(ProceduralArt.StatusIcon).ToArray();
+            Assert.That(icons, Has.None.Null);
+            Assert.That(icons, Is.Unique);
+        }
     }
 }

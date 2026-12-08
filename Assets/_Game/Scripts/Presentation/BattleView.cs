@@ -320,6 +320,7 @@ namespace DoggoToss.Presentation
             // Sprites for every enemy kind (summons and splits included) and every toy, before the first frame.
             foreach (var def in sim.Balance.Enemies) { GameArt.Enemy(def.Code); GameArt.EnemyFlash(def.Code); }
             foreach (var item in sim.Balance.Items) GameArt.Item(item.Id, 1);
+            for (var s = EnemyLook.Status.Control; s <= EnemyLook.Status.Slow; s++) ProceduralArt.StatusIcon(s); // built before the first frame
             foreach (var v in _byId.Values) { v.Hide(); _free.Push(v); }
             _byId.Clear();
             _texts.Clear();
@@ -532,8 +533,11 @@ namespace DoggoToss.Presentation
                 }
                 bool boss = (e.Def.Skills & EnemySkill.Boss) != 0;
                 float size = _map.EnemyWidth(pos.Y, boss) * (boss ? 1f : EnemyLook.SizeFactor(e.Def));
-                float bob = Juice.ReduceMotion ? 0f : Mathf.Abs(Mathf.Sin(sim.Time * 8f + e.Id)) * 6f;
-                view.Show(in e, at, size, EnemyLook.StatusRim(in e, sim.Time), bob);
+                // M7 C2: a slowed enemy bobs slower, a tied one stands still.
+                var status = EnemyLook.StatusOf(in e, sim.Time);
+                float bobRate = status == EnemyLook.Status.Control ? 0f : sim.Time < e.SlowUntil ? 8f * Mathf.Clamp(e.SlowMul, 0.3f, 1f) : 8f;
+                float bob = Juice.ReduceMotion ? 0f : Mathf.Abs(Mathf.Sin(sim.Time * bobRate + e.Id)) * 6f;
+                view.Show(in e, at, size, EnemyLook.StatusRim(in e, sim.Time), bob, status);
                 view.SetMood(e.Charging, e.Enraged, sim.Time);
                 // Charging boar kicks up dust behind it (GD 7.1: the charge must read).
                 if (e.Charging && !Juice.ReduceMotion && (sim.TickCount + e.Id) % 9 == 0)

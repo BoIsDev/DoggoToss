@@ -60,6 +60,30 @@ namespace DoggoToss.Presentation
             return 1f;
         }
 
+        public enum Status { None, Control, Weaken, Dot, Slow }
+
+        /// <summary>Most important active status, same order as the rim (M7 C2 badge).</summary>
+        public static Status StatusOf(in EnemyState e, float time)
+        {
+            if (time < e.ControlUntil) return Status.Control;
+            if (time < e.WeakenUntil) return Status.Weaken;
+            if (e.DotDamage > 0f) return Status.Dot;
+            if (time < e.SlowUntil) return Status.Slow;
+            return Status.None;
+        }
+
+        public static Color StatusColor(Status s)
+        {
+            switch (s)
+            {
+                case Status.Control: return ControlRim;
+                case Status.Weaken: return WeakenRim;
+                case Status.Dot: return new Color32(0xE0, 0x6A, 0x2A, 0xFF);
+                case Status.Slow: return SlowRim;
+                default: return Color.clear;
+            }
+        }
+
         /// <summary>Most important active status: control, then weaken, then DoT, then slow.</summary>
         public static Color? StatusRim(in EnemyState e, float time)
         {

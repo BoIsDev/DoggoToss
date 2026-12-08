@@ -40,6 +40,10 @@ namespace DoggoToss.Presentation
             v._label.enabled = false; // art replaces the letter
             var bar = UiFactory.Image("HpBar", rt, new Color32(0x71, 0x5E, 0x46, 0xFF)); // demo colours
             v._hpFill = (RectTransform)UiFactory.Image("Fill", bar.transform, new Color32(0xA1, 0xC7, 0x6C, 0xFF)).transform;
+            // M7 C2: status badge over the head. Always enabled, transparent with no status (no Graphic toggling).
+            v._statusIcon = UiFactory.Image("Status", rt, Color.clear);
+            v._statusIcon.raycastTarget = false;
+            v._statusIcon.canvasRenderer.cullTransparentMesh = true;
             return v;
         }
 
@@ -52,7 +56,13 @@ namespace DoggoToss.Presentation
         /// <summary>Screen y (down) of the feet, used to draw nearer actors on top.</summary>
         public float FeetY { get; private set; }
 
-        public void Show(in EnemyState e, Vector2 feet, float size, Color? rim, float bob = 0f)
+        Image _statusIcon;
+        EnemyLook.Status _shownStatus;
+        /// <summary>Status badge currently drawn over the head (None = no badge).</summary>
+        public EnemyLook.Status ShownStatus => _shownStatus;
+
+        public void Show(in EnemyState e, Vector2 feet, float size, Color? rim, float bob = 0f,
+            EnemyLook.Status status = EnemyLook.Status.None)
         {
             FeetY = feet.y;
             feet.y -= bob;
@@ -89,6 +99,14 @@ namespace DoggoToss.Presentation
             float bw = boss ? 112f : 68f, bh = 12f;
             UiFactory.Place(bar, (size - bw) / 2f, size * 0.05f - bh - 4f, bw, bh);
             UiFactory.Place(_hpFill, 2f, 2f, (bw - 4f) * Mathf.Clamp01((float)e.Hp / e.MaxHp), bh - 4f);
+            if (status != _shownStatus)
+            {
+                _shownStatus = status;
+                _statusIcon.sprite = ProceduralArt.StatusIcon(status);
+                _statusIcon.color = status == EnemyLook.Status.None ? Color.clear : Color.white;
+            }
+            float ic = Mathf.Max(32f, size * 0.3f);
+            UiFactory.Place((RectTransform)_statusIcon.transform, (size - ic) / 2f, size * 0.05f - bh - 8f - ic, ic, ic);
         }
 
         public bool ShowsCharge { get; private set; }

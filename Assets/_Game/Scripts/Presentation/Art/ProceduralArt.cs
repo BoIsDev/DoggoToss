@@ -323,5 +323,47 @@ namespace DoggoToss.Presentation
                 new Vector2(32, 59), new Vector2(28, 36), new Vector2(5, 32), new Vector2(28, 28));
             return c.ToSprite("spark");
         });
+
+        static readonly Sprite[] _status = new Sprite[5];
+        /// <summary>
+        /// Status badge over an enemy (M7 C2), indexed by <see cref="EnemyLook.Status"/>: rope loop = tied, down arrow =
+        /// weakened, flame = burning, snowflake = slowed. A round badge in the status colour so it reads on any enemy.
+        /// </summary>
+        public static Sprite StatusIcon(EnemyLook.Status s)
+        {
+            int i = (int)s;
+            if (s == EnemyLook.Status.None) return null;
+            if (_status[i] != null) return _status[i];
+            return _status[i] = Cached("status" + i, () =>
+            {
+                var c = new Canvas32(48, 48, 2f);
+                var fill = EnemyLook.StatusColor(s);
+                c.Ball(24, 24, 21, 21, fill, 3f);
+                var w = Color.white;
+                switch (s)
+                {
+                    case EnemyLook.Status.Control: // rope loop: two rings
+                        c.Arc(20, 24, 9, 0, 360, 4f, w);
+                        c.Arc(29, 24, 9, 0, 360, 4f, w);
+                        break;
+                    case EnemyLook.Status.Weaken: // down arrow
+                        c.RoundRect(20, 11, 28, 27, 2, w);
+                        c.Polygon(w, new Vector2(13, 25), new Vector2(35, 25), new Vector2(24, 38));
+                        break;
+                    case EnemyLook.Status.Dot: // flame
+                        c.Polygon(new Color(1f, 0.85f, 0.4f, 1f), new Vector2(24, 8), new Vector2(33, 24), new Vector2(32, 34),
+                            new Vector2(24, 39), new Vector2(16, 34), new Vector2(15, 24));
+                        c.Circle(24, 31, 5, w);
+                        break;
+                    case EnemyLook.Status.Slow: // snowflake: three crossed bars
+                        c.Line(24, 10, 24, 38, 3.5f, w);
+                        c.Line(12, 17, 36, 31, 3.5f, w);
+                        c.Line(12, 31, 36, 17, 3.5f, w);
+                        c.Circle(24, 24, 4, w);
+                        break;
+                }
+                return c.ToSprite("status" + i);
+            });
+        }
     }
 }

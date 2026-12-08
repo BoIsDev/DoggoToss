@@ -98,6 +98,19 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SlowedEnemy_ShowsASnowflakeBadge()
+        {
+            BagOnly("water-balloon");
+            yield return StartPaused();
+            Flow.Battle.DebugPlaceEnemy('B', 0.5f, 1);
+            Assert.That(StepUntil(CombatEventType.Hit), Is.True);
+            _run.Battle.Sync(Flow.Battle);
+            var v = _run.Battle.ViewOfEnemy(_lastEnemy);
+            Assert.That(v, Is.Not.Null);
+            Assert.That(v.ShownStatus, Is.EqualTo(EnemyLook.Status.Slow), "a soaked enemy wears the slow badge");
+        }
+
+        [UnityTest]
         public IEnumerator Hit_ShowsTheToysOwnDebris()
         {
             BagOnly("fish-toy");
