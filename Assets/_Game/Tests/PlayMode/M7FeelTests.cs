@@ -98,6 +98,18 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Hit_ShowsTheToysOwnDebris()
+        {
+            BagOnly("fish-toy");
+            yield return StartPaused();
+            _run.Battle.Particles.Clear();
+            Flow.Battle.DebugPlaceEnemy('B', 0.5f, 1);
+            Assert.That(StepUntil(CombatEventType.Hit), Is.True);
+            Assert.That(_run.Battle.LastHitFx, Is.EqualTo("fish-toy"), "the hit knows which toy landed it");
+            Assert.That(_run.Battle.Particles.ActiveCount, Is.GreaterThanOrEqualTo(WeaponFx.For("fish-toy").BitCount), "water drops at the hit");
+        }
+
+        [UnityTest]
         public IEnumerator Kill_PopsInsteadOfVanishing_ThenReturnsToThePool()
         {
             BagOnly("tennis-ball");

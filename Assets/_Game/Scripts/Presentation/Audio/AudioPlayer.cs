@@ -73,11 +73,17 @@ namespace DoggoToss.Presentation
 
         void OnDestroy() { if (_instance == this) _instance = null; }
 
-        public static void Play(Sfx s) { if (_instance != null) _instance.PlayInternal(s); }
+        public static void Play(Sfx s) { if (_instance != null) _instance.PlayInternal(s, 1f); }
+
+        /// <summary>Same, at a pitch factor (per-toy voices, kill streaks rising: M7 B/D1).</summary>
+        public static void Play(Sfx s, float pitch) { if (_instance != null) _instance.PlayInternal(s, pitch); }
+
+        /// <summary>Pitch factor of the last voice started (tests).</summary>
+        public static float LastPitch { get; private set; } = 1f;
 
         public static void PlayMusic(bool battle) { if (_instance != null) _instance.SwitchMusic(battle); }
 
-        void PlayInternal(Sfx s)
+        void PlayInternal(Sfx s, float pitch)
         {
             float now = Time.unscaledTime;
             if (now - _lastPlayed[(int)s] < Cooldown) return;
@@ -85,7 +91,8 @@ namespace DoggoToss.Presentation
             var v = _voices[_next];
             _next = (_next + 1) % Voices;
             _rng ^= _rng << 13; _rng ^= _rng >> 17; _rng ^= _rng << 5;
-            v.pitch = 0.95f + (_rng >> 8) * (0.1f / 16777216f);
+            v.pitch = pitch * (0.95f + (_rng >> 8) * (0.1f / 16777216f));
+            LastPitch = pitch;
             v.volume = SfxVolume;
             v.clip = _clips[(int)s];
             v.Play();

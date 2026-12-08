@@ -65,6 +65,12 @@ namespace DoggoToss.Tests.PlayMode
             _bot.Note("END " + State());
             yield return new WaitForSecondsRealtime(1f); // the result opens after the death dust (GD 9.1)
             _bot.Screenshot("result");
+            // A short burst so confetti rain and Doggo's cheer can be judged (one still can't show motion).
+            yield return new WaitForSecondsRealtime(0.5f);
+            _bot.Screenshot("result-b");
+            yield return new WaitForSecondsRealtime(0.5f);
+            _bot.Screenshot("result-c");
+            _bot.Note($"cheering={_run.Battle.Cheering} confetti={_run.Result.Celebrating}");
             _bot.Tap(_bot.ScreenOf((RectTransform)_run.Result.ViewBag.transform));
             yield return null;
             _bot.Screenshot("result-bag");

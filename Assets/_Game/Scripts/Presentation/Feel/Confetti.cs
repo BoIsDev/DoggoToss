@@ -6,7 +6,7 @@ namespace DoggoToss.Presentation
     /// <summary>Victory confetti (M7 A10): pooled paper bits that rain down over the whole screen from above, tumbling and drifting.</summary>
     public sealed class Confetti : MonoBehaviour
     {
-        const int Count = 80;
+        const int Count = 100;
         const float Life = 3.4f, Gravity = 520f;
         static readonly Color32[] Colors =
         {
@@ -47,9 +47,9 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < Count; i++)
             {
                 float a = (i * 37 % 100) / 100f, b = (i * 53 % 100) / 100f; // deterministic variety, no Random
-                // Spread across the whole width; start 40..(40 + 0.6h) above the top so they arrive in waves.
-                _pos[i] = new Vector2(width * (0.03f + 0.94f * ((i * 61 % Count) + a) / Count), -40f - height * 0.6f * b);
-                _vel[i] = new Vector2((a - 0.5f) * 240f, 260f + 220f * b);
+                // Spread across the whole width; start just above the top (up to 0.3h) so the screen fills within a second.
+                _pos[i] = new Vector2(width * (0.03f + 0.94f * ((i * 61 % Count) + a) / Count), -30f - height * 0.3f * b);
+                _vel[i] = new Vector2((a - 0.5f) * 240f, 380f + 260f * b);
                 _spin[i] = (i % 2 == 0 ? 1f : -1f) * (180f + 300f * a);
                 _bits[i].gameObject.SetActive(true);
                 var c = _bits[i].color; c.a = 1f; _bits[i].color = c;

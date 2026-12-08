@@ -113,6 +113,13 @@ namespace DoggoToss.Presentation
 
         /// <summary>Tick of the last IMMUNE label: one splash over many Ice Cubes says it once, not once per cube.</summary>
         int _immuneTick = -1;
+        const float KillStreakWindow = 0.6f;
+        float _lastKillAt = -10f;
+        int _killStreak;
+        /// <summary>Kills in the current quick streak (0 = a lone kill).</summary>
+        public int KillStreak => _killStreak;
+        /// <summary>Id of the toy behind the latest hit (tests: each toy has its own look).</summary>
+        public string LastHitFx { get; private set; }
 
         /// <summary>Toys drawn in the air right now.</summary>
         public int ActiveProjectileCount
@@ -321,6 +328,8 @@ namespace DoggoToss.Presentation
             FlushDying();
             _hurtLeft = 0f;
             _cheering = false;
+            _killStreak = 0;
+            _lastKillAt = -10f;
             _doggo.color = Color.white;
             _critFlashLeft = 0f;
             _critFlash.gameObject.SetActive(false);
@@ -380,31 +389,46 @@ namespace DoggoToss.Presentation
                 switch (e.Type)
                 {
                     case CombatEventType.Throw:
-                        AudioPlayer.Play(Sfx.Throw);
+                    {
+                        var td = ItemOf(sim, e.ItemUid);
+                        AudioPlayer.Play(Sfx.Throw, WeaponFx.For(td?.Id).Pitch); // each toy has its own voice (M7 B)
                         break;
+                    }
                     case CombatEventType.Hit:
-                        AudioPlayer.Play(e.Crit ? Sfx.Crit : Sfx.Hit);
+                    {
+                        var hd = ItemOf(sim, e.ItemUid);
+                        var fx = WeaponFx.For(hd?.Id);
+                        LastHitFx = hd?.Id;
+                        bool immune = e.Code != '\0' && (sim.Balance.Enemy(e.Code).Skills & EnemySkill.ImmuneControl) != 0;
+                        AudioPlayer.Play(e.Crit ? Sfx.Crit : Sfx.Hit, fx.Pitch);
                         if (_byId.TryGetValue(e.EnemyId, out var hit)) hit.Hit();
                         {
                             float w = _map.EnemyWidth(e.Pos.Y, false);
                             var mid = at - new Vector2(0f, w * 0.5f);
                             if (e.Crit) { Impacts.Hit(mid, CritSpark, w * 1.3f, 0.2f); FlashScreen(0.08f); }
-                            else Impacts.Hit(mid, HitSpark, w * 0.7f);
+                            else Impacts.Hit(mid, fx.Spark, w * fx.SparkScale);
+                            // The toy's own debris: tennis fuzz, water drops, mud, kibble crumbs (M7 B).
+                            if (!Juice.ReduceMotion) Particles.Burst(mid, fx.Bits, fx.BitCount, fx.BitSpeed);
+                            if (hd != null && hd.Id == "rope-knot" && !immune) _texts.Spawn(WeaponFx.Tied, mid - new Vector2(0f, w * 0.9f), fx.Spark, 30);
                         }
                         if (e.Code != '\0' && _immuneTick != sim.TickCount && (sim.Balance.Enemy(e.Code).Skills & EnemySkill.ImmuneControl) != 0
-                            && IsControl(ItemOf(sim, e.ItemUid)))
+                            && IsControl(hd))
                         {
                             _immuneTick = sim.TickCount;
                             _texts.Spawn(ImmuneText, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.35f), ImmuneColor, 30);
                         }
                         _texts.ShowHit(e.EnemyId, e.Amount, e.Crit, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.05f));
                         break;
+                    }
                     case CombatEventType.Dodge:
                         AudioPlayer.Play(Sfx.Dodge);
                         _texts.Spawn("DODGE", at, new Color32(0xBF, 0xE4, 0xFF, 0xFF), 36); // light blue, dark outline (M7 A8)
                         break;
                     case CombatEventType.Kill:
-                        AudioPlayer.Play(Sfx.Death);
+                        // M7 D1: kills close together climb a semitone each (up to +6) - a combo you can hear.
+                        _killStreak = Time.unscaledTime - _lastKillAt < KillStreakWindow ? Mathf.Min(_killStreak + 1, 6) : 0;
+                        _lastKillAt = Time.unscaledTime;
+                        AudioPlayer.Play(Sfx.Death, Mathf.Pow(2f, _killStreak / 12f));
                         if (_byId.TryGetValue(e.EnemyId, out var dead)) dead.Killed = true; // pops instead of vanishing
                         {
                             float w = _map.EnemyWidth(e.Pos.Y, e.Code == 'K');
@@ -437,8 +461,21 @@ namespace DoggoToss.Presentation
                         if (d == null) break;
                         // Real radii from GD 4.2 in screen pixels (x scale), drawn as a ground ellipse.
                         if (d.Id == "water-balloon") Rings.Spawn(at, 0.18f * _map.Width, WaterRing, d.Id);
-                        else if (d.Id == "rubber-chicken") Rings.Spawn(at, 0.12f * _map.Width, ChickenRing, d.Id);
+                        else if (d.Id == "rubber-chicken")
+                        {
+                            Rings.Spawn(at, 0.12f * _map.Width, ChickenRing, d.Id);
+                            _texts.Spawn(WeaponFx.Squeak, at - new Vector2(0f, 0.06f * _map.Height), WeaponFx.For(d.Id).Spark, 34);
+                        }
                         else if (d.Id == "mud-ball") Rings.Spawn(at, 0.06f * _map.Width, MudRing, d.Id);
+                        break;
+                    }
+                    case CombatEventType.TrapTriggered:
+                    {
+                        // Banana: the victim slips - a word and a little burst of stars.
+                        var bd = ItemOf(sim, e.ItemUid);
+                        var bfx = WeaponFx.For(bd?.Id);
+                        if (bfx.Word.Length > 0) _texts.Spawn(bfx.Word, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.2f), bfx.Spark, 34);
+                        Impacts.Sparkle(at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 0.5f), bfx.Spark, 3, _map.EnemyWidth(e.Pos.Y, false) * 0.25f);
                         break;
                     }
                     case CombatEventType.Spawn:
