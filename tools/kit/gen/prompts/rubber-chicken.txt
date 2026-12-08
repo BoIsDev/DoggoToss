@@ -1,0 +1,5 @@
+Create a sprite sheet of ONE toy weapon for the mobile game "Doggo Toss" shown at 4 upgrade ranks, left to right in a single row on a 2048x512 canvas (4 cells of 512x512, one item centred per cell).
+Style (match the existing "Doggo Toss" kit): cute chunky cartoon game sticker style, thick dark-brown outlines, soft cel shading with glossy highlights, saturated warm colors, mobile game asset quality. Plain flat pure white background (#FFFFFF) everywhere: no glow, no vignette, no gradient, no shadows on the ground, no text, no frames, every element fully inside its cell with generous empty margin.
+Rank progression: rank 1 is the plain toy; rank 2 adds a coloured band or trim; rank 3 adds gems or extra parts; rank 4 is the deluxe gold-trimmed version with a paw emblem. The silhouette stays recognisable and keeps the same shape at every rank.
+Item: a squeaky yellow rubber chicken toy, standing, cartoon beak open (thrown to push enemies back)
+Shape: tall, 1 wide x 2 high (portrait). Fill the cell with that shape only (it is placed over that many backpack squares).
