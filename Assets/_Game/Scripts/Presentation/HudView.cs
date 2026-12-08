@@ -12,6 +12,7 @@ namespace DoggoToss.Presentation
         Text _coins;
         Text _wave;
         RectTransform _barFill, _barChip;
+        Image _waveBadge, _wallet, _coinIcon;
         float _chipFraction = 1f, _targetFraction = 1f;
         float _barWidth;
         Button _pause;
@@ -44,6 +45,29 @@ namespace DoggoToss.Presentation
             view.DevButton.gameObject.SetActive(Debug.isDebugBuild);
             view.SettingsButton = UiFactory.Button("Settings", rt, "Settings", ItemPalette.Panel, () => view.SettingsClicked?.Invoke(), out var settingsLabel);
             settingsLabel.fontSize = 26;
+            foreach (var b in new[] { view._pause, view._speed, view.DevButton, view.SettingsButton }) UiSkin.Plaque(b);
+            UiSkin.Sliced(bar, KitArt.Gui(KitGui.HpTrack), 9f);
+            UiSkin.Sliced(view._barFill.GetComponent<Image>(), KitArt.Gui(KitGui.HpFill), 9f);
+            view._waveBadge = UiFactory.Image("WaveBadge", rt, Color.clear);
+            UiSkin.Sliced(view._waveBadge, KitArt.Gui(KitGui.WaveBadge), 40f);
+            view._waveBadge.enabled = view._waveBadge.sprite != null;
+            view._waveBadge.transform.SetSiblingIndex(view._wave.transform.GetSiblingIndex());
+            view._wallet = UiFactory.Image("Wallet", rt, Color.clear);
+            UiSkin.Sliced(view._wallet, KitArt.Gui(KitGui.Wallet), 26f);
+            view._wallet.enabled = view._wallet.sprite != null;
+            view._wallet.transform.SetSiblingIndex(view._coins.transform.GetSiblingIndex());
+            view._coinIcon = UiFactory.Image("PawCoin", rt, Color.white);
+            view._coinIcon.sprite = KitArt.Gui(KitGui.PawCoin);
+            view._coinIcon.preserveAspect = true;
+            view._coinIcon.enabled = view._coinIcon.sprite != null;
+            if (view._wallet.enabled)
+            {
+                // Light number on the dark wallet.
+                view._coins.color = Color.white;
+                var o = view._coins.gameObject.AddComponent<Outline>();
+                o.effectColor = new Color32(0x4A, 0x2C, 0x14, 0xFF);
+                o.effectDistance = new Vector2(2f, -2f);
+            }
             view.SetBattleControls(false, false, 1f);
             return view;
         }
@@ -56,7 +80,11 @@ namespace DoggoToss.Presentation
             _barWidth = width * 0.38f;
             UiFactory.Place((RectTransform)_hp.transform.parent.Find("HpBar"), m, m + 56, _barWidth, 18);
             UiFactory.Place((RectTransform)_wave.transform, width * 0.4f, m, width * 0.2f, 50);
-            UiFactory.Place((RectTransform)_coins.transform, width * 0.6f, m, width * 0.4f - m, 50);
+            UiFactory.Place((RectTransform)_coins.transform, width * 0.6f, m, width * 0.4f - m - 18f, 50);
+            const float walletW = 220f;
+            UiFactory.Place((RectTransform)_wallet.transform, width - m - walletW, m - 2f, walletW, 54f);
+            UiFactory.Place((RectTransform)_coinIcon.transform, width - m - walletW - 18f, m - 8f, 66f, 66f);
+            UiFactory.Place((RectTransform)_waveBadge.transform, width * 0.4f - 18f, m - 6f, width * 0.2f + 36f, 62f);
             UiFactory.Place((RectTransform)_pause.transform, width - m - 150, m + 52, 150, 48);
             UiFactory.Place((RectTransform)_speed.transform, width - m - 150 - 8 - 90, m + 52, 90, 48);
             UiFactory.Place((RectTransform)DevButton.transform, width * 0.45f, m + 52, 90, 44);
@@ -79,7 +107,7 @@ namespace DoggoToss.Presentation
             if (run.Coins != _shownCoins)
             {
                 _shownCoins = run.Coins;
-                _coins.text = $"Coins {run.Coins}";
+                _coins.text = _coinIcon.enabled ? run.Coins.ToString() : $"Coins {run.Coins}"; // the paw coin says "coins"
             }
         }
 

@@ -16,7 +16,10 @@ namespace DoggoToss.Presentation
             var rt = UiFactory.Rect("Stash", parent);
             var view = rt.gameObject.AddComponent<StashView>();
             for (int i = 0; i < Stash.Capacity; i++)
+            {
                 view._slots[i] = UiFactory.Image($"Slot{i}", rt, ItemPalette.Panel);
+                UiSkin.Panel(view._slots[i], 14f);
+            }
             return view;
         }
 
@@ -42,9 +45,9 @@ namespace DoggoToss.Presentation
 
         public void ClearHighlight()
         {
-            foreach (var s in _slots) s.color = ItemPalette.Panel;
+            foreach (var s in _slots) UiSkin.Tint(s, null);
         }
 
-        public void Highlight(int slot, Color color) => _slots[slot].color = color;
+        public void Highlight(int slot, Color color) => UiSkin.Tint(_slots[slot], color);
     }
 }

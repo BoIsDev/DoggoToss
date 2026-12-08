@@ -20,7 +20,7 @@ tap (672.50, 1313.50) -> Tile(0,0)
 tap (531.00, 1832.00) -> Dev
 debug open=True
 tap (540.00, 1664.00) -> +Biscuit
-drag (93.32, 272.00) -> (672.50, 945.70) starting on Tile(0,0)
+drag (93.26, 272.00) -> (672.50, 945.70) starting on Tile(0,0)
 after biscuit phase=Prepare wave=1 hp=100 coins=18 bag=[bone-boomerangL1,tennis-ballL1,water-balloonL1,bone-biscuitL1] stash=[] tennisBuffed=True
 tap (86.57, 1726.00) -> +Tennis
 drag (116.00, 272.00) -> (672.50, 1210.70) starting on Tile(0,0)
@@ -37,19 +37,19 @@ drag (672.50, 1313.50) -> (342.64, 84.00) starting on Tile(0,0)
 drag (676.50, 1048.50) -> (342.64, 84.00) starting on Tile(0,0)
 drag (937.50, 1313.50) -> (342.64, 84.00) starting on Tile(0,0)
 tap (388.86, 1726.00) -> +Frisbee
-drag (93.52, 294.48) -> (142.50, 1210.70) starting on Tile(0,0)
+drag (93.53, 294.47) -> (142.50, 1210.70) starting on Tile(0,0)
 tap (86.57, 1664.00) -> +Kibble
-drag (87.55, 300.45) -> (672.50, 1210.70) starting on Tile(0,0)
+drag (87.35, 300.65) -> (672.50, 1210.70) starting on Tile(0,0)
 tap (540.00, 1726.00) -> +Fish
-drag (89.74, 272.00) -> (142.50, 680.70) starting on Tile(0,0)
+drag (92.01, 272.00) -> (142.50, 680.70) starting on Tile(0,0)
 tap (691.14, 1664.00) -> +Jar
-drag (88.25, 299.75) -> (672.50, 680.70) starting on Tile(0,0)
+drag (88.05, 299.95) -> (672.50, 680.70) starting on Tile(0,0)
 tap (691.14, 1726.00) -> +Water
 drag (116.00, 272.00) -> (142.50, 415.70) starting on Tile(0,0)
 tap (237.71, 1664.00) -> +Mud
 drag (116.00, 272.00) -> (407.50, 415.70) starting on Tile(0,0)
 tap (388.86, 1726.00) -> +Frisbee
-drag (93.50, 294.50) -> (142.50, 1210.70) starting on Tile(0,0)
+drag (93.52, 294.48) -> (142.50, 1210.70) starting on Tile(0,0)
 late-game bag phase=Prepare wave=1 hp=100 coins=49 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
 screenshot docs/superpowers/evidence/playtest/08-late-game-bag.png
 visual playtest: HP raised to watch all five waves
@@ -59,7 +59,7 @@ tap (863.00, 1830.00) -> Speed
 tap (863.00, 1830.00) -> Speed
 screenshot docs/superpowers/evidence/playtest/09-wave1-t06.png
 screenshot docs/superpowers/evidence/playtest/10-wave1-t22.png
-wave1 ended after 6.9s real, sim 27.0s: phase=Prepare wave=2 hp=100000 coins=63 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
+wave1 ended after 6.6s real, sim 26.2s: phase=Prepare wave=2 hp=100000 coins=63 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
 tap (876.64, 84.00) -> BattleButton
 wave2 started phase=Battle wave=2 hp=100000 coins=63 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
 screenshot docs/superpowers/evidence/playtest/11-wave2-t06.png
@@ -68,18 +68,18 @@ wave2 ended after 9.4s real, sim 36.7s: phase=Prepare wave=3 hp=100000 coins=79 
 tap (876.64, 84.00) -> BattleButton
 wave3 started phase=Battle wave=3 hp=100000 coins=79 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
 screenshot docs/superpowers/evidence/playtest/13-wave3-t06.png
-screenshot docs/superpowers/evidence/playtest/14-wave3-t21.png
-wave3 ended after 9.7s real, sim 37.9s: phase=Prepare wave=4 hp=100000 coins=97 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
+screenshot docs/superpowers/evidence/playtest/14-wave3-t22.png
+wave3 ended after 9.4s real, sim 36.9s: phase=Prepare wave=4 hp=100000 coins=97 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
 tap (876.64, 84.00) -> BattleButton
 wave4 started phase=Battle wave=4 hp=100000 coins=97 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
 screenshot docs/superpowers/evidence/playtest/15-wave4-t06.png
 screenshot docs/superpowers/evidence/playtest/16-wave4-t22.png
-wave4 ended after 13.8s real, sim 53.6s: phase=Prepare wave=5 hp=99840 coins=117 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
+wave4 ended after 14.3s real, sim 55.7s: phase=Prepare wave=5 hp=99820 coins=117 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
 tap (876.64, 84.00) -> BattleButton
-wave5 started phase=Battle wave=5 hp=99840 coins=117 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
+wave5 started phase=Battle wave=5 hp=99820 coins=117 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
 screenshot docs/superpowers/evidence/playtest/17-wave5-t06.png
 screenshot docs/superpowers/evidence/playtest/18-wave5-t22.png
-wave5 ended after 14.5s real, sim 56.9s: phase=Victory wave=5 hp=99560 coins=117 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
+wave5 ended after 14.6s real, sim 56.9s: phase=Victory wave=5 hp=99520 coins=117 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[]
 screenshot docs/superpowers/evidence/playtest/19-result.png
 tap (540.00, 882.00) -> PlayAgain
 after play again phase=Prepare wave=1 hp=100 coins=18 bag=[bone-boomerangL1,tennis-ballL1] stash=[water-balloon]

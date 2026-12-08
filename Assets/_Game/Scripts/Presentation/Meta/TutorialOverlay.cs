@@ -45,6 +45,7 @@ namespace DoggoToss.Presentation
             t._text.resizeTextMinSize = 18;
             t._text.resizeTextMaxSize = 32;
             t.SkipButton = UiFactory.Button("Skip", t._bubble, "Skip", ItemPalette.Panel, t.Skip, out _);
+            UiSkin.Plaque(t.SkipButton);
             rt.gameObject.SetActive(false);
             return t;
         }

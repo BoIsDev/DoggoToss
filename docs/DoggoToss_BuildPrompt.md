@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **1. Brainstorm M5** (chế độ tự chạy theo yêu cầu người dùng — không hỏi, tự test, tự chơi, tự sửa) |
-| Milestone | M4a Look & Feel + M4b Tutorial & Settings **xong, đã merge `main`** → tiếp **M5 — hiệu năng (GC presentation, atlas, texture non-readable), build Android/iOS, haptic qua plugin native, checklist GD 10.1** |
-| Spec mới nhất | `docs/superpowers/specs/2026-12-07-m4b-tutorial-settings-design.md` (M5 chưa có spec) |
-| Plan mới nhất | `docs/superpowers/plans/2026-12-07-m4b-tutorial-settings.md` (đã xong) |
-| Task tiếp theo | Brainstorm M5 → spec → plan → thực thi. Nợ minor: `docs/superpowers/evidence/m4a-execution-ledger.md` + `m4b-execution-ledger.md` (dòng `minor (deferred)`) |
+| Phase Superpowers đang ở | **1. Brainstorm M5** (đã hỏi người dùng: có máy thật/Xcode không — chờ trả lời) |
+| Milestone | M4a/M4b + **M4c Kit Art xong, đã merge `main`** (art thật từ bộ asset GD) → tiếp **M5 — hiệu năng (atlas GUI, nén ASTC, GC presentation), build Android/iOS, haptic, checklist GD 10.1** |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m4c-kit-art-design.md` (M5 chưa có spec) |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m4c-kit-art.md` (đã xong) |
+| Task tiếp theo | Brainstorm M5. Máy có module Android + NDK; chưa có Xcode (chỉ CLT), chưa có thiết bị/adb. Art: `tools/kit/import_kit.py` + `docs/kit/README.md`. Nợ minor: ledger m4a/m4b/m4c |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-08** — M4c Kit Art xong (5 task, TDD), merge vào `main`. Dùng bộ asset của GD (chọn 122/≈300 file, 9.4 MB thay vì zip 48 MB): 7 đồ chơi × 4 cấp sao (ảnh theo cấp thay viền), 6 quái + silhouette chớp trắng, Doggo animation idle/ném (frame thả đúng 0.625 s của sim), GUI 9-slice (khung ba lô, ô, stash, Supplies, thẻ shop, nút xanh/plaque, HP bar, ví + paw coin, huy hiệu wave, icon đóng/reroll), nền cỏ lát. Món/quái chưa có art giữ art procedural. Test: EditMode 373/373, PlayMode 67/67 (+2 bot thắng run). Sửa khi chơi thử: icon thẻ shop đè tên/giá, panel trong mờ, số xu khó đọc. Final review (opus): 0 Critical; sửa màu preview stash bị che, tải trước art quái.
 
 - **2026-12-07** — M4b Tutorial & Settings xong (6 task, TDD), merge vào `main`. Tutorial 3 bước tại chỗ lần chơi đầu (Water vào bag → chạm thẻ shop → Battle), không chặn thao tác, có Skip, nhớ bằng PlayerPrefs, "Replay tutorial" trong Settings. Màn Settings (nút HUD): Music/Sound 0–100% bước 10%, Reduce Motion, lưu ngay; mở giữa trận thì tạm dừng, đóng thì trả về trạng thái cũ. Haptic hoãn sang M5 (Unity chỉ có rung 400 ms). Test: EditMode 361/361, PlayMode 57/57 (+2 bot). Playtest phát hiện & sửa: khung sáng tutorial lệch nửa màn hình. Final review (opus): 0 Critical; sửa bong bóng che stash/Skip đè ô, test phụ thuộc PlayerPrefs của máy, Replay trong trận, hint Water khi đã bán.
 

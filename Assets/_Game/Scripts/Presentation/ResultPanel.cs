@@ -18,8 +18,10 @@ namespace DoggoToss.Presentation
             var panel = dim.gameObject.AddComponent<ResultPanel>();
             var box = UiFactory.Image("Box", dim.transform, ItemPalette.Background);
             panel._box = (RectTransform)box.transform;
+            UiSkin.Panel(box, 30f);
             panel._title = UiFactory.Text("Title", box.transform, "", 56, TextAnchor.MiddleCenter, ItemPalette.Ink);
             panel.PlayAgain = UiFactory.Button("PlayAgain", box.transform, "Play again", ItemPalette.Valid, onPlayAgain, out _);
+            UiSkin.Primary(panel.PlayAgain);
             dim.gameObject.SetActive(false);
             return panel;
         }

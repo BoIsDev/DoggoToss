@@ -15,6 +15,7 @@ namespace DoggoToss.Presentation
         readonly Text[] _prices = new Text[3];
         readonly GameObject[] _sold = new GameObject[3];
         Text _rerollLabel;
+        bool _rerollIcon;
 
         public Button RerollButton { get; private set; }
         public string RerollLabel => _rerollLabel.text;
@@ -30,6 +31,7 @@ namespace DoggoToss.Presentation
             {
                 int index = i;
                 v._cards[i] = UiFactory.Button($"Card{i}", rt, "", Color.white, () => v.Tap(index), out var name);
+                UiSkin.Panel(v._cards[i].image, 16f);
                 v._names[i] = name;
                 var icon = UiFactory.Image("Icon", v._cards[i].transform, Color.white);
                 icon.preserveAspect = true;
@@ -50,6 +52,19 @@ namespace DoggoToss.Presentation
                 AudioPlayer.Play(v._flow.Shop.Reroll() ? Sfx.Reroll : Sfx.Invalid);
             }, out v._rerollLabel);
             v._rerollLabel.fontSize = 34;
+            UiSkin.Panel(v.RerollButton.image, 16f);
+            var rerollIcon = KitArt.Gui(KitGui.Reroll);
+            if (rerollIcon != null)
+            {
+                var icon = UiFactory.Image("RerollIcon", v.RerollButton.transform, Color.white);
+                icon.sprite = rerollIcon;
+                icon.preserveAspect = true;
+                var ir = (RectTransform)icon.transform;
+                UiFactory.Stretch(ir, 18f);
+                ir.offsetMin = new Vector2(18f, 46f); // leave the bottom for the cost
+                v._rerollLabel.alignment = TextAnchor.LowerCenter;
+                v._rerollIcon = true;
+            }
             return v;
         }
 
@@ -72,6 +87,13 @@ namespace DoggoToss.Presentation
             int font = Mathf.Clamp(Mathf.RoundToInt(card * 0.17f), 14, 32);
             foreach (var n in _names) n.fontSize = font;
             foreach (var p in _prices) p.fontSize = Mathf.RoundToInt(font * 1.15f);
+            // The toy sits between its name (top) and price (bottom) instead of under both.
+            foreach (var icon in _icons)
+            {
+                var ir = (RectTransform)icon.transform;
+                ir.offsetMin = new Vector2(12f, 8f + Mathf.RoundToInt(font * 1.15f) * 1.1f);
+                ir.offsetMax = new Vector2(-12f, -(6f + font * 1.15f));
+            }
         }
 
         public void Refresh()
@@ -82,8 +104,8 @@ namespace DoggoToss.Presentation
             {
                 var card = shop.Cards[i];
                 var img = _cards[i].GetComponent<Image>();
-                img.color = Canvas32.Lighten(ItemPalette.For(card.Item.Id), 0.55f);
-                _icons[i].sprite = ProceduralArt.Item(card.Item.Id);
+                UiSkin.Tint(img, GameArt.HasKitItem(card.Item.Id) ? (Color?)null : Canvas32.Lighten(ItemPalette.For(card.Item.Id), 0.55f));
+                _icons[i].sprite = GameArt.Item(card.Item.Id, 1);
                 _names[i].text = ItemPalette.ShortName(card.Item);
                 _prices[i].text = card.Item.Price.ToString();
                 _prices[i].color = card.Item.Price > _flow.Run.Coins ? (Color)ItemPalette.Invalid : ItemPalette.Ink;
@@ -95,7 +117,7 @@ namespace DoggoToss.Presentation
                 }
                 _sold[i].SetActive(card.Sold);
             }
-            _rerollLabel.text = "↻ " + shop.RerollCost;
+            _rerollLabel.text = (_rerollIcon ? "" : "↻ ") + shop.RerollCost;
             _rerollLabel.color = shop.RerollCost > _flow.Run.Coins ? (Color)ItemPalette.Invalid : ItemPalette.Ink;
         }
 

@@ -33,6 +33,7 @@ namespace DoggoToss.Presentation
             p._boot = boot;
             var box = UiFactory.Image("Box", dim.transform, ItemPalette.Background, raycast: true);
             p._box = (RectTransform)box.transform;
+            UiSkin.Panel(box, 30f);
             UiFactory.Text("Title", box.transform, "Settings", 52, TextAnchor.MiddleCenter, ItemPalette.Ink);
             p._music = UiFactory.Text("MusicLabel", box.transform, "", 36, TextAnchor.MiddleCenter, ItemPalette.Ink);
             p._sfx = UiFactory.Text("SfxLabel", box.transform, "", 36, TextAnchor.MiddleCenter, ItemPalette.Ink);
@@ -43,6 +44,8 @@ namespace DoggoToss.Presentation
             p.ReduceMotionButton = UiFactory.Button("ReduceMotion", box.transform, "", ItemPalette.Panel, () => p.Change(s => s.ReduceMotion = !s.ReduceMotion), out p._motion);
             p.ReplayTutorial = UiFactory.Button("ReplayTutorial", box.transform, "Replay tutorial", ItemPalette.Panel, p.Replay, out _);
             p.CloseButton = UiFactory.Button("Close", box.transform, "Close", ItemPalette.Valid, p.Hide, out _);
+            foreach (var b in new[] { p.MusicDown, p.MusicUp, p.SfxDown, p.SfxUp, p.ReduceMotionButton, p.ReplayTutorial }) UiSkin.Plaque(b);
+            UiSkin.Primary(p.CloseButton);
             dim.gameObject.SetActive(false);
             return p;
         }

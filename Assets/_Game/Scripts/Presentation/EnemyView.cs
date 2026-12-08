@@ -45,8 +45,8 @@ namespace DoggoToss.Presentation
             if (EnemyId != e.Id)
             {
                 EnemyId = e.Id;
-                _body.sprite = ProceduralArt.Enemy(e.Def.Code);
-                _flash.sprite = ProceduralArt.Silhouette(e.Def.Code);
+                _body.sprite = GameArt.Enemy(e.Def.Code);
+                _flash.sprite = GameArt.EnemyFlash(e.Def.Code);
                 _flashLeft = 0f;
                 _flash.color = new Color(1f, 1f, 1f, 0f);
                 _body.color = Color.white;
