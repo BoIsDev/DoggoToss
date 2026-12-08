@@ -13,6 +13,8 @@ namespace DoggoToss.Presentation
         const int HitSlots = 24;
         const float Life = 0.7f;
         const float MergeWindow = 0.3f;
+        /// <summary>Air between stacked labels: crits pop to 1.45× for a moment, so touching boxes still read as one blob.</summary>
+        const float Gap = 8f;
         /// <summary>Hit and crit number sizes (M7 A8: bigger, crits clearly bigger).</summary>
         public const int HitSize = 36, CritSize = 48;
         readonly bool[] _pop = new bool[Size];
@@ -76,8 +78,8 @@ namespace DoggoToss.Presentation
                 {
                     if (j == self || _age[j] >= Life) continue;
                     var b = Box(j);
-                    if (Mathf.Abs(b.center.x - at.x) * 2f >= b.width + w || Mathf.Abs(b.center.y - at.y) * 2f >= b.height + h) continue;
-                    at.y = b.center.y - (b.height + h) / 2f; // just above it (y grows downwards)
+                    if (Mathf.Abs(b.center.x - at.x) * 2f >= b.width + w || Mathf.Abs(b.center.y - at.y) * 2f >= b.height + h + 2f * Gap) continue;
+                    at.y = b.center.y - (b.height + h) / 2f - Gap; // just above it, with air between (y grows downwards)
                     moved = true;
                 }
                 if (!moved) break;
