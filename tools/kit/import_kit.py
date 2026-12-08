@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Fetch the chosen Doggo Toss kit art and scale it to in-game sizes.
+
+Usage: tools/kit/import_kit.py [--raw DIR]   (needs Pillow)
+Reads docs/kit/manifest.json + docs/kit/hero-animation.json (the kit's own metadata), downloads each chosen
+PNG once into the raw cache (default ~/.cache/doggo-kit), and writes resized copies under
+Assets/_Game/Resources/Kit/. Re-running gives the same files.
+"""
+import argparse, json, os, sys, urllib.request
+from PIL import Image
+
+BASE = "https://zoo-shoot-game-docs.vercel.app/"
+OUT = "Assets/_Game/Resources/Kit"
+SKIP = {"painted-icons-play", "painted-icons-help", "painted-icons-control-button", "map-assets-meadow-map"}
+# longest side in px, per group: sized to how big each thing is drawn on a 1080x1920 screen
+MAX = {"Items": 512, "Enemies": 256, "Gui": 512, "Map": 512, "Doggo": 224}
+GROUP = {"items": "Items", "enemies": "Enemies", "hero": "Doggo", "gui": "Gui", "map": "Map"}
+
+
+def fetch(rel, raw):
+    path = os.path.join(raw, rel)
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with urllib.request.urlopen(BASE + rel) as r, open(path, "wb") as f:
+            f.write(r.read())
+    return path
+
+
+def scale(src, dst, longest):
+    im = Image.open(src).convert("RGBA")
+    k = min(1.0, longest / max(im.size))
+    if k < 1.0:
+        im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    im.save(dst, optimize=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--raw", default=os.path.expanduser("~/.cache/doggo-kit"))
+    a = ap.parse_args()
+    m = json.load(open("docs/kit/manifest.json"))
+    h = json.load(open("docs/kit/hero-animation.json"))
+    jobs = []
+    for asset in m["assets"]:
+        if asset["id"] in SKIP or asset["category"] == "hero":
+            continue  # the hero still is replaced by the animation frames
+        g = GROUP[asset["category"]]
+        jobs.append((asset["file"], f"{g}/{os.path.basename(asset['file'])}", MAX[g]))
+    for clip, c in h["clips"].items():
+        seen = set()
+        for fr in c["frames"]:
+            if fr["sourceFrame"] in seen:
+                continue  # idle plays 0..26..1: keep each picture once
+            seen.add(fr["sourceFrame"])
+            jobs.append((fr["file"], f"Doggo/{os.path.basename(fr['file'])}", MAX["Doggo"]))
+    for rel, out, longest in jobs:
+        scale(fetch(rel, a.raw), os.path.join(OUT, out), longest)
+    print(f"{len(jobs)} files -> {OUT}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

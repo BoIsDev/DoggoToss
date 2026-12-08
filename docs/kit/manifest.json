@@ -1,0 +1,2013 @@
+{
+  "version": 3,
+  "title": "Doggo Toss · Cute prototype kit",
+  "created": "2026-09-21",
+  "notes": [
+    "User references processed with built-in imagegen background extraction; GUI newly generated.",
+    "Individual static PNG sprites; no frame-by-frame animation implied.",
+    "Sizes are normalized export canvases, not new native detail. Source cutouts included.",
+    "Equipment: 7 active item families × 4 ranks. Fixed orientation; bagCells is the occupied footprint, bagShape only its bounding box. Shaped source overrides match the silhouette to cells; cleanup overrides remove decorative debris.",
+    "Active art: only seven gameplay weapon families, six enemies, generated GUI and map; retired geometry GUI removed."
+  ],
+  "assets": [
+    {
+      "id": "tennis-ball",
+      "label": "Bóng tennis",
+      "category": "items",
+      "file": "assets/512x512/Weapon/tennis-ball.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 38,
+        "width": 448,
+        "height": 436
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1448x1086/Source/items-transparent.png",
+      "sourceCrop": {
+        "x": 56,
+        "y": 108,
+        "width": 253,
+        "height": 246
+      },
+      "alpha": true,
+      "antialiasedPixels": 48325,
+      "bagShape": [
+        1,
+        1
+      ],
+      "prototype": true,
+      "rank": 1,
+      "baseId": "tennis-ball",
+      "bagCells": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "bone-boomerang",
+      "label": "Xương boomerang",
+      "category": "items",
+      "file": "assets/512x512/Weapon/bone-boomerang.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 44,
+        "width": 448,
+        "height": 424
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-shapes-bone-boomerang-star-1.png",
+      "sourceCrop": {
+        "x": 65,
+        "y": 83,
+        "width": 1109,
+        "height": 1049
+      },
+      "alpha": true,
+      "antialiasedPixels": 586102,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "rank": 1,
+      "baseId": "bone-boomerang",
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "frisbee",
+      "label": "Đĩa bay",
+      "category": "items",
+      "file": "assets/512x512/Weapon/frisbee.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 83,
+        "width": 448,
+        "height": 347
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1448x1086/Source/items-transparent.png",
+      "sourceCrop": {
+        "x": 740,
+        "y": 80,
+        "width": 342,
+        "height": 265
+      },
+      "alpha": true,
+      "antialiasedPixels": 65704,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "rank": 1,
+      "baseId": "frisbee",
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "fish-toy",
+      "label": "Cá đồ chơi",
+      "category": "items",
+      "file": "assets/512x512/Weapon/fish-toy.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 136,
+        "width": 448,
+        "height": 240
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-shapes-fish-toy-star-1.png",
+      "sourceCrop": {
+        "x": 66,
+        "y": 309,
+        "width": 1141,
+        "height": 610
+      },
+      "alpha": true,
+      "antialiasedPixels": 469516,
+      "bagShape": [
+        2,
+        1
+      ],
+      "prototype": true,
+      "rank": 1,
+      "baseId": "fish-toy",
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "banana-peel",
+      "label": "Vỏ chuối",
+      "category": "items",
+      "file": "assets/512x512/Weapon/banana-peel.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 73,
+        "width": 448,
+        "height": 366
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1448x1086/Source/items-transparent.png",
+      "sourceCrop": {
+        "x": 371,
+        "y": 388,
+        "width": 351,
+        "height": 287
+      },
+      "alpha": true,
+      "antialiasedPixels": 48404,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "rank": 1,
+      "baseId": "banana-peel",
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "water-balloon",
+      "label": "Bóng nước",
+      "category": "items",
+      "file": "assets/512x512/Weapon/water-balloon.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 69,
+        "y": 32,
+        "width": 374,
+        "height": 448
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-cleanups-water-balloon-star-1.png",
+      "sourceCrop": {
+        "x": 88,
+        "y": 105,
+        "width": 868,
+        "height": 1041
+      },
+      "alpha": true,
+      "antialiasedPixels": 632217,
+      "bagShape": [
+        1,
+        1
+      ],
+      "prototype": true,
+      "rank": 1,
+      "baseId": "water-balloon",
+      "bagCells": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "bone-biscuit",
+      "label": "Bánh xương",
+      "category": "items",
+      "file": "assets/512x512/Weapon/bone-biscuit.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 142,
+        "width": 448,
+        "height": 228
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-shapes-bone-biscuit-star-1.png",
+      "sourceCrop": {
+        "x": 44,
+        "y": 345,
+        "width": 1165,
+        "height": 594
+      },
+      "alpha": true,
+      "antialiasedPixels": 551653,
+      "bagShape": [
+        2,
+        1
+      ],
+      "prototype": true,
+      "rank": 1,
+      "baseId": "bone-biscuit",
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "slime-blue",
+      "label": "Slime xanh",
+      "category": "enemies",
+      "file": "assets/512x512/Enemy/slime-blue.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 141,
+        "width": 448,
+        "height": 339
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.9375
+      },
+      "source": "assets/1448x1086/Source/enemies-a-transparent.png",
+      "sourceCrop": {
+        "x": 40,
+        "y": 148,
+        "width": 272,
+        "height": 206
+      },
+      "alpha": true,
+      "antialiasedPixels": 41005,
+      "bagShape": null,
+      "prototype": null
+    },
+    {
+      "id": "slime-red",
+      "label": "Slime đỏ",
+      "category": "enemies",
+      "file": "assets/512x512/Enemy/slime-red.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 61,
+        "width": 448,
+        "height": 419
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.9375
+      },
+      "source": "assets/1448x1086/Source/enemies-a-transparent.png",
+      "sourceCrop": {
+        "x": 343,
+        "y": 81,
+        "width": 291,
+        "height": 272
+      },
+      "alpha": true,
+      "antialiasedPixels": 51937,
+      "bagShape": null,
+      "prototype": null
+    },
+    {
+      "id": "monkey",
+      "label": "Khỉ tinh nghịch",
+      "category": "enemies",
+      "file": "assets/512x512/Enemy/monkey.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 71,
+        "width": 448,
+        "height": 409
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.9375
+      },
+      "source": "assets/1448x1086/Source/enemies-a-transparent.png",
+      "sourceCrop": {
+        "x": 672,
+        "y": 55,
+        "width": 334,
+        "height": 305
+      },
+      "alpha": true,
+      "antialiasedPixels": 66271,
+      "bagShape": null,
+      "prototype": null
+    },
+    {
+      "id": "chicken",
+      "label": "Gà quậy",
+      "category": "enemies",
+      "file": "assets/512x512/Enemy/chicken.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 54,
+        "width": 448,
+        "height": 426
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.9375
+      },
+      "source": "assets/1448x1086/Source/enemies-a-transparent.png",
+      "sourceCrop": {
+        "x": 1068,
+        "y": 48,
+        "width": 333,
+        "height": 317
+      },
+      "alpha": true,
+      "antialiasedPixels": 61910,
+      "bagShape": null,
+      "prototype": null
+    },
+    {
+      "id": "turtle",
+      "label": "Rùa",
+      "category": "enemies",
+      "file": "assets/512x512/Enemy/turtle.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 112,
+        "width": 448,
+        "height": 368
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.9375
+      },
+      "source": "assets/1448x1086/Source/enemies-a-transparent.png",
+      "sourceCrop": {
+        "x": 740,
+        "y": 418,
+        "width": 340,
+        "height": 279
+      },
+      "alpha": true,
+      "antialiasedPixels": 60290,
+      "bagShape": null,
+      "prototype": null
+    },
+    {
+      "id": "gorilla",
+      "label": "Vua khỉ",
+      "category": "enemies",
+      "file": "assets/512x512/Enemy/gorilla.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 74,
+        "width": 448,
+        "height": 406
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.9375
+      },
+      "source": "assets/1448x1086/Source/enemies-a-transparent.png",
+      "sourceCrop": {
+        "x": 1003,
+        "y": 630,
+        "width": 438,
+        "height": 397
+      },
+      "alpha": true,
+      "antialiasedPixels": 130380,
+      "bagShape": null,
+      "prototype": null
+    },
+    {
+      "id": "doggo",
+      "label": "Doggo",
+      "category": "hero",
+      "file": "assets/512x640/Character/hero-doggo.png",
+      "width": 512,
+      "height": 640,
+      "contentBounds": {
+        "x": 74,
+        "y": 32,
+        "width": 364,
+        "height": 576
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "source": "assets/1086x1448/Source/hero-transparent.png",
+      "sourceCrop": {
+        "x": 96,
+        "y": 36,
+        "width": 872,
+        "height": 1381
+      },
+      "alpha": true,
+      "antialiasedPixels": 779679,
+      "bagShape": null,
+      "prototype": null
+    },
+    {
+      "id": "tennis-ball-star-2",
+      "baseId": "tennis-ball",
+      "rank": 2,
+      "label": "Bóng tennis · 2 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/tennis-ball-star-2.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 39,
+        "width": 448,
+        "height": 435
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-ranks-tennis-ball-star-2.png",
+      "sourceCrop": {
+        "x": 83,
+        "y": 92,
+        "width": 1083,
+        "height": 1051
+      },
+      "alpha": true,
+      "antialiasedPixels": 877616,
+      "bagShape": [
+        1,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "tennis-ball-star-3",
+      "baseId": "tennis-ball",
+      "rank": 3,
+      "label": "Bóng tennis · 3 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/tennis-ball-star-3.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 33,
+        "width": 448,
+        "height": 446
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-ranks-tennis-ball-star-3.png",
+      "sourceCrop": {
+        "x": 85,
+        "y": 88,
+        "width": 1084,
+        "height": 1079
+      },
+      "alpha": true,
+      "antialiasedPixels": 908187,
+      "bagShape": [
+        1,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "tennis-ball-star-4",
+      "baseId": "tennis-ball",
+      "rank": 4,
+      "label": "Bóng tennis · 4 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/tennis-ball-star-4.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 35,
+        "width": 448,
+        "height": 442
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-ranks-tennis-ball-star-4.png",
+      "sourceCrop": {
+        "x": 67,
+        "y": 74,
+        "width": 1119,
+        "height": 1105
+      },
+      "alpha": true,
+      "antialiasedPixels": 905554,
+      "bagShape": [
+        1,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "bone-boomerang-star-2",
+      "baseId": "bone-boomerang",
+      "rank": 2,
+      "label": "Xương boomerang · 2 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/bone-boomerang-star-2.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 43,
+        "width": 448,
+        "height": 426
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-shapes-bone-boomerang-star-2.png",
+      "sourceCrop": {
+        "x": 118,
+        "y": 142,
+        "width": 1022,
+        "height": 971
+      },
+      "alpha": true,
+      "antialiasedPixels": 472625,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "bone-boomerang-star-3",
+      "baseId": "bone-boomerang",
+      "rank": 3,
+      "label": "Xương boomerang · 3 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/bone-boomerang-star-3.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 34,
+        "width": 448,
+        "height": 445
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-shapes-bone-boomerang-star-3.png",
+      "sourceCrop": {
+        "x": 90,
+        "y": 91,
+        "width": 1070,
+        "height": 1062
+      },
+      "alpha": true,
+      "antialiasedPixels": 553784,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "bone-boomerang-star-4",
+      "baseId": "bone-boomerang",
+      "rank": 4,
+      "label": "Xương boomerang · 4 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/bone-boomerang-star-4.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 50,
+        "width": 448,
+        "height": 412
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-shapes-bone-boomerang-star-4.png",
+      "sourceCrop": {
+        "x": 90,
+        "y": 137,
+        "width": 1077,
+        "height": 991
+      },
+      "alpha": true,
+      "antialiasedPixels": 505295,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "frisbee-star-2",
+      "baseId": "frisbee",
+      "rank": 2,
+      "label": "Đĩa bay · 2 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/frisbee-star-2.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 86,
+        "width": 448,
+        "height": 341
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-ranks-frisbee-star-2.png",
+      "sourceCrop": {
+        "x": 76,
+        "y": 200,
+        "width": 1105,
+        "height": 841
+      },
+      "alpha": true,
+      "antialiasedPixels": 675666,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "frisbee-star-3",
+      "baseId": "frisbee",
+      "rank": 3,
+      "label": "Đĩa bay · 3 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/frisbee-star-3.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 72,
+        "width": 448,
+        "height": 369
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-ranks-frisbee-star-3.png",
+      "sourceCrop": {
+        "x": 66,
+        "y": 152,
+        "width": 1144,
+        "height": 943
+      },
+      "alpha": true,
+      "antialiasedPixels": 802734,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "frisbee-star-4",
+      "baseId": "frisbee",
+      "rank": 4,
+      "label": "Đĩa bay · 4 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/frisbee-star-4.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 83,
+        "width": 448,
+        "height": 346
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-ranks-frisbee-star-4.png",
+      "sourceCrop": {
+        "x": 95,
+        "y": 199,
+        "width": 1080,
+        "height": 835
+      },
+      "alpha": true,
+      "antialiasedPixels": 659895,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "fish-toy-star-2",
+      "baseId": "fish-toy",
+      "rank": 2,
+      "label": "Cá đồ chơi · 2 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/fish-toy-star-2.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 131,
+        "width": 448,
+        "height": 250
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-shapes-fish-toy-star-2.png",
+      "sourceCrop": {
+        "x": 67,
+        "y": 313,
+        "width": 1136,
+        "height": 633
+      },
+      "alpha": true,
+      "antialiasedPixels": 468208,
+      "bagShape": [
+        2,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "fish-toy-star-3",
+      "baseId": "fish-toy",
+      "rank": 3,
+      "label": "Cá đồ chơi · 3 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/fish-toy-star-3.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 132,
+        "width": 448,
+        "height": 249
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1774x887/Source/item-shapes-fish-toy-star-3.png",
+      "sourceCrop": {
+        "x": 287,
+        "y": 113,
+        "width": 1200,
+        "height": 666
+      },
+      "alpha": true,
+      "antialiasedPixels": 532898,
+      "bagShape": [
+        2,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "fish-toy-star-4",
+      "baseId": "fish-toy",
+      "rank": 4,
+      "label": "Cá đồ chơi · 4 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/fish-toy-star-4.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 150,
+        "width": 448,
+        "height": 213
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1774x887/Source/item-shapes-fish-toy-star-4.png",
+      "sourceCrop": {
+        "x": 180,
+        "y": 106,
+        "width": 1423,
+        "height": 678
+      },
+      "alpha": true,
+      "antialiasedPixels": 599508,
+      "bagShape": [
+        2,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "banana-peel-star-2",
+      "baseId": "banana-peel",
+      "rank": 2,
+      "label": "Vỏ chuối · 2 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/banana-peel-star-2.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 69,
+        "width": 448,
+        "height": 375
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-ranks-banana-peel-star-2.png",
+      "sourceCrop": {
+        "x": 67,
+        "y": 158,
+        "width": 1117,
+        "height": 934
+      },
+      "alpha": true,
+      "antialiasedPixels": 514920,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "banana-peel-star-3",
+      "baseId": "banana-peel",
+      "rank": 3,
+      "label": "Vỏ chuối · 3 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/banana-peel-star-3.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 68,
+        "width": 448,
+        "height": 376
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-ranks-banana-peel-star-3.png",
+      "sourceCrop": {
+        "x": 69,
+        "y": 147,
+        "width": 1121,
+        "height": 940
+      },
+      "alpha": true,
+      "antialiasedPixels": 516969,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "banana-peel-star-4",
+      "baseId": "banana-peel",
+      "rank": 4,
+      "label": "Vỏ chuối · 4 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/banana-peel-star-4.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 61,
+        "width": 448,
+        "height": 390
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-ranks-banana-peel-star-4.png",
+      "sourceCrop": {
+        "x": 47,
+        "y": 115,
+        "width": 1166,
+        "height": 1014
+      },
+      "alpha": true,
+      "antialiasedPixels": 581927,
+      "bagShape": [
+        2,
+        2
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "water-balloon-star-2",
+      "baseId": "water-balloon",
+      "rank": 2,
+      "label": "Bóng nước · 2 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/water-balloon-star-2.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 71,
+        "y": 32,
+        "width": 371,
+        "height": 448
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-cleanups-water-balloon-star-2.png",
+      "sourceCrop": {
+        "x": 119,
+        "y": 101,
+        "width": 868,
+        "height": 1048
+      },
+      "alpha": true,
+      "antialiasedPixels": 629750,
+      "bagShape": [
+        1,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "water-balloon-star-3",
+      "baseId": "water-balloon",
+      "rank": 3,
+      "label": "Bóng nước · 3 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/water-balloon-star-3.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 77,
+        "y": 32,
+        "width": 359,
+        "height": 448
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-cleanups-water-balloon-star-3.png",
+      "sourceCrop": {
+        "x": 123,
+        "y": 86,
+        "width": 861,
+        "height": 1075
+      },
+      "alpha": true,
+      "antialiasedPixels": 618976,
+      "bagShape": [
+        1,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "water-balloon-star-4",
+      "baseId": "water-balloon",
+      "rank": 4,
+      "label": "Bóng nước · 4 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/water-balloon-star-4.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 68,
+        "y": 32,
+        "width": 377,
+        "height": 448
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-cleanups-water-balloon-star-4.png",
+      "sourceCrop": {
+        "x": 76,
+        "y": 104,
+        "width": 883,
+        "height": 1048
+      },
+      "alpha": true,
+      "antialiasedPixels": 629164,
+      "bagShape": [
+        1,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "bone-biscuit-star-2",
+      "baseId": "bone-biscuit",
+      "rank": 2,
+      "label": "Bánh xương · 2 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/bone-biscuit-star-2.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 139,
+        "width": 448,
+        "height": 235
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-shapes-bone-biscuit-star-2.png",
+      "sourceCrop": {
+        "x": 40,
+        "y": 337,
+        "width": 1174,
+        "height": 617
+      },
+      "alpha": true,
+      "antialiasedPixels": 577748,
+      "bagShape": [
+        2,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "bone-biscuit-star-3",
+      "baseId": "bone-biscuit",
+      "rank": 3,
+      "label": "Bánh xương · 3 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/bone-biscuit-star-3.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 126,
+        "width": 448,
+        "height": 260
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-shapes-bone-biscuit-star-3.png",
+      "sourceCrop": {
+        "x": 61,
+        "y": 318,
+        "width": 1132,
+        "height": 656
+      },
+      "alpha": true,
+      "antialiasedPixels": 616232,
+      "bagShape": [
+        2,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "bone-biscuit-star-4",
+      "baseId": "bone-biscuit",
+      "rank": 4,
+      "label": "Bánh xương · 4 sao",
+      "category": "items",
+      "file": "assets/512x512/Weapon/bone-biscuit-star-4.png",
+      "width": 512,
+      "height": 512,
+      "contentBounds": {
+        "x": 32,
+        "y": 135,
+        "width": 448,
+        "height": 243
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "source": "assets/1254x1254/Source/item-shapes-bone-biscuit-star-4.png",
+      "sourceCrop": {
+        "x": 43,
+        "y": 312,
+        "width": 1167,
+        "height": 633
+      },
+      "alpha": true,
+      "antialiasedPixels": 606196,
+      "bagShape": [
+        2,
+        1
+      ],
+      "prototype": true,
+      "bagCells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "gameplay-gui-backpack-panel",
+      "file": "assets/1152x1144/Gui/gameplay-backpack-panel.png",
+      "width": 1152,
+      "height": 1144,
+      "source": "assets/1254x1254/Source/gameplay-gui-backpack-panel.png",
+      "crop": [
+        51,
+        52,
+        1152,
+        1144
+      ],
+      "slice": [
+        170,
+        170,
+        170,
+        170
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "category": "gui",
+      "group": "gameplay",
+      "label": "Backpack Panel",
+      "nineSlice": {
+        "top": 170,
+        "right": 170,
+        "bottom": 170,
+        "left": 170
+      },
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "gameplay-gui-supplies-panel",
+      "file": "assets/1837x724/Gui/gameplay-supplies-panel.png",
+      "width": 1837,
+      "height": 724,
+      "source": "assets/1905x826/Source/gameplay-gui-supplies-panel.png",
+      "crop": [
+        34,
+        46,
+        1837,
+        724
+      ],
+      "slice": [
+        130,
+        160,
+        200,
+        160
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "category": "gui",
+      "group": "gameplay",
+      "label": "Supplies Panel",
+      "nineSlice": {
+        "top": 130,
+        "right": 160,
+        "bottom": 200,
+        "left": 160
+      },
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "gameplay-gui-button-primary",
+      "file": "assets/1872x552/Gui/gameplay-button-primary.png",
+      "width": 1872,
+      "height": 552,
+      "source": "assets/1983x793/Source/gameplay-gui-button-primary.png",
+      "crop": [
+        56,
+        120,
+        1872,
+        552
+      ],
+      "slice": [
+        180,
+        300,
+        180,
+        300
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "category": "gui",
+      "group": "gameplay",
+      "label": "Button Primary",
+      "nineSlice": {
+        "top": 180,
+        "right": 300,
+        "bottom": 180,
+        "left": 300
+      },
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "gameplay-gui-button-secondary",
+      "file": "assets/1259x839/Gui/gameplay-button-secondary.png",
+      "width": 1259,
+      "height": 839,
+      "source": "assets/1341x1173/Source/gameplay-gui-button-secondary.png",
+      "crop": [
+        41,
+        158,
+        1259,
+        839
+      ],
+      "slice": [
+        180,
+        180,
+        200,
+        180
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "category": "gui",
+      "group": "gameplay",
+      "label": "Button Secondary",
+      "nineSlice": {
+        "top": 180,
+        "right": 180,
+        "bottom": 200,
+        "left": 180
+      },
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "gameplay-gui-label-plaque",
+      "file": "assets/1899x381/Gui/gameplay-label-plaque.png",
+      "width": 1899,
+      "height": 381,
+      "source": "assets/1983x793/Source/gameplay-gui-label-plaque.png",
+      "crop": [
+        42,
+        190,
+        1899,
+        381
+      ],
+      "slice": [
+        100,
+        180,
+        100,
+        180
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "category": "gui",
+      "group": "gameplay",
+      "label": "Label Plaque",
+      "nineSlice": {
+        "top": 100,
+        "right": 180,
+        "bottom": 100,
+        "left": 180
+      },
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-icons-play",
+      "file": "assets/890x978/Gui/painted-play.png",
+      "width": 890,
+      "height": 978,
+      "source": "assets/1254x1254/Source/art-refresh-play.png",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "crop": [
+        191,
+        148,
+        890,
+        978
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Use case: stylized-concept. Production raster game GUI asset, ONE isolated PLAY SYMBOL, right-pointing rounded triangle. Transparent alpha background; no tile, no button plate, no text, no other objects. Doggo Toss cozy hand-painted 2D dog-toy mobile game art: warm cream ivory face, ochre honey edge shading, thick organic dark chocolate brown silhouette, subtly uneven soft hand-painted highlights, plump toy-like thickness and tiny lower-right material shadow INSIDE silhouette. Clean bold readable silhouette at 24px, NOT a flat vector icon, not minimalist web UI, not photorealistic, not 3D render. Front-facing triangle with all 3 softly rounded corners, wide base at left and point at right. Center on square 1024px canvas with 12% transparent safety margin on all sides. Rich cel-painted shading, broad simple forms, no grain or microdetails. Truly transparent outside icon, never white or checkerboard backdrop.",
+      "category": "gui",
+      "group": "painted",
+      "label": "Play",
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-icons-pause",
+      "file": "assets/712x800/Gui/painted-pause.png",
+      "width": 712,
+      "height": 800,
+      "source": "assets/1254x1254/Source/art-refresh-pause.png",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "crop": [
+        271,
+        227,
+        712,
+        800
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Use case: stylized-concept. Production raster game GUI asset on genuinely transparent alpha background. Doggo Toss cozy hand-painted 2D dog-toy mobile game art: warm cream ivory face, honey ochre shading, thick organic dark chocolate brown silhouette, slightly uneven painterly highlights, plump toy-like thickness, clean bold readable silhouette at 24px. NOT flat vector, NOT web UI, NOT photorealism. Broad simple forms, no grain. Center on square 1024px canvas, 12% clear margin. No button plate, no tile, no text or extra objects, no checkerboard, no white backdrop. ONE PAUSE SYMBOL consisting of exactly TWO parallel upright plump ivory bars with pill-rounded corners; equal height and width, generous transparent gap, each bar dark brown outlined. Matching soft top-left light.",
+      "category": "gui",
+      "group": "painted",
+      "label": "Pause",
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-icons-help",
+      "file": "assets/696x992/Gui/painted-help.png",
+      "width": 696,
+      "height": 992,
+      "source": "assets/1254x1254/Source/art-refresh-help.png",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "crop": [
+        289,
+        142,
+        696,
+        992
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Use case: stylized-concept. Production raster game GUI asset on genuinely transparent alpha background. Doggo Toss cozy hand-painted 2D dog-toy mobile game art: warm cream ivory face, honey ochre shading, thick organic dark chocolate brown silhouette, slightly uneven painterly highlights, plump toy-like thickness, clean bold readable silhouette at 24px. NOT flat vector, NOT web UI, NOT photorealism. Broad simple forms, no grain. Center on square 1024px canvas, 12% clear margin. No button plate, no tile, no text or extra objects, no checkerboard, no white backdrop. ONE QUESTION MARK SYMBOL with thick round cream question-mark upper hook and a separate thick round cream dot beneath. Gentle honey shading dark brown outlines; compact friendly fat letterform. Only the question mark, no other text.",
+      "category": "gui",
+      "group": "painted",
+      "label": "Help",
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-icons-close",
+      "file": "assets/938x908/Gui/painted-close.png",
+      "width": 938,
+      "height": 908,
+      "source": "assets/1254x1254/Source/art-refresh-close.png",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "crop": [
+        159,
+        175,
+        938,
+        908
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Use case: stylized-concept. Production raster game GUI asset on genuinely transparent alpha background. Doggo Toss cozy hand-painted 2D dog-toy mobile game art, thick organic dark chocolate brown silhouette, slightly uneven painterly highlights, plump toy-like thickness, clean bold readable silhouette at 24px. NOT flat vector, NOT web UI, NOT photorealism. Broad simple forms, no grain. Center on square canvas, 12% clear margin. No button plate, no tile, no text or extra objects, no checkerboard, no white backdrop. ONE CLOSE X SYMBOL, two thick diagonal ivory bars intersecting into a symmetrical chunky rounded X, four softly bulbous tips. Warm cream ivory face, honey ochre shaded edges, dark brown outline, broad cream highlight top-left. The center is smooth merged cream; no seam at intersection.",
+      "category": "gui",
+      "group": "painted",
+      "label": "Close",
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-icons-reroll",
+      "file": "assets/1147x1072/Gui/painted-reroll.png",
+      "width": 1147,
+      "height": 1072,
+      "source": "assets/1254x1254/Source/art-refresh-reroll.png",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "crop": [
+        59,
+        91,
+        1147,
+        1072
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Use case: stylized-concept. Production raster game GUI asset on genuinely transparent alpha background. Doggo Toss cozy hand-painted 2D dog-toy mobile game art, thick organic dark chocolate brown silhouette, slightly uneven painterly highlights, plump toy-like thickness, clean bold readable silhouette at 24px. NOT flat vector, NOT web UI, NOT photorealism. Broad simple forms, no grain. Center on square canvas, 12% clear margin. No button plate, no tile, no text or extra objects, no checkerboard, no white backdrop. ONE REROLL SYMBOL of exactly two thick curved golden yellow arrows chasing each other clockwise in a compact circle, well-separated transparent gaps between arrow tips and tails, center hole transparent. Deep dark brown outlines, orange-gold edge shadows, chunky soft irregular forms and creamy yellow painted glints upperleft, recognizable at24px. Icon only with no circular button behind.",
+      "category": "gui",
+      "group": "painted",
+      "label": "Reroll",
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-icons-pawcoin",
+      "file": "assets/1122x1123/Gui/painted-pawcoin.png",
+      "width": 1122,
+      "height": 1123,
+      "source": "assets/1254x1254/Source/art-refresh-pawcoin.png",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "crop": [
+        66,
+        66,
+        1122,
+        1123
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Use case: stylized-concept. Production raster game GUI asset on genuinely transparent alpha background. Doggo Toss cozy hand-painted 2D dog-toy mobile game art, thick organic dark chocolate brown silhouette, slightly uneven painterly highlights, plump toy-like thickness, clean bold readable silhouette at 24px. NOT flat vector, NOT web UI, NOT photorealism. Broad simple forms, no grain. Center on square canvas, 12% clear margin. No text or extra objects, no checkerboard, no white backdrop. ONE GOLD PAW COIN front-facing, truly circular silhouette NOT tilted oval. Embossed dark warm brown dog paw center with four small round toe pads and a larger soft triangular central pad. Thick beveled golden yellow ring rim, pale yellow glossy painted highlights on upperleft, deep orange gold lower-right rim shading. Filled solid warm gold coin face. No currency letters, no words, no numbers, no star; just paw embossed on golden coin. Rich chunky outline.",
+      "category": "gui",
+      "group": "painted",
+      "label": "Pawcoin",
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-icons-control-button",
+      "file": "assets/1124x1105/Gui/painted-control-button.png",
+      "width": 1124,
+      "height": 1105,
+      "source": "assets/1254x1254/Source/art-refresh-control-button.png",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "crop": [
+        64,
+        75,
+        1124,
+        1105
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Use case: stylized-concept. Production raster game GUI asset on genuinely transparent alpha background. Doggo Toss cozy hand-painted 2D dog-toy mobile game art, thick organic dark chocolate brown silhouette, slightly uneven painterly highlights, plump toy-like thickness, clean bold readable silhouette at 24px. NOT flat vector, NOT web UI, NOT photorealism. Broad simple forms, no grain. Center on square canvas, 12% clear margin. No text or extra objects, no checkerboard, no white backdrop. ONE BLANK square game UI button with softly rounded corners. A warm creamy ivory recessed central face, raised honey-gold wooden bevel rim and thick organic dark brown outer outline, softly hand painted highlights from upperleft, warm caramel shadow at lower-right, only a tiny internal edge shadow. Square aspect ratio, no stretching, outer corners large and friendly. Empty center ready for an overlay icon. NO icon NO glyph NO words NO paw. Shape and edge treatment matching leather backpack dogtoy game UI; smooth broad painted tonal surfaces without busy grain.",
+      "category": "gui",
+      "group": "painted",
+      "label": "Control Button",
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-surfaces-wave-badge",
+      "file": "assets/2087x666/Gui/painted-wave-badge.png",
+      "width": 2087,
+      "height": 666,
+      "source": "assets/2172x724/Source/art-refresh-wave-badge.png",
+      "sourceSize": [
+        2172,
+        724
+      ],
+      "crop": [
+        42,
+        28,
+        2087,
+        666
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Create ONE production GUI asset on a true transparent RGBA background for Doggo Toss. Match the attached reference's warm chunky 2D illustrated mobile game art: organic hand-painted shading, tactile rounded edges, rich dark chocolate brown contour, cream highlights, highly readable at small mobile UI size. NOT flat vector pictograms. No text, no numbers, no icons, no shadow outside silhouette, no other objects. High resolution, fully centered with transparent padding around all edges. One wide horizontal ivory dog-bone badge 3:1 width:height, near symmetric four rounded lobes at left/right tips and wide flat rectangular center for a live wave label. Honey cream bevel and warm light cream face, clean thick dark brown contour. Front orthographic view, not tilted. Paint a simple clear label plate with quiet center and soft dimensional highlights.",
+      "category": "gui",
+      "group": "painted",
+      "label": "Wave Badge",
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-surfaces-wallet",
+      "file": "assets/2012x499/Gui/painted-wallet.png",
+      "width": 2012,
+      "height": 499,
+      "source": "assets/2181x721/Source/art-refresh-wallet.png",
+      "sourceSize": [
+        2181,
+        721
+      ],
+      "crop": [
+        85,
+        105,
+        2012,
+        499
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Create ONE production GUI asset on a true transparent RGBA background for Doggo Toss. Match the attached reference's warm chunky 2D illustrated mobile game art: organic hand-painted shading, tactile rounded edges, rich dark chocolate brown contour, cream highlights, highly readable at small mobile UI size. NOT flat vector pictograms. No text, no numbers, no icons, no shadow outside silhouette, no other objects. High resolution, fully centered with transparent padding around all edges. One wide horizontal brown leather coin-count pill panel, width 3.3 times height. Rounded capsule corners, simple caramel top edge and dark chocolate bevel, warm medium-brown unobstructed fill. No stitching, no coin, no text. Minimal enough to render at 88x32px behind live coin count, generous unbroken center. Front orthographic view. Clear thick brown outer rim and subtle painted highlight, no scratches.",
+      "slice": [
+        110,
+        260,
+        110,
+        260
+      ],
+      "category": "gui",
+      "group": "painted",
+      "label": "Wallet",
+      "nineSlice": {
+        "top": 110,
+        "right": 260,
+        "bottom": 110,
+        "left": 260
+      },
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-surfaces-cell",
+      "file": "assets/905x903/Gui/painted-cell.png",
+      "width": 905,
+      "height": 903,
+      "source": "assets/1254x1254/Source/art-refresh-cell.png",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "crop": [
+        173,
+        171,
+        905,
+        903
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Create ONE production GUI asset on a true transparent RGBA background for Doggo Toss. Match the attached reference's warm chunky 2D illustrated mobile game art: organic hand-painted shading, tactile rounded edges, rich dark chocolate brown contour, cream highlights, highly readable at small mobile UI size. NOT flat vector pictograms. No text, no numbers, no icons, no shadow outside silhouette, no other objects. High resolution, fully centered with transparent padding around all edges. One SQUARE softly padded pale sage-green empty inventory slot, front orthographic view. Rounded corners radius about one tenth width. Slightly darker moss-green inset rim, understated cream highlight along upper edge, quiet pastel pale yellow-green inner cushion with subtle painterly tone. No dark heavy frame and no inner object, no texture noise, no border decorations. Must match empty backpack cells in reference with softly painted dimensional inset quality. Entire slot fully visible and square. This is a standalone 512-style inventory cell texture.",
+      "category": "gui",
+      "group": "painted",
+      "label": "Cell",
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-surfaces-hp-track",
+      "file": "assets/1859x412/Gui/painted-hp-track.png",
+      "width": 1859,
+      "height": 412,
+      "source": "assets/1983x793/Source/art-refresh-hp-track.png",
+      "sourceSize": [
+        1983,
+        793
+      ],
+      "crop": [
+        62,
+        190,
+        1859,
+        412
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Generate ONE standalone health bar GUI backing for the Doggo Toss hand-painted cartoon mobile game, match attached concept's brown-and-cream tactile gameart. Transparent RGBA canvas. Wide horizontal rounded capsule frame 4:1 width:height: thin deep chocolate outer contour, thick warm gold/ivory beveled rim, dark brown flat recessed center. The rim must be thin enough to leave 68% of height as spacious empty center for runtime red health fill. Gentle brush shading, small creamy glossy highlights along upper rim, dimensional soft edges, not flat vector. Full front orthographic view, absolutely no text or icons, no red fill, no numbers, no hearts. High-resolution crisp contour with transparent padding on all sides, no exterior shadows. A production asset for a loader-style numeric health bar.",
+      "slice": [
+        110,
+        260,
+        110,
+        260
+      ],
+      "category": "gui",
+      "group": "painted",
+      "label": "Hp Track",
+      "nineSlice": {
+        "top": 110,
+        "right": 260,
+        "bottom": 110,
+        "left": 260
+      },
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "painted-surfaces-hp-fill",
+      "file": "assets/2005x462/Gui/painted-hp-fill.png",
+      "width": 2005,
+      "height": 462,
+      "source": "assets/2116x743/Source/art-refresh-hp-fill.png",
+      "sourceSize": [
+        2116,
+        743
+      ],
+      "crop": [
+        54,
+        132,
+        2005,
+        462
+      ],
+      "alpha": true,
+      "kind": "generated-raster",
+      "provenance": "Built-in image_gen; alpha crop only; no resampling or vector drawing.",
+      "prompt": "Generate ONE health fill GUI asset, a rich coral-red rounded horizontal capsule 4.5:1 width:height, subtle hand-painted mobile game toy-plastic shading, bright warm pale-red broad upper highlight and slightly darker red lower edge. Match tactile Doggo Toss cartoon game style reference. No hard darkoutline, NO frame, no text, no heart icon, no symbols, no background, no drop shadow. Standalone transparent RGBA with perfect smooth anti-aliased edges and transparent padding, bright red entire inner body fullyopaque. This will be cropped by runtime health percentage behind live HP numbers; keepcenterquiet and all highlights continuous. Highresolution.",
+      "category": "gui",
+      "group": "painted",
+      "label": "Hp Fill",
+      "usage": "Generated raster gameplay art; native source crop, no vector replacement."
+    },
+    {
+      "id": "map-assets-meadow-map",
+      "prompt": "Create a finished high resolution 1536x2048 portrait background asset for a charming hand-painted 2D mobile game Doggo Toss, consistent with the attached approved UI/game concept art style. ONLY THE ENVIRONMENT, absolutely NO GUI, NO text, NO characters, no enemies, no objects in the central arena. Quiet cyan-blue sky with 3 simple softly painted cream clouds, distant rolling sage and fresh green hills along a gently curved horizon at 36 percent of image height. Lower 64 percent is a BROAD EMPTY gently lit pale lime-green meadow ground plane, side-view combat arena with mild top-down ground visibility. Hero will stand at x=12% y=73% and enemies traverse y=68-80%, keep whole lower central area open and calm. Very restrained hand-painted brush gradients and soft grassy patches, few tiny grass tufts at far edges only. No flowers, no trees, no fences, no houses, no windmill, no clutter, no border, no dividing lines, no UI. More warm tactile illustrated game art than flat vector, crisp clean production detail, harmonious with orange dog and warm brown outlined item art, subdued background contrast for strong character readability. Edge to edge full opaque composition, clean continuous green meadow along bottom with no hard foreground edge. This is the actual gameplay background, not a screenshot or mockup.",
+      "file": "assets/1086x1448/Map/meadow-map.png",
+      "width": 1086,
+      "height": 1448,
+      "category": "map",
+      "kind": "generated-raster",
+      "generatedWith": "built-in image_gen",
+      "horizon": 0.27,
+      "group": "map",
+      "label": "Meadow Map",
+      "usage": "Generated meadow map used by the game."
+    },
+    {
+      "id": "map-assets-meadow-ground",
+      "prompt": "Create one seamless square tile 1024x1024 for the ground backdrop around a mobile game's backpack GUI. Match the attached friendly dog toy game art reference: calm pale sage-lime green grass, hand-painted subtle tonal patches, very low contrast texture, extremely sparse tiny grassy strokes. Top-down flat diffuse daylight, no perspective, no shadows, no bushes, no trees, no flowers, no rocks, no horizon, no objects, no text, no UI. Perfectly seamless horizontally and vertically, solid opaque pixels edge to edge. This terrain tile stays quiet behind a warm orange-brown leather backpack menu. Professional painted 2D game texture, NOT vector polygons or busy realistic photographic grass.",
+      "file": "assets/1254x1254/Map/meadow-ground.png",
+      "width": 1254,
+      "height": 1254,
+      "category": "map",
+      "kind": "generated-raster",
+      "generatedWith": "built-in image_gen",
+      "horizon": null,
+      "group": "map",
+      "label": "Meadow Ground",
+      "usage": "Generated meadow map used by the game."
+    }
+  ],
+  "maxItemRank": 4,
+  "animations": [
+    {
+      "id": "doggo-throw",
+      "category": "hero",
+      "manifest": "assets/metadata/hero-animation.json",
+      "preview": "hero-animation-preview.html"
+    }
+  ]
+}

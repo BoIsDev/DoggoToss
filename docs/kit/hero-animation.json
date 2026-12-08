@@ -1,0 +1,1043 @@
+{
+  "id": "doggo-throw-loop",
+  "source": "assets/1280x720/Source/doggo-throw-loop.mp4",
+  "sourceSize": [
+    1280,
+    720
+  ],
+  "sourceFps": 24,
+  "sourceFrameCount": 144,
+  "frameWidth": 384,
+  "frameHeight": 448,
+  "sourceCrop": [
+    310,
+    20,
+    900,
+    700
+  ],
+  "pivot": {
+    "x": 0.555932,
+    "y": 0.954412
+  },
+  "alpha": "Boundary-connected white matte; connected hero only; edge unmatting",
+  "clips": {
+    "idle": {
+      "sheet": "assets/3072x3136/Character/animation-idle.png",
+      "fps": 24,
+      "frameCount": 52,
+      "columns": 8,
+      "rows": 7,
+      "loop": true,
+      "duration": 2.1666666666666665,
+      "sourceFrames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        25,
+        24,
+        23,
+        22,
+        21,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "frames": [
+        {
+          "index": 0,
+          "sourceFrame": 0,
+          "file": "assets/384x448/Character/animation-idle-000.png",
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 1,
+          "sourceFrame": 1,
+          "file": "assets/384x448/Character/animation-idle-001.png",
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 2,
+          "sourceFrame": 2,
+          "file": "assets/384x448/Character/animation-idle-002.png",
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 3,
+          "sourceFrame": 3,
+          "file": "assets/384x448/Character/animation-idle-003.png",
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 4,
+          "sourceFrame": 4,
+          "file": "assets/384x448/Character/animation-idle-004.png",
+          "x": 1536,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 5,
+          "sourceFrame": 5,
+          "file": "assets/384x448/Character/animation-idle-005.png",
+          "x": 1920,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 6,
+          "sourceFrame": 6,
+          "file": "assets/384x448/Character/animation-idle-006.png",
+          "x": 2304,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 7,
+          "sourceFrame": 7,
+          "file": "assets/384x448/Character/animation-idle-007.png",
+          "x": 2688,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 8,
+          "sourceFrame": 8,
+          "file": "assets/384x448/Character/animation-idle-008.png",
+          "x": 0,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 9,
+          "sourceFrame": 9,
+          "file": "assets/384x448/Character/animation-idle-009.png",
+          "x": 384,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 10,
+          "sourceFrame": 10,
+          "file": "assets/384x448/Character/animation-idle-010.png",
+          "x": 768,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 11,
+          "sourceFrame": 11,
+          "file": "assets/384x448/Character/animation-idle-011.png",
+          "x": 1152,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 12,
+          "sourceFrame": 12,
+          "file": "assets/384x448/Character/animation-idle-012.png",
+          "x": 1536,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 13,
+          "sourceFrame": 13,
+          "file": "assets/384x448/Character/animation-idle-013.png",
+          "x": 1920,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 14,
+          "sourceFrame": 14,
+          "file": "assets/384x448/Character/animation-idle-014.png",
+          "x": 2304,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 15,
+          "sourceFrame": 15,
+          "file": "assets/384x448/Character/animation-idle-015.png",
+          "x": 2688,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 16,
+          "sourceFrame": 16,
+          "file": "assets/384x448/Character/animation-idle-016.png",
+          "x": 0,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 17,
+          "sourceFrame": 17,
+          "file": "assets/384x448/Character/animation-idle-017.png",
+          "x": 384,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 18,
+          "sourceFrame": 18,
+          "file": "assets/384x448/Character/animation-idle-018.png",
+          "x": 768,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 19,
+          "sourceFrame": 19,
+          "file": "assets/384x448/Character/animation-idle-019.png",
+          "x": 1152,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 20,
+          "sourceFrame": 20,
+          "file": "assets/384x448/Character/animation-idle-020.png",
+          "x": 1536,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 21,
+          "sourceFrame": 21,
+          "file": "assets/384x448/Character/animation-idle-021.png",
+          "x": 1920,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 22,
+          "sourceFrame": 22,
+          "file": "assets/384x448/Character/animation-idle-022.png",
+          "x": 2304,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 23,
+          "sourceFrame": 23,
+          "file": "assets/384x448/Character/animation-idle-023.png",
+          "x": 2688,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 24,
+          "sourceFrame": 24,
+          "file": "assets/384x448/Character/animation-idle-024.png",
+          "x": 0,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 25,
+          "sourceFrame": 25,
+          "file": "assets/384x448/Character/animation-idle-025.png",
+          "x": 384,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 26,
+          "sourceFrame": 26,
+          "file": "assets/384x448/Character/animation-idle-026.png",
+          "x": 768,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 27,
+          "sourceFrame": 25,
+          "file": "assets/384x448/Character/animation-idle-027.png",
+          "x": 1152,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 28,
+          "sourceFrame": 24,
+          "file": "assets/384x448/Character/animation-idle-028.png",
+          "x": 1536,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 29,
+          "sourceFrame": 23,
+          "file": "assets/384x448/Character/animation-idle-029.png",
+          "x": 1920,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 30,
+          "sourceFrame": 22,
+          "file": "assets/384x448/Character/animation-idle-030.png",
+          "x": 2304,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 31,
+          "sourceFrame": 21,
+          "file": "assets/384x448/Character/animation-idle-031.png",
+          "x": 2688,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 32,
+          "sourceFrame": 20,
+          "file": "assets/384x448/Character/animation-idle-032.png",
+          "x": 0,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 33,
+          "sourceFrame": 19,
+          "file": "assets/384x448/Character/animation-idle-033.png",
+          "x": 384,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 34,
+          "sourceFrame": 18,
+          "file": "assets/384x448/Character/animation-idle-034.png",
+          "x": 768,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 35,
+          "sourceFrame": 17,
+          "file": "assets/384x448/Character/animation-idle-035.png",
+          "x": 1152,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 36,
+          "sourceFrame": 16,
+          "file": "assets/384x448/Character/animation-idle-036.png",
+          "x": 1536,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 37,
+          "sourceFrame": 15,
+          "file": "assets/384x448/Character/animation-idle-037.png",
+          "x": 1920,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 38,
+          "sourceFrame": 14,
+          "file": "assets/384x448/Character/animation-idle-038.png",
+          "x": 2304,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 39,
+          "sourceFrame": 13,
+          "file": "assets/384x448/Character/animation-idle-039.png",
+          "x": 2688,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 40,
+          "sourceFrame": 12,
+          "file": "assets/384x448/Character/animation-idle-040.png",
+          "x": 0,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 41,
+          "sourceFrame": 11,
+          "file": "assets/384x448/Character/animation-idle-041.png",
+          "x": 384,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 42,
+          "sourceFrame": 10,
+          "file": "assets/384x448/Character/animation-idle-042.png",
+          "x": 768,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 43,
+          "sourceFrame": 9,
+          "file": "assets/384x448/Character/animation-idle-043.png",
+          "x": 1152,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 44,
+          "sourceFrame": 8,
+          "file": "assets/384x448/Character/animation-idle-044.png",
+          "x": 1536,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 45,
+          "sourceFrame": 7,
+          "file": "assets/384x448/Character/animation-idle-045.png",
+          "x": 1920,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 46,
+          "sourceFrame": 6,
+          "file": "assets/384x448/Character/animation-idle-046.png",
+          "x": 2304,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 47,
+          "sourceFrame": 5,
+          "file": "assets/384x448/Character/animation-idle-047.png",
+          "x": 2688,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 48,
+          "sourceFrame": 4,
+          "file": "assets/384x448/Character/animation-idle-048.png",
+          "x": 0,
+          "y": 2688,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 49,
+          "sourceFrame": 3,
+          "file": "assets/384x448/Character/animation-idle-049.png",
+          "x": 384,
+          "y": 2688,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 50,
+          "sourceFrame": 2,
+          "file": "assets/384x448/Character/animation-idle-050.png",
+          "x": 768,
+          "y": 2688,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 51,
+          "sourceFrame": 1,
+          "file": "assets/384x448/Character/animation-idle-051.png",
+          "x": 1152,
+          "y": 2688,
+          "width": 384,
+          "height": 448
+        }
+      ],
+      "edit": "Source 0–26, then 25–1; adjacent-frame return, no duplicated endpoints; excludes throw anticipation."
+    },
+    "throw": {
+      "sheet": "assets/3072x2688/Character/animation-throw.png",
+      "fps": 24,
+      "frameCount": 46,
+      "columns": 8,
+      "rows": 6,
+      "loop": false,
+      "duration": 1.9166666666666667,
+      "sourceFrames": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "frames": [
+        {
+          "index": 0,
+          "sourceFrame": 30,
+          "file": "assets/384x448/Character/animation-throw-000.png",
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 1,
+          "sourceFrame": 31,
+          "file": "assets/384x448/Character/animation-throw-001.png",
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 2,
+          "sourceFrame": 32,
+          "file": "assets/384x448/Character/animation-throw-002.png",
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 3,
+          "sourceFrame": 33,
+          "file": "assets/384x448/Character/animation-throw-003.png",
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 4,
+          "sourceFrame": 34,
+          "file": "assets/384x448/Character/animation-throw-004.png",
+          "x": 1536,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 5,
+          "sourceFrame": 35,
+          "file": "assets/384x448/Character/animation-throw-005.png",
+          "x": 1920,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 6,
+          "sourceFrame": 36,
+          "file": "assets/384x448/Character/animation-throw-006.png",
+          "x": 2304,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 7,
+          "sourceFrame": 37,
+          "file": "assets/384x448/Character/animation-throw-007.png",
+          "x": 2688,
+          "y": 0,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 8,
+          "sourceFrame": 38,
+          "file": "assets/384x448/Character/animation-throw-008.png",
+          "x": 0,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 9,
+          "sourceFrame": 39,
+          "file": "assets/384x448/Character/animation-throw-009.png",
+          "x": 384,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 10,
+          "sourceFrame": 40,
+          "file": "assets/384x448/Character/animation-throw-010.png",
+          "x": 768,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 11,
+          "sourceFrame": 41,
+          "file": "assets/384x448/Character/animation-throw-011.png",
+          "x": 1152,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 12,
+          "sourceFrame": 42,
+          "file": "assets/384x448/Character/animation-throw-012.png",
+          "x": 1536,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 13,
+          "sourceFrame": 43,
+          "file": "assets/384x448/Character/animation-throw-013.png",
+          "x": 1920,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 14,
+          "sourceFrame": 44,
+          "file": "assets/384x448/Character/animation-throw-014.png",
+          "x": 2304,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 15,
+          "sourceFrame": 45,
+          "file": "assets/384x448/Character/animation-throw-015.png",
+          "x": 2688,
+          "y": 448,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 16,
+          "sourceFrame": 46,
+          "file": "assets/384x448/Character/animation-throw-016.png",
+          "x": 0,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 17,
+          "sourceFrame": 47,
+          "file": "assets/384x448/Character/animation-throw-017.png",
+          "x": 384,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 18,
+          "sourceFrame": 48,
+          "file": "assets/384x448/Character/animation-throw-018.png",
+          "x": 768,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 19,
+          "sourceFrame": 49,
+          "file": "assets/384x448/Character/animation-throw-019.png",
+          "x": 1152,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 20,
+          "sourceFrame": 50,
+          "file": "assets/384x448/Character/animation-throw-020.png",
+          "x": 1536,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 21,
+          "sourceFrame": 51,
+          "file": "assets/384x448/Character/animation-throw-021.png",
+          "x": 1920,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 22,
+          "sourceFrame": 52,
+          "file": "assets/384x448/Character/animation-throw-022.png",
+          "x": 2304,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 23,
+          "sourceFrame": 53,
+          "file": "assets/384x448/Character/animation-throw-023.png",
+          "x": 2688,
+          "y": 896,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 24,
+          "sourceFrame": 54,
+          "file": "assets/384x448/Character/animation-throw-024.png",
+          "x": 0,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 25,
+          "sourceFrame": 55,
+          "file": "assets/384x448/Character/animation-throw-025.png",
+          "x": 384,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 26,
+          "sourceFrame": 56,
+          "file": "assets/384x448/Character/animation-throw-026.png",
+          "x": 768,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 27,
+          "sourceFrame": 57,
+          "file": "assets/384x448/Character/animation-throw-027.png",
+          "x": 1152,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 28,
+          "sourceFrame": 58,
+          "file": "assets/384x448/Character/animation-throw-028.png",
+          "x": 1536,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 29,
+          "sourceFrame": 59,
+          "file": "assets/384x448/Character/animation-throw-029.png",
+          "x": 1920,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 30,
+          "sourceFrame": 105,
+          "file": "assets/384x448/Character/animation-throw-030.png",
+          "x": 2304,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 31,
+          "sourceFrame": 106,
+          "file": "assets/384x448/Character/animation-throw-031.png",
+          "x": 2688,
+          "y": 1344,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 32,
+          "sourceFrame": 107,
+          "file": "assets/384x448/Character/animation-throw-032.png",
+          "x": 0,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 33,
+          "sourceFrame": 108,
+          "file": "assets/384x448/Character/animation-throw-033.png",
+          "x": 384,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 34,
+          "sourceFrame": 109,
+          "file": "assets/384x448/Character/animation-throw-034.png",
+          "x": 768,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 35,
+          "sourceFrame": 110,
+          "file": "assets/384x448/Character/animation-throw-035.png",
+          "x": 1152,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 36,
+          "sourceFrame": 111,
+          "file": "assets/384x448/Character/animation-throw-036.png",
+          "x": 1536,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 37,
+          "sourceFrame": 112,
+          "file": "assets/384x448/Character/animation-throw-037.png",
+          "x": 1920,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 38,
+          "sourceFrame": 113,
+          "file": "assets/384x448/Character/animation-throw-038.png",
+          "x": 2304,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 39,
+          "sourceFrame": 114,
+          "file": "assets/384x448/Character/animation-throw-039.png",
+          "x": 2688,
+          "y": 1792,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 40,
+          "sourceFrame": 115,
+          "file": "assets/384x448/Character/animation-throw-040.png",
+          "x": 0,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 41,
+          "sourceFrame": 116,
+          "file": "assets/384x448/Character/animation-throw-041.png",
+          "x": 384,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 42,
+          "sourceFrame": 117,
+          "file": "assets/384x448/Character/animation-throw-042.png",
+          "x": 768,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 43,
+          "sourceFrame": 118,
+          "file": "assets/384x448/Character/animation-throw-043.png",
+          "x": 1152,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 44,
+          "sourceFrame": 119,
+          "file": "assets/384x448/Character/animation-throw-044.png",
+          "x": 1536,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        },
+        {
+          "index": 45,
+          "sourceFrame": 120,
+          "file": "assets/384x448/Character/animation-throw-045.png",
+          "x": 1920,
+          "y": 2240,
+          "width": 384,
+          "height": 448
+        }
+      ],
+      "releaseFrame": 30,
+      "releaseTime": 1.25,
+      "recoveryFrame": 33,
+      "next": "idle",
+      "events": [
+        {
+          "frame": 30,
+          "name": "release"
+        }
+      ],
+      "edit": "First anticipation (30–59) joined to final release/recovery (105–120); connected pellet frames 60/104 excluded."
+    }
+  }
+}
