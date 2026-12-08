@@ -41,7 +41,7 @@ namespace DoggoToss.Tests.PlayMode
             return RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
         }
 
-        static string LabelOf(Component c) => c.transform.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == "PanelLabel")?.text;
+        static string LabelOf(Component c) => c.GetComponentInChildren<PanelPlaque>(true)?.Label.text;
 
         [UnityTest]
         public IEnumerator Panels_HaveDemoLabels()

@@ -84,21 +84,24 @@ namespace DoggoToss.Presentation
         /// Demo panel name ("BACKPACK") on a tan plaque straddling the panel's top edge. The plaque is a child of
         /// <paramref name="panel"/>; <see cref="PlaceLabel"/> positions it.
         /// </summary>
-        public static RectTransform PanelLabel(Transform panel, string text)
+        public static PanelPlaque PanelLabel(Transform panel, string text)
         {
-            var plaque = UiFactory.Image("Plaque", panel, new Color32(0xE9, 0xB9, 0x7A, 0xFF));
+            var spot = UiFactory.Rect("PlaqueSpot", panel);
+            var plaque = UiFactory.Image("Plaque", spot, new Color32(0xE9, 0xB9, 0x7A, 0xFF));
             Sliced(plaque, KitArt.Gui(KitGui.Plaque), 22f);
+            UiFactory.Stretch((RectTransform)plaque.transform);
             var t = UiFactory.Text("PanelLabel", plaque.transform, text, 30, TextAnchor.MiddleCenter, LabelInk);
             t.fontStyle = FontStyle.Bold;
             UiFactory.Stretch((RectTransform)t.transform);
-            return (RectTransform)plaque.transform;
+            return PanelPlaque.Create(spot, (RectTransform)plaque.transform, t);
         }
 
         /// <summary>Puts a panel label at x (relative to the panel's left), centred on the panel's top edge.</summary>
-        public static void PlaceLabel(RectTransform plaque, float x, float width)
+        public static void PlaceLabel(PanelPlaque plaque, float x, float width)
         {
-            UiFactory.Place(plaque, x, -LayoutMath.LabelHeight / 2f, width, LayoutMath.LabelHeight);
-            plaque.GetComponentInChildren<Text>().fontSize = Mathf.RoundToInt(LayoutMath.LabelHeight * 0.55f);
+            UiFactory.Place((RectTransform)plaque.transform, x, -LayoutMath.LabelHeight / 2f, width, LayoutMath.LabelHeight);
+            plaque.Label.fontSize = Mathf.RoundToInt(LayoutMath.LabelHeight * 0.55f);
+            plaque.Sync();
         }
 
         /// <summary>Price pill: dark wallet with the paw coin on its left and a white number (demo offers/reroll).</summary>

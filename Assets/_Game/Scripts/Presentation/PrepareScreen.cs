@@ -18,6 +18,7 @@ namespace DoggoToss.Presentation
         public StashView StashRow { get; private set; }
         public SuppliesZone Supplies { get; private set; }
         public RectTransform ItemLayer { get; private set; }
+        public RectTransform LabelLayer { get; private set; }
         public IReadOnlyDictionary<int, Buffs> CurrentBuffs { get; private set; } = new Dictionary<int, Buffs>();
         public ItemDetailPanel Detail { get; private set; }
         public HudView Hud => _hud;
@@ -83,6 +84,10 @@ namespace DoggoToss.Presentation
             ItemLayer = UiFactory.Rect("Items", Stage);
             UiFactory.Stretch(ItemLayer);
             ItemLayer.pivot = new Vector2(0f, 1f);
+            // Panel names sit above the items: a top-row item or a merge pop never covers "BACKPACK".
+            LabelLayer = UiFactory.Rect("PanelLabels", Stage);
+            UiFactory.Stretch(LabelLayer);
+            foreach (var p in new[] { Backpack.Plaque, StashRow.Plaque, Supplies.Plaque }) p.Lift(LabelLayer);
             _debug = DebugPanel.Create(Stage, this);
             _debug.gameObject.SetActive(false);
             _hud.DevClicked = ToggleDebug;

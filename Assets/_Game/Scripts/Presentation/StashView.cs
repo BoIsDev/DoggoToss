@@ -11,7 +11,8 @@ namespace DoggoToss.Presentation
         readonly Image[] _hl = new Image[Stash.Capacity];
         readonly Color?[] _shown = new Color?[Stash.Capacity];
         Image _panel;
-        RectTransform _label;
+        PanelPlaque _label;
+        public PanelPlaque Plaque => _label;
         public float Cell { get; private set; }
         public RectTransform Rect => (RectTransform)transform;
 

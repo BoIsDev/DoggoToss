@@ -14,6 +14,8 @@ namespace DoggoToss.Presentation
         public const float Gap = 16f;
         /// <summary>Inner padding of the painted panels (backpack, stash, supplies) around their cells.</summary>
         public const float PanelPad = 22f;
+        /// <summary>Thickness of the Supplies panel's painted rim.</summary>
+        public const float SuppliesFrame = 28f;
         /// <summary>Height of the plaque label ("BACKPACK") centred on a panel's top edge.</summary>
         public const float LabelHeight = 52f;
         /// <summary>The arena runs this far under the combat backpack frame (demo: +20).</summary>
@@ -86,7 +88,8 @@ namespace DoggoToss.Presentation
             l.BattleH = battleH;
 
             // Shop inside Supplies: three offers + a near-square Reroll on the right, under the panel's label.
-            float innerTop = l.SuppliesY + half + 6f, innerH = suppliesH - half - 6f - pad * 0.6f;
+            // The price chips stand clear of the panel's painted bottom rim (pad * 0.6 left them on it).
+            float innerTop = l.SuppliesY + half + 6f, innerH = suppliesH - half - 6f - (SuppliesFrame + 6f);
             l.ShopCardSize = innerH;
             l.ShopX = l.SuppliesX + pad;
             l.ShopY = innerTop;

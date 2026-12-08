@@ -48,9 +48,47 @@ namespace DoggoToss.Presentation
             // spawns land far apart): "75" and "26" never fuse into "7526".
             at.x += ((((enemyId * 3) % 5) + 5) % 5 - 2) * 28f;
             at.y += ((((enemyId * 7) % 3) + 3) % 3 - 1) * 26f; // overlapping bodies also split by row (15 slots)
-            Show(n.Slot, n.Crit ? NumberText.Crit(n.Total) : NumberText.Plain(n.Total),
-                n.Crit ? (Color)new Color32(0xFF, 0x7A, 0x00, 0xFF) : (Color)new Color32(0x9E, 0x60, 0x40, 0xFF), n.Crit ? 40 : 32, at);
+            string text = n.Crit ? NumberText.Crit(n.Total) : NumberText.Plain(n.Total);
+            int size = n.Crit ? 40 : 32;
+            // A merged total stays where it was; a new number steps up past any live one it would cover
+            // ("CRIT 224" landing on "8" when two enemies stand together).
+            at = n.Merged && _age[n.Slot] < Life ? _origin[n.Slot] : ClearSpot(n.Slot, at, Width(text, size), size);
+            Show(n.Slot, text, n.Crit ? (Color)new Color32(0xFF, 0x7A, 0x00, 0xFF) : (Color)new Color32(0x9E, 0x60, 0x40, 0xFF), size, at);
         }
+
+        /// <summary>Rough rendered width of a bold number: no text layout (it allocates) on the battle hot path.</summary>
+        static float Width(string text, int size) => text.Length * size * 0.62f;
+
+        /// <summary>Where a number of size (w, h) placed at <paramref name="at"/> overlaps no live hit number.</summary>
+        Vector2 ClearSpot(int self, Vector2 at, float w, float h)
+        {
+            for (int tries = 0; tries < 6; tries++)
+            {
+                bool moved = false;
+                for (int j = 0; j < HitSlots; j++)
+                {
+                    if (j == self || _age[j] >= Life) continue;
+                    var b = Box(j);
+                    if (Mathf.Abs(b.center.x - at.x) * 2f >= b.width + w || Mathf.Abs(b.center.y - at.y) * 2f >= b.height + h) continue;
+                    at.y = b.center.y - (b.height + h) / 2f; // just above it (y grows downwards)
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            return at;
+        }
+
+        /// <summary>Where hit number <paramref name="i"/> is drawn now: centre and the text's rough size.</summary>
+        public Rect Box(int i)
+        {
+            var t = _texts[i];
+            float w = Width(t.text, t.fontSize), h = t.fontSize;
+            float y = _origin[i].y - 50f * (_age[i] / Life);
+            return new Rect(_origin[i].x - w / 2f, y - h / 2f, w, h);
+        }
+
+        public bool IsLive(int i) => _age[i] < Life && _texts[i].text.Length > 0;
+        public const int HitSlotCount = HitSlots;
 
         public void Spawn(string text, Vector2 at, Color color, int fontSize)
         {

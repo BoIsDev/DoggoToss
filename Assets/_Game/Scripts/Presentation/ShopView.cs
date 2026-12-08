@@ -25,6 +25,7 @@ namespace DoggoToss.Presentation
         public string RerollLabel => _rerollLabel.text;
         public Button CardButton(int i) => _cards[i];
         public bool IsShownSold(int i) => _sold[i].activeSelf;
+        public RectTransform PriceChip(int i) => _chips[i];
 
         public static ShopView Create(Transform parent, PrepareScreen screen)
         {
@@ -78,6 +79,11 @@ namespace DoggoToss.Presentation
             Refresh();
         }
 
+        /// <summary>Minimum gap between the REROLL word and the button's right edge.</summary>
+        public const float RerollRim = 20f;
+        public RectTransform RerollTitle => (RectTransform)_rerollTitle.transform;
+        public float RerollTitleWidth => _rerollTitle.preferredWidth;
+
         public void Layout(float x, float y, float width, float card)
         {
             UiFactory.Place((RectTransform)transform, x, y, width, card);
@@ -98,10 +104,13 @@ namespace DoggoToss.Presentation
             UiFactory.Place(rr, width - rerollW, 0, rerollW, card);
             UiFactory.Place(_rerollIcon, rerollW * 0.08f, card * 0.08f, rerollW * 0.34f, rerollW * 0.34f);
             var title = (RectTransform)_rerollTitle.transform;
+            // Right inset clears the button's painted rim (it was 5%: the word touched the edge).
+            float inset = Mathf.Max(RerollRim, rerollW * 0.12f);
             title.offsetMin = new Vector2(rerollW * 0.40f, 0f);
-            title.offsetMax = new Vector2(-rerollW * 0.05f, -card * 0.16f);
+            title.offsetMax = new Vector2(-inset, -card * 0.16f);
             _rerollTitle.horizontalOverflow = HorizontalWrapMode.Overflow; // one word, never wrapped
-            _rerollTitle.fontSize = Mathf.Clamp(Mathf.RoundToInt(rerollW * 0.105f), 12, 28);
+            float room = rerollW * 0.60f - inset; // "REROLL" in bold is about 4.6 em wide
+            _rerollTitle.fontSize = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(rerollW * 0.105f, room / 4.6f)), 10, 28);
             float rcw = rerollW * 0.6f, rch = Mathf.Min(chipH, card * 0.3f);
             UiSkin.PlaceChip(_rerollChip, (rerollW - rcw) / 2f + rch * 0.3f, card * 0.56f, rcw, rch);
         }

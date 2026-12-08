@@ -12,7 +12,8 @@ namespace DoggoToss.Presentation
         readonly Image[,] _hl = new Image[BackpackGrid.Width, BackpackGrid.Height];
         readonly Color?[,] _shown = new Color?[BackpackGrid.Width, BackpackGrid.Height];
         Image _panel;
-        RectTransform _label;
+        PanelPlaque _label;
+        public PanelPlaque Plaque => _label;
         public RectTransform Rect => (RectTransform)transform;
 
         public static BackpackView Create(Transform parent)

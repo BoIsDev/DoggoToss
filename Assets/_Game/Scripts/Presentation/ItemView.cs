@@ -40,7 +40,11 @@ namespace DoggoToss.Presentation
                 _cdBack = UiFactory.Image("Cooldown", Rect, new Color(0.18f, 0.14f, 0.1f, 0.55f));
                 _cdFill = UiFactory.Image("Fill", _cdBack.transform, new Color32(0x5B, 0xB8, 0xF5, 0xFF));
             }
-            if (_cdBack.gameObject.activeSelf != visible) _cdBack.gameObject.SetActive(visible);
+            if (_cdBack.gameObject.activeSelf != visible)
+            {
+                _cdBack.gameObject.SetActive(visible);
+                FitLabel();
+            }
             if (!visible) return;
             CooldownFill = Mathf.Clamp01(fill);
             var r = Rect.rect;
@@ -149,7 +153,24 @@ namespace DoggoToss.Presentation
             if (solid) UiFactory.Place((RectTransform)_label.transform, bw + 6f, 0f, boxW, boxH - bw - 4f);
             else UiFactory.Place((RectTransform)_label.transform, first.X * (cell + sp) + bw + 6f, first.Y * (cell + sp), cell, cell - bw - 4f);
             _label.fontSize = Mathf.Clamp(Mathf.RoundToInt(cell * 0.11f), 12, 28);
+            _labelSize = _label.rectTransform.sizeDelta;
+            FitLabel();
         }
+
+        Vector2 _labelSize;
+        /// <summary>Space the battle cooldown bar takes at the bottom of the piece (bar 9 + its 5 margin + 4 air).</summary>
+        public const float CooldownRoom = 18f;
+
+        /// <summary>In battle the name rises above the cooldown bar instead of sitting under it.</summary>
+        void FitLabel()
+        {
+            if (_label == null || _labelSize == Vector2.zero) return;
+            _label.rectTransform.sizeDelta = CooldownVisible ? new Vector2(_labelSize.x, _labelSize.y - CooldownRoom) : _labelSize;
+        }
+
+        /// <summary>Bottom of the name's box, in this piece's local space (y grows down from the top).</summary>
+        public float LabelBottom => -_label.rectTransform.anchoredPosition.y + _label.rectTransform.sizeDelta.y;
+        public float CooldownTop => _cdBack == null ? float.MaxValue : -_cdBack.rectTransform.anchoredPosition.y;
 
         public void SetRaycast(bool on)
         {

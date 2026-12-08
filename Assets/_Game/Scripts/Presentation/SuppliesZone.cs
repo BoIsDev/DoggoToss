@@ -12,7 +12,8 @@ namespace DoggoToss.Presentation
         Image _bg;
         Image _overlay;
         Text _label;
-        RectTransform _plaque;
+        PanelPlaque _plaque;
+        public PanelPlaque Plaque => _plaque;
         public RectTransform Rect => (RectTransform)transform;
         public bool ShowingSellPrice => _overlay.gameObject.activeSelf;
 
@@ -21,11 +22,11 @@ namespace DoggoToss.Presentation
             var bg = UiFactory.Image("Supplies", parent, ItemPalette.Panel);
             var zone = bg.gameObject.AddComponent<SuppliesZone>();
             zone._bg = bg;
-            UiSkin.Sliced(bg, KitArt.Gui(KitGui.SuppliesPanel), 28f);
+            UiSkin.Sliced(bg, KitArt.Gui(KitGui.SuppliesPanel), LayoutMath.SuppliesFrame);
             zone._plaque = UiSkin.PanelLabel(bg.transform, "SUPPLIES");
             // The overlay is a sibling so it can sit above the shop offers (they are drawn after this panel).
             zone._overlay = UiFactory.Image("SellOverlay", parent, new Color(ItemPalette.Sell.r, ItemPalette.Sell.g, ItemPalette.Sell.b, 0.92f));
-            UiSkin.Sliced(zone._overlay, KitArt.Gui(KitGui.SuppliesPanel), 28f);
+            UiSkin.Sliced(zone._overlay, KitArt.Gui(KitGui.SuppliesPanel), LayoutMath.SuppliesFrame);
             zone._overlay.color = ItemPalette.Sell;
             zone._label = UiFactory.Text("Label", zone._overlay.transform, "", 48, TextAnchor.MiddleCenter, ItemPalette.Ink);
             zone._label.fontStyle = FontStyle.Bold;

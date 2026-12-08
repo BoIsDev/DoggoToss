@@ -21,13 +21,15 @@ namespace DoggoToss.Presentation
         public int ShownShopCard => _shopCard;
         public string BuyLabel => _buyLabel.text;
         public string ErrorText => _error.text;
+        public string Body => _text.text;
+        public RectTransform BodyRect => (RectTransform)_text.transform;
 
         public static ItemDetailPanel Create(Transform parent, PrepareScreen screen)
         {
             var bg = UiFactory.Image("ItemDetail", parent, Color.white, raycast: true); // opaque: nothing shows through
             var panel = bg.gameObject.AddComponent<ItemDetailPanel>();
             panel._screen = screen;
-            UiSkin.Panel(bg, 24f);
+            UiSkin.Panel(bg, Frame);
             panel._text = UiFactory.Text("Text", bg.transform, "", 30, TextAnchor.UpperLeft, ItemPalette.Ink);
             panel._text.resizeTextForBestFit = true;
             panel._text.resizeTextMinSize = 14;
@@ -50,13 +52,17 @@ namespace DoggoToss.Presentation
         {
             UiFactory.Place((RectTransform)transform, x, y, w, h);
             float bh = Mathf.Min(96f, h * 0.35f);
-            UiFactory.Place((RectTransform)BuyButton.transform, w - 16f - 320f, h - 16f - bh, 320f, bh);
-            UiFactory.Place((RectTransform)_error.transform, 16f, h - 16f - bh, w - 32f - 330f, bh);
-            UiFactory.Place((RectTransform)CloseButton.transform, w - 12f - 64f, 12f, 64f, 64f);
+            UiFactory.Place((RectTransform)BuyButton.transform, w - Pad - 320f, h - Pad - bh, 320f, bh);
+            UiFactory.Place((RectTransform)_error.transform, Pad, h - Pad - bh, w - 2 * Pad - 330f, bh);
+            UiFactory.Place((RectTransform)CloseButton.transform, w - Pad - CloseSize, Pad, CloseSize, CloseSize);
+            // Text clears the painted frame on every side and the ✕ on the right.
             var tr = (RectTransform)_text.transform;
-            tr.offsetMin = new Vector2(16f, 16f);
-            tr.offsetMax = new Vector2(-16f, -16f);
+            tr.offsetMin = new Vector2(Pad, Pad);
+            tr.offsetMax = new Vector2(-(Pad + CloseSize + 8f), -Pad);
         }
+
+        /// <summary>Inner margin: the panel frame is <see cref="Frame"/> thick, content keeps 10 more off it.</summary>
+        public const float Frame = 24f, Pad = Frame + 10f, CloseSize = 60f;
 
         /// <summary>Shop card detail (GD 9.2 tutorial: "pick a shop item to see its price") with a Buy button.</summary>
         public void ShowShopCard(ShopService shop, int card)
@@ -164,9 +170,24 @@ namespace DoggoToss.Presentation
             }
             var skills = d.LevelStats
                 .Where(kv => kv.Key != StatKeys.CdReduction && kv.Key != StatKeys.DmgBonus && kv.Key != StatKeys.CritBonus)
-                .Select(kv => $"{kv.Key} {kv.Value[level - 1]:0.##}");
+                .Select(kv => SkillText(kv.Key, kv.Value[level - 1]));
             sb.Append(string.Join("   ", skills));
             return sb.ToString().TrimEnd();
         }
+
+        /// <summary>A skill stat in player words ("Bounces 2", "10% crit"), never the raw data key.</summary>
+        public static string SkillText(string key, float v) => key switch
+        {
+            StatKeys.MaxTargets => $"Hits {v:0} enemies",
+            StatKeys.MaxBounces => $"Bounces {v:0}",
+            StatKeys.HealPerKill => $"+{v:0} HP per kill",
+            StatKeys.CritChance => $"{ItemPalette.Percent(v)} crit",
+            StatKeys.SlowDuration => $"Slow {v:0.##}s",
+            StatKeys.RootDuration => $"Root {v:0.##}s",
+            StatKeys.PushDistance => $"Knockback {v:0.##}",
+            StatKeys.Pellets => $"{v:0} pellets",
+            StatKeys.Weaken => $"Weaken +{ItemPalette.Percent(v)} damage taken",
+            _ => $"{key} {v:0.##}",
+        };
     }
 }

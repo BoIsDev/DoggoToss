@@ -24,5 +24,21 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(BattleView.IsControl(def), Is.True);
             Assert.That(BattleView.IsControl(null), Is.False);
         }
+
+        [TestCase(StatKeys.CritChance, 0.1f, "10% crit")]
+        [TestCase(StatKeys.MaxBounces, 2f, "Bounces 2")]
+        [TestCase(StatKeys.MaxTargets, 3f, "Hits 3 enemies")]
+        [TestCase(StatKeys.SlowDuration, 1.5f, "Slow 1.5s")]
+        [TestCase(StatKeys.Weaken, 0.2f, "Weaken +20% damage taken")]
+        public void DetailSkills_ReadAsWords(string key, float value, string expected)
+            => Assert.That(ItemDetailPanel.SkillText(key, value), Is.EqualTo(expected));
+
+        [Test]
+        public void EveryItemSkill_HasAWordedName()
+        {
+            foreach (var d in GdV1.Build().Items)
+                foreach (var kv in d.LevelStats.Where(kv => kv.Key != StatKeys.CdReduction && kv.Key != StatKeys.DmgBonus && kv.Key != StatKeys.CritBonus))
+                    Assert.That(ItemDetailPanel.SkillText(kv.Key, kv.Value[0]), Does.Not.StartWith(kv.Key), $"{d.Id}: {kv.Key}");
+        }
     }
 }

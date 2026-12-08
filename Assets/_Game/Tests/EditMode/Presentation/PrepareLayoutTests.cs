@@ -49,7 +49,8 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(l.ShopX, Is.GreaterThanOrEqualTo(l.SuppliesX - Eps));
             Assert.That(l.ShopX + l.ShopW, Is.LessThanOrEqualTo(l.SuppliesX + l.SuppliesW + Eps));
             Assert.That(l.ShopY, Is.GreaterThanOrEqualTo(l.SuppliesY - Eps));
-            Assert.That(l.ShopY + l.ShopCardSize, Is.LessThanOrEqualTo(l.SuppliesY + l.SuppliesH + Eps));
+            Assert.That(l.ShopY + l.ShopCardSize, Is.LessThanOrEqualTo(l.SuppliesY + l.SuppliesH - LayoutMath.SuppliesFrame + Eps),
+                "price chips clear the panel's painted rim");
             Assert.That(l.ShopCardSize, Is.GreaterThanOrEqualTo(44f));
         }
 
