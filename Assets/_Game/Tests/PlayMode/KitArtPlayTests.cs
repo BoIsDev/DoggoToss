@@ -92,10 +92,10 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             Assert.That(SpriteOf(_run.BattleButton), Is.SameAs(KitArt.Gui(KitGui.ButtonPrimary)));
             Assert.That(SpriteOf(_screen.Detail.BuyButton), Is.SameAs(KitArt.Gui(KitGui.ButtonPrimary)));
-            Assert.That(SpriteOf(_run.Hud.SettingsButton), Is.SameAs(KitArt.Gui(KitGui.Plaque)));
+            Assert.That(SpriteOf(_run.Hud.SettingsButton), Is.SameAs(KitArt.Gui(KitGui.Control)), "demo square wooden button");
             Assert.That(SpriteOf(_screen.Supplies), Is.SameAs(KitArt.Gui(KitGui.SuppliesPanel)));
             Assert.That(SpriteOf(_screen.Backpack.transform.Find("Cell00")), Is.SameAs(KitArt.Gui(KitGui.Cell)));
-            Assert.That(_run.Battle.GroundSprite, Is.SameAs(KitArt.Ground));
+            Assert.That(_run.Arena.Sprite, Is.SameAs(KitArt.Meadow));
         }
 
         [UnityTest]
@@ -116,17 +116,13 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ShopCard_IconClearsNameAndPrice()
+        public IEnumerator ShopOffer_IconAbovePrice()
         {
             yield return null;
             var card = (RectTransform)_run.Shop.CardButton(0).transform;
             var icon = WorldRect((RectTransform)card.Find("Icon"));
-            var c = WorldRect(card);
-            var name = card.GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == "Label");
-            var price = card.GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == "Price");
-            float unit = c.height / card.rect.height; // world units per canvas unit
-            Assert.That(icon.yMax, Is.LessThanOrEqualTo(c.yMax - name.fontSize * unit), "icon below the name");
-            Assert.That(icon.yMin, Is.GreaterThanOrEqualTo(c.yMin + price.fontSize * unit), "icon above the price");
+            var price = WorldRect((RectTransform)card.Find("PriceChip"));
+            Assert.That(icon.yMin, Is.GreaterThanOrEqualTo(price.yMax - 0.01f), "the price chip sits under the toy");
         }
 
         [UnityTest]
@@ -142,11 +138,10 @@ namespace DoggoToss.Tests.PlayMode
         public IEnumerator Stash_HighlightShowsOverPanel()
         {
             yield return null;
-            var back = _screen.StashRow.transform.Find("Slot0/Back").GetComponent<UnityEngine.UI.Image>();
             _screen.StashRow.Highlight(0, ItemPalette.Invalid);
-            Assert.That(back.color, Is.Not.EqualTo(ItemPalette.Background), "the slot centre shows the preview colour");
+            Assert.That(_screen.StashRow.HighlightOf(0), Is.EqualTo((Color?)ItemPalette.Invalid), "the slot shows the preview colour");
             _screen.StashRow.ClearHighlight();
-            Assert.That(back.color, Is.EqualTo(ItemPalette.Background));
+            Assert.That(_screen.StashRow.HighlightOf(0), Is.Null);
         }
 
         [UnityTest]

@@ -66,6 +66,9 @@ namespace DoggoToss.Tests.PlayMode
 
         IEnumerator Shop()
         {
+            // A person waits for the dock to finish rising after a wave before touching the shop (M4d slide).
+            var tweens = Object.FindFirstObjectByType<Tweener>();
+            for (float t = 0f; tweens != null && tweens.ActiveCount > 0 && t < 2f; t += Time.unscaledDeltaTime) yield return null;
             bool rerolled = false;
             for (int guard = 0; guard < 12; guard++)
             {

@@ -39,7 +39,7 @@ namespace DoggoToss.Editor
             ti.alphaIsTransparency = true;
             ti.spritePixelsPerUnit = 100f;
             ti.textureCompression = TextureImporterCompression.Compressed;
-            ti.wrapMode = assetPath.Contains("/Map/") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            ti.wrapMode = assetPath.EndsWith("meadow-ground.png") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             ti.isReadable = assetPath.Contains("/Enemies/");
             if (ti.isReadable) ti.textureCompression = TextureImporterCompression.Uncompressed; // silhouette reads pixels
             ti.npotScale = TextureImporterNPOTScale.None;

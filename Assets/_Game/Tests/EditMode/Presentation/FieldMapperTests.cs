@@ -6,28 +6,33 @@ using UnityEngine;
 
 namespace DoggoToss.Tests.Presentation
 {
+    /// <summary>Demo mapping (render.mjs): x·W, y·H of the arena; sizes from the demo's formulas.</summary>
     public class FieldMapperTests
     {
         static readonly CombatDef C = GdV1.Build().Combat;
 
         [Test]
-        public void FieldMapper_UniformScale_Centered()
+        public void ToLocal_IsXTimesWidth_YTimesArenaHeight()
         {
-            var map = new FieldMapper(C, new Rect(0, 0, 1000, 500));
-            float scale = 1000f / 1.12f; // width-limited: 1000/1.12 < 500/0.5
-            Assert.That(map.Scale, Is.EqualTo(scale).Within(1e-2f));
+            var map = new FieldMapper(1000f, 600f);
             var doggo = map.ToLocal(C.DoggoPos);
-            Assert.That(doggo.x, Is.EqualTo(0.16f * scale).Within(0.05f));
-            Assert.That(doggo.y, Is.EqualTo((500f - 0.5f * scale) / 2f + 0.25f * scale).Within(0.05f));
+            Assert.That(doggo.x, Is.EqualTo(160f).Within(1e-3f));
+            Assert.That(doggo.y, Is.EqualTo(420f).Within(1e-3f));
+            Assert.That(map.ToLocal(new Vec2(1.08f, 0.53f)).x, Is.GreaterThan(1000f), "spawns just off the right edge");
         }
 
         [Test]
-        public void FieldMapper_DepthScale_FarLaneSmaller()
+        public void Depth_AndSizes_FollowDemo()
         {
-            var map = new FieldMapper(C, new Rect(0, 0, 1000, 500));
-            Assert.That(map.DepthScale(0.53f), Is.EqualTo(0.85f).Within(1e-4f));
-            Assert.That(map.DepthScale(0.83f), Is.EqualTo(1f).Within(1e-4f));
-            Assert.That(map.DepthScale(0.40f), Is.EqualTo(0.85f).Within(1e-4f));
+            var map = new FieldMapper(1000f, 600f);
+            Assert.That(map.Depth(0.50f), Is.EqualTo(0.90f).Within(1e-5f));
+            Assert.That(map.Depth(0.83f), Is.EqualTo(0.90f + 0.33f * 0.35f).Within(1e-5f));
+            Assert.That(map.EnemyWidth(0.70f, false), Is.EqualTo(Mathf.Min(180f, 234f) * map.Depth(0.70f)).Within(1e-3f));
+            Assert.That(map.EnemyWidth(0.70f, true), Is.EqualTo(Mathf.Min(270f, 234f) * map.Depth(0.70f)).Within(1e-3f), "boss");
+            Assert.That(map.HeroHeight(0.70f), Is.EqualTo(Mathf.Min(245f, 288f) * map.Depth(0.70f) * 1.25f).Within(1e-3f));
+            Assert.That(map.ProjectileSize(false), Is.EqualTo(80f).Within(1e-3f));
+            Assert.That(map.ProjectileSize(true), Is.EqualTo(100f).Within(1e-3f));
+            Assert.That(map.TrapSize, Is.EqualTo(90f).Within(1e-3f));
         }
     }
 

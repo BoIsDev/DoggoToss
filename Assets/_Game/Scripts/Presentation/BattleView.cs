@@ -12,14 +12,11 @@ namespace DoggoToss.Presentation
     /// </summary>
     public sealed class BattleView : MonoBehaviour
     {
-        const float EnemySize = 0.095f;
-        const float ProjectileSize = 0.055f;
-        const float DoggoSize = 0.16f;
         const int MaxProjectiles = 64;
 
         FieldMapper _map;
         CombatDef _c;
-        Image _ground, _doggo, _doggoShadow, _vignette, _bossBarBg;
+        Image _doggo, _doggoShadow, _vignette, _bossBarBg;
         RectTransform _bossBarFill;
         Text _banner, _bossName;
         RectTransform _enemyLayer;
@@ -40,7 +37,18 @@ namespace DoggoToss.Presentation
         const float KitDoggoAspect = 192f / 224f, KitDoggoHeight = 0.26f;
 
         public Sprite DoggoSprite => _doggo.sprite;
-        public Sprite GroundSprite => _ground.sprite;
+        public RectTransform ActorLayer => _enemyLayer;
+        public RectTransform BossBarRect => (RectTransform)_bossBarBg.transform;
+        readonly RectTransform[] _sortT = new RectTransform[160];
+        readonly float[] _sortY = new float[160];
+
+        /// <summary>Feet y (screen, down) of an actor in <see cref="ActorLayer"/>, or null for non-actors.</summary>
+        public float? FeetOf(RectTransform t)
+        {
+            if (t == _doggo.rectTransform) return -t.anchoredPosition.y;
+            var ev = t.GetComponent<EnemyView>();
+            return ev != null && ev.EnemyId >= 0 ? ev.FeetY : (float?)null;
+        }
 
         public RectTransform Rect => (RectTransform)transform;
         public int VisibleEnemyCount { get; private set; }
@@ -52,14 +60,6 @@ namespace DoggoToss.Presentation
             KitArt.PrewarmEnemies(); // first gorilla at 4x must not stall on a texture load
             var rt = UiFactory.Rect("Battle", parent);
             var v = rt.gameObject.AddComponent<BattleView>();
-            v._ground = UiFactory.Image("Ground", rt, new Color32(0xE4, 0xF0, 0xCF, 0xFF));
-            if (KitArt.Ground != null)
-            {
-                v._ground.sprite = KitArt.Ground;
-                v._ground.type = Image.Type.Tiled;
-                v._ground.pixelsPerUnitMultiplier = 1.6f; // ~320 px grass tiles
-                v._ground.color = Color.white;
-            }
             v._traps = new Image[32];
             for (int i = 0; i < v._traps.Length; i++)
             {
@@ -71,9 +71,9 @@ namespace DoggoToss.Presentation
             v._enemyLayer = UiFactory.Rect("Enemies", rt);
             UiFactory.Stretch(v._enemyLayer);
             v._enemyLayer.pivot = new Vector2(0f, 1f);
-            v._doggoShadow = UiFactory.Image("DoggoShadow", rt, Color.white);
+            v._doggoShadow = UiFactory.Image("DoggoShadow", v._enemyLayer, Color.white);
             v._doggoShadow.sprite = ProceduralArt.Shadow;
-            v._doggo = UiFactory.Image("Doggo", rt, Color.white);
+            v._doggo = UiFactory.Image("Doggo", v._enemyLayer, Color.white); // sorted with the enemies by feet
             v._doggo.sprite = GameArt.HasKitDoggo ? KitArt.DoggoIdle(0) : ProceduralArt.Doggo(0);
             v._doggo.rectTransform.pivot = GameArt.HasKitDoggo ? KitDoggoPivot : new Vector2(0.5f, 0f);
             v._projectiles = new Image[MaxProjectiles];
@@ -135,21 +135,15 @@ namespace DoggoToss.Presentation
 
         void PlaceStatic()
         {
-            _map = new FieldMapper(_c, _rect);
-            var top = _map.ToLocal(new Vec2(_c.FieldMinX, _c.FieldMinY));
-            var bottom = _map.ToLocal(new Vec2(_c.FieldMaxX, _c.FieldMaxY));
-            UiFactory.Place((RectTransform)_ground.transform, top.x, top.y, bottom.x - top.x, bottom.y - top.y);
-            float d = DoggoSize * _map.Scale;
+            _map = new FieldMapper(_rect.width, _rect.height);
+            // Doggo stands with his feet on his logical point (demo: hero pivot at the feet).
+            float d = _map.HeroHeight(_c.DoggoPos.Y);
             var dp = _map.ToLocal(_c.DoggoPos);
-            UiFactory.Place((RectTransform)_doggoShadow.transform, dp.x - d * 0.4f, dp.y + d * 0.28f, d * 0.8f, d * 0.22f);
-            _doggo.rectTransform.anchoredPosition = new Vector2(dp.x, -(dp.y + d * 0.38f));
-            if (GameArt.HasKitDoggo)
-            {
-                float kh = KitDoggoHeight * _map.Scale;
-                _doggo.rectTransform.sizeDelta = new Vector2(kh * KitDoggoAspect, kh);
-            }
-            else _doggo.rectTransform.sizeDelta = new Vector2(d, d);
-            UiFactory.Place((RectTransform)_bossBarBg.transform, _rect.width * 0.2f, 12f, _rect.width * 0.6f, 34f);
+            UiFactory.Place((RectTransform)_doggoShadow.transform, dp.x - d * 0.22f, dp.y - d * 0.04f, d * 0.44f, d * 0.08f);
+            _doggo.rectTransform.anchoredPosition = new Vector2(dp.x, -dp.y);
+            _doggo.rectTransform.sizeDelta = GameArt.HasKitDoggo ? new Vector2(d * KitDoggoAspect, d) : new Vector2(d, d);
+            // The arena starts at the top of the screen: keep the boss bar under the HUD pills.
+            UiFactory.Place((RectTransform)_bossBarBg.transform, _rect.width * 0.2f, LayoutMath.HudHeight + 8f, _rect.width * 0.6f, 34f);
             UiFactory.Place((RectTransform)_banner.transform, 0f, _rect.height * 0.3f, _rect.width, 120f);
         }
 
@@ -189,7 +183,7 @@ namespace DoggoToss.Presentation
                     case CombatEventType.Hit:
                         AudioPlayer.Play(e.Crit ? Sfx.Crit : Sfx.Hit);
                         if (_byId.TryGetValue(e.EnemyId, out var hit)) hit.Flash();
-                        _texts.ShowHit(e.EnemyId, e.Amount, e.Crit, at - new Vector2(0f, EnemySize * _map.Scale * 0.9f));
+                        _texts.ShowHit(e.EnemyId, e.Amount, e.Crit, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.05f));
                         break;
                     case CombatEventType.Dodge:
                         AudioPlayer.Play(Sfx.Dodge);
@@ -244,14 +238,16 @@ namespace DoggoToss.Presentation
                 if ((e.Def.Skills & EnemySkill.Boss) != 0) bossSlot = slot;
                 var pos = sim.EnemyPos(slot);
                 var at = _map.ToLocal(pos);
-                if (e.Def.Flying) at.y -= 0.03f * _map.Scale;
+                if (e.Def.Flying) at.y -= 0.03f * _map.Height;
                 if (e.Jumping)
                 {
                     float u = Mathf.Clamp01((sim.Time - e.JumpStart) / _c.FishJumpDuration);
-                    at.y -= 4f * 0.05f * u * (1f - u) * _map.Scale;
+                    at.y -= 4f * 0.05f * u * (1f - u) * _map.Height;
                 }
-                float size = EnemySize * _map.Scale * _map.DepthScale(pos.Y) * EnemyLook.SizeFactor(e.Def);
-                view.Show(in e, at, size, EnemyLook.StatusRim(in e, sim.Time));
+                bool boss = (e.Def.Skills & EnemySkill.Boss) != 0;
+                float size = _map.EnemyWidth(pos.Y, boss) * (boss ? 1f : EnemyLook.SizeFactor(e.Def));
+                float bob = Juice.ReduceMotion ? 0f : Mathf.Abs(Mathf.Sin(sim.Time * 8f + e.Id)) * 6f;
+                view.Show(in e, at, size, EnemyLook.StatusRim(in e, sim.Time), bob);
             }
             _release.Clear();
             foreach (var kv in _byId) if (kv.Value.Stamp != _stamp) _release.Add(kv.Key);
@@ -266,8 +262,37 @@ namespace DoggoToss.Presentation
             }
 
             SyncDoggo(sim);
+            SortActors();
             SyncTraps(sim);
             SyncProjectiles(sim);
+        }
+
+        /// <summary>
+        /// Demo draw order: actors further back (smaller feet y) first, so nearer ones cover them. Stable insertion
+        /// sort over reused arrays; siblings only move when the order changes.
+        /// </summary>
+        void SortActors()
+        {
+            int n = 0;
+            _sortT[n] = _doggo.rectTransform;
+            _sortY[n++] = -_doggo.rectTransform.anchoredPosition.y;
+            foreach (var v in _byId.Values)
+            {
+                if (n >= _sortT.Length) break;
+                _sortT[n] = v.Rect;
+                _sortY[n++] = v.FeetY;
+            }
+            for (int i = 1; i < n; i++)
+            {
+                var t = _sortT[i];
+                float y = _sortY[i];
+                int j = i - 1;
+                while (j >= 0 && _sortY[j] > y) { _sortT[j + 1] = _sortT[j]; _sortY[j + 1] = _sortY[j]; j--; }
+                _sortT[j + 1] = t;
+                _sortY[j + 1] = y;
+            }
+            for (int i = 0; i < n; i++)
+                if (_sortT[i].GetSiblingIndex() != i + 1) _sortT[i].SetSiblingIndex(i + 1); // 0 = Doggo's shadow
         }
 
         /// <summary>Wind-up before the 0.625 s release, follow-through after, gentle breathing when idle.</summary>
@@ -311,7 +336,7 @@ namespace DoggoToss.Presentation
 
         void SyncTraps(CombatSim sim)
         {
-            float trapSize = 2.2f * _c.TrapRadius * _map.Scale;
+            float trapSize = _map.TrapSize;
             for (int i = 0; i < _traps.Length && i < sim.TrapCapacity; i++)
             {
                 ref readonly var t = ref sim.Trap(i);
@@ -340,9 +365,9 @@ namespace DoggoToss.Presentation
                     continue;
                 }
                 bool pellet = p.Kind == ProjectileKind.Pellet;
-                float size = ProjectileSize * _map.Scale * (pellet ? 0.45f : 1f);
+                float size = pellet ? _map.ProjectileSize(false) * 0.45f : _map.ProjectileSize(p.Kind == ProjectileKind.Boomerang);
                 var at = _map.ToLocal(p.Pos);
-                at.y -= p.Height * _map.Scale;
+                at.y -= p.Height * _map.Height;
                 if (!img.gameObject.activeSelf)
                 {
                     var sprite = pellet ? ProceduralArt.Particle : GameArt.Item(p.Hit.Def.Id, 1);

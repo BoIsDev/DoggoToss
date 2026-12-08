@@ -4,10 +4,14 @@ using UnityEngine.UI;
 
 namespace DoggoToss.Presentation
 {
-    /// <summary>Row of 5 square stash slots.</summary>
+    /// <summary>Demo stash: a stitched panel labelled STASH holding 5 green cells, attached under the backpack.</summary>
     public sealed class StashView : MonoBehaviour
     {
         readonly Image[] _slots = new Image[Stash.Capacity];
+        readonly Image[] _hl = new Image[Stash.Capacity];
+        readonly Color?[] _shown = new Color?[Stash.Capacity];
+        Image _panel;
+        RectTransform _label;
         public float Cell { get; private set; }
         public RectTransform Rect => (RectTransform)transform;
 
@@ -15,10 +19,19 @@ namespace DoggoToss.Presentation
         {
             var rt = UiFactory.Rect("Stash", parent);
             var view = rt.gameObject.AddComponent<StashView>();
+            view._panel = UiFactory.Image("Panel", rt, ItemPalette.Panel);
+            UiSkin.Sliced(view._panel, KitArt.Gui(KitGui.BackpackPanel), 22f);
+            view._label = UiSkin.PanelLabel(view._panel.transform, "STASH");
             for (int i = 0; i < Stash.Capacity; i++)
             {
-                view._slots[i] = UiFactory.Image($"Slot{i}", rt, ItemPalette.Panel);
-                UiSkin.Panel(view._slots[i], 14f);
+                var slot = UiFactory.Image($"Slot{i}", rt, ItemPalette.Panel);
+                UiSkin.Sliced(slot, KitArt.Gui(KitGui.Cell), 16f);
+                var hl = UiFactory.Image("Hl", slot.transform, Color.white);
+                UiSkin.Sliced(hl, KitArt.Gui(KitGui.Cell), 16f);
+                UiFactory.Stretch((RectTransform)hl.transform);
+                hl.enabled = false;
+                view._slots[i] = slot;
+                view._hl[i] = hl;
             }
             return view;
         }
@@ -26,7 +39,10 @@ namespace DoggoToss.Presentation
         public void Layout(float x, float y, float cell)
         {
             Cell = cell;
-            UiFactory.Place(Rect, x, y, LayoutMath.GridSize(Stash.Capacity, cell, LayoutMath.Spacing), cell);
+            float w = LayoutMath.GridSize(Stash.Capacity, cell, LayoutMath.Spacing), pad = LayoutMath.PanelPad;
+            UiFactory.Place(Rect, x, y, w, cell);
+            UiFactory.Place((RectTransform)_panel.transform, -pad, -pad, w + 2 * pad, cell + 2 * pad);
+            UiSkin.PlaceLabel(_label, pad * 0.5f, Mathf.Min(220f, w * 0.3f));
             for (int i = 0; i < Stash.Capacity; i++)
                 UiFactory.Place((RectTransform)_slots[i].transform, i * (cell + LayoutMath.Spacing), 0, cell, cell);
         }
@@ -45,9 +61,17 @@ namespace DoggoToss.Presentation
 
         public void ClearHighlight()
         {
-            foreach (var s in _slots) UiSkin.Tint(s, null);
+            for (int i = 0; i < Stash.Capacity; i++) { _hl[i].enabled = false; _shown[i] = null; }
         }
 
-        public void Highlight(int slot, Color color) => UiSkin.Tint(_slots[slot], color);
+        /// <summary>Drop preview on a slot: a tinted overlay, the painted cell underneath keeps its look.</summary>
+        public void Highlight(int slot, Color color)
+        {
+            _hl[slot].enabled = true;
+            _hl[slot].color = new Color(color.r, color.g, color.b, 0.75f);
+            _shown[slot] = color;
+        }
+
+        public Color? HighlightOf(int slot) => slot >= 0 && slot < Stash.Capacity ? _shown[slot] : null;
     }
 }

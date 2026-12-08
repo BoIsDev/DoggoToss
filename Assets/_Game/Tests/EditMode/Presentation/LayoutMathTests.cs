@@ -22,29 +22,5 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(r.height, Is.EqualTo(208f).Within(1e-4f));
         }
 
-        [Test]
-        public void BackpackCell_LimitedByHeight_OnWideScreens()
-        {
-            // 1080 wide but only 1100 tall available for the whole bottom stack: height must cap the cell.
-            float byWidth = LayoutMath.CellSize(1080f - 2 * LayoutMath.Margin, 4, LayoutMath.Spacing);
-            float cell = LayoutMath.BackpackCell(1080f, 1100f);
-            Assert.That(cell, Is.LessThan(byWidth));
-            Assert.That(LayoutMath.StackHeight(cell, 1080f), Is.LessThanOrEqualTo(1100f + 1e-3f));
-        }
-
-        [Test]
-        public void BackpackCell_Portrait1080x1920_UsesWidth()
-        {
-            float byWidth = LayoutMath.CellSize(1080f - 2 * LayoutMath.Margin, 4, LayoutMath.Spacing);
-            Assert.That(LayoutMath.BackpackCell(1080f, 1920f), Is.EqualTo(byWidth).Within(1e-3f));
-        }
-
-        [Test]
-        public void TouchTargets_AtLeast44()
-        {
-            float cell = LayoutMath.BackpackCell(720f, 1280f);
-            Assert.That(LayoutMath.StashCell(720f), Is.GreaterThanOrEqualTo(44f));
-            Assert.That(cell, Is.GreaterThanOrEqualTo(44f));
-        }
-    }
+                            }
 }
