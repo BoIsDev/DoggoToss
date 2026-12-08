@@ -24,3 +24,6 @@ Final: fixed vacuous dead-enemy test — EnemyKilled_OnTheTickItWouldCross_Never
 Final: Ruling: crit not required in the measured window (random ~10%); crit popup path warmed in warm-up and shares the size-40 path with leaks — cost: a crit-only regression would need a seed that crits.
 Final: minor fixed inline (one-liners): invisible rims cullTransparentMesh; KitImporter comment; checklist test names; spec Map note.
 Final: minor (deferred): NumberText tables 4×4000 strings (~0.6 MB) could be sized per table; FrameUpdates misses base-class Update(); kit -flash missing → procedural flash shape; URP asset churn in WIP commit; BuildConfig test applies before asserting (committed values verified by reviewer).
+Playtest (user: play several runs, then fix once): FullRun + 3× ShopRun → 3 wins, 1 loss at the boss, 0 exceptions, 0 missed taps (except the old harmless FullRun "Close"), enemies face Doggo.
+Found & fixed in one batch: hit numbers unreadable/fused — HitNumbers_ReadableAndNotStacked RED→GREEN; bot left stale screenshots — UiBot clears its folder.
+Suites after batch: EditMode 392/392, PlayMode 89/89, player GC gate 3/3 (×2).

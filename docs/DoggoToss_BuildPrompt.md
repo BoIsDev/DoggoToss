@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **4. Execute M5a** (branch `m5a/optimize-qa`, chưa merge) — tạm dừng giữa Task 1 vì hết token |
-| Milestone | M4a–M4d xong (đã merge `main`). **M5 chia đôi:** M5a — tối ưu & QA không cần máy (0 GC, atlas, build config, APK, báo cáo cân bằng 30 seed, checklist 10.1); M5b — trên máy thật (FPS, rung native, iOS/Xcode) |
-| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` |
-| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` |
-| Task tiếp theo | `git checkout m5a/optimize-qa`. Làm tiếp **Task 1** theo `docs/superpowers/evidence/m5a-wip-ledger.md` (cổng 0-GC chạy trong player: `PLATFORM=StandaloneOSX tools/run-tests.sh DoggoToss.Tests.PlayMode.PerformanceTests`; còn 2/180 frame cấp phát). Sau đó Task 2–6. Đóng Unity Editor trước khi chạy test. |
+| Phase Superpowers đang ở | **M5a xong, đã merge `main`** → tiếp **M5b — trên máy thật** (cần điện thoại Android; iOS cần Xcode) |
+| Milestone | M1–M4d + **M5a** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
+| Task tiếp theo | Brainstorm M5b khi có máy. Build: `Unity -batchmode -quit -projectPath . -executeMethod DoggoToss.Editor.BuildTool.AndroidDev` (hoặc AndroidRelease / ExportIos) → `Builds/`. Cổng 0 GC: `PLATFORM=StandaloneOSX tools/run-tests.sh DoggoToss.Tests.PlayMode.PerformanceTests`. Bằng chứng: `docs/superpowers/evidence/m5-checklist-10-1.md`, `m5-balance-report.md`, `m5a-execution-ledger.md` |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-08** — M5a Tối ưu & QA (không cần máy) xong, merge vào `main`. 0 B GC mỗi frame trong trận, chứng minh bằng cổng chạy trong player macOS (sim + event + hiển thị + mọi Update + uGUI rebuild; ép lọt/gấu mèo/slime tách xảy ra trong lúc đo). Atlas V2 (Items/Enemies/Doggo/Gui, ASTC 6×6), texture không còn bản CPU, silhouette dựng sẵn. Build: IL2CPP, ARM64, stripping Medium, portrait, 60 FPS; APK release 40.8 MB / dev 51.5 MB, xuất project Xcode. Báo cáo cân bằng 30 seed: không mua 0/30, mua hợp lý 11/30 (thua đều ở boss). Checklist GD 10.1 đối chiếu test (còn FPS trên máy → M5b). Sửa thêm theo yêu cầu: quái luôn quay mặt về Doggo (cá procedural trước bị lật ngược); chơi thử 4 lượt → số sát thương đậm/viền/tách nhau. Test: EditMode 392/392, PlayMode 89/89, player 3/3. Final review (opus): 0 Critical; sửa 3 Important.
 
 - **2026-12-08** — M5a bắt đầu (branch `m5a/optimize-qa`, chưa merge). Spec/plan đã viết (người dùng duyệt cách A: tách M5a không cần máy / M5b trên máy thật). Task 1 (0 GC trong trận) đang làm: cổng đo chuẩn chạy trong player macOS (Editor có cấp phát riêng của uGUI/editor); từ 2168 lần cấp phát/180 frame còn 2/180 frame. Đã sửa: cache chuỗi số sát thương/HP/xu, tạo sẵn pool view quái, cache art không cấp phát. Mọi test khác xanh (EditMode 379/379). Tạm dừng theo yêu cầu (hết token); chi tiết bước tiếp trong `docs/superpowers/evidence/m5a-wip-ledger.md`.
 
