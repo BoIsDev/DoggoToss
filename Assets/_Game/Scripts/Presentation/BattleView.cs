@@ -525,19 +525,21 @@ namespace DoggoToss.Presentation
                 if ((e.Def.Skills & EnemySkill.Boss) != 0) bossSlot = slot;
                 var pos = sim.EnemyPos(slot);
                 var at = _map.ToLocal(pos);
-                if (e.Def.Flying) at.y -= 0.03f * _map.Height;
+                float lift = 0f; // above the ground: the shadow stays down (M7 C1)
+                if (e.Def.Flying) lift = 0.03f * _map.Height;
                 if (e.Jumping)
                 {
                     float u = Mathf.Clamp01((sim.Time - e.JumpStart) / _c.FishJumpDuration);
-                    at.y -= 4f * 0.05f * u * (1f - u) * _map.Height;
+                    lift += 4f * 0.05f * u * (1f - u) * _map.Height;
                 }
+                at.y -= lift;
                 bool boss = (e.Def.Skills & EnemySkill.Boss) != 0;
                 float size = _map.EnemyWidth(pos.Y, boss) * (boss ? 1f : EnemyLook.SizeFactor(e.Def));
                 // M7 C2: a slowed enemy bobs slower, a tied one stands still.
                 var status = EnemyLook.StatusOf(in e, sim.Time);
                 float bobRate = status == EnemyLook.Status.Control ? 0f : sim.Time < e.SlowUntil ? 8f * Mathf.Clamp(e.SlowMul, 0.3f, 1f) : 8f;
                 float bob = Juice.ReduceMotion ? 0f : Mathf.Abs(Mathf.Sin(sim.Time * bobRate + e.Id)) * 6f;
-                view.Show(in e, at, size, EnemyLook.StatusRim(in e, sim.Time), bob, status);
+                view.Show(in e, at, size, EnemyLook.StatusRim(in e, sim.Time), bob, status, lift);
                 view.SetMood(e.Charging, e.Enraged, sim.Time);
                 // Charging boar kicks up dust behind it (GD 7.1: the charge must read).
                 if (e.Charging && !Juice.ReduceMotion && (sim.TickCount + e.Id) % 9 == 0)

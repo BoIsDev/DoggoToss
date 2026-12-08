@@ -98,6 +98,20 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Bat_ShadowStaysOnTheGround()
+        {
+            BagOnly("tennis-ball");
+            yield return StartPaused();
+            Juice.ReduceMotion = true; // no bob: only the flight height moves the shadow
+            int slot = Flow.Battle.DebugPlaceEnemy('A', 0.3f, 1);
+            int bird = Flow.Battle.Enemy(slot).Id;
+            int dog = Flow.Battle.Enemy(Flow.Battle.DebugPlaceEnemy('B', 0.3f, 2)).Id;
+            _run.Battle.Sync(Flow.Battle);
+            Assert.That(_run.Battle.ViewOfEnemy(bird).ShadowDrop, Is.GreaterThan(10f), "the bat flies above its shadow");
+            Assert.That(_run.Battle.ViewOfEnemy(dog).ShadowDrop, Is.EqualTo(0f).Within(1e-3f), "a walker stands on its shadow");
+        }
+
+        [UnityTest]
         public IEnumerator SlowedEnemy_ShowsASnowflakeBadge()
         {
             BagOnly("water-balloon");

@@ -60,9 +60,11 @@ namespace DoggoToss.Presentation
         EnemyLook.Status _shownStatus;
         /// <summary>Status badge currently drawn over the head (None = no badge).</summary>
         public EnemyLook.Status ShownStatus => _shownStatus;
+        /// <summary>How far the shadow sits below the drawn feet (flyers, hops).</summary>
+        public float ShadowDrop { get; private set; }
 
         public void Show(in EnemyState e, Vector2 feet, float size, Color? rim, float bob = 0f,
-            EnemyLook.Status status = EnemyLook.Status.None)
+            EnemyLook.Status status = EnemyLook.Status.None, float lift = 0f)
         {
             FeetY = feet.y;
             feet.y -= bob;
@@ -89,7 +91,11 @@ namespace DoggoToss.Presentation
             _rim.color = rim ?? Color.clear;
             float r = size * 0.22f;
             UiFactory.Place((RectTransform)_rim.transform, -r, -r, size + 2 * r, size + 2 * r);
-            UiFactory.Place((RectTransform)_shadow.transform, size * 0.22f, size * 0.9f, size * 0.56f, size * 0.12f);
+            // The shadow stays on the ground under a hop, a flyer or a jumping fish, and shrinks the higher it is (M7 C1).
+            float down = lift + bob;
+            float sw = size * 0.56f * Mathf.Clamp(1f - down / (size * 1.5f), 0.55f, 1f);
+            UiFactory.Place((RectTransform)_shadow.transform, (size - sw) / 2f, size * 0.9f + down, sw, size * 0.12f);
+            ShadowDrop = down;
             gameObject.SetActive(true);
             UiFactory.Place(Rect, feet.x - size / 2f, feet.y - size * 0.95f, size, size);
             _label.fontSize = Mathf.Max(12, Mathf.RoundToInt(size * 0.45f));
