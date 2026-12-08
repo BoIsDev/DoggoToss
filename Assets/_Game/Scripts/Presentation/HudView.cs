@@ -131,13 +131,28 @@ namespace DoggoToss.Presentation
         void PlaceBar(RectTransform bar, float fraction) =>
             UiFactory.Place(bar, 8f, 10f, Mathf.Max(0f, _barWidth * fraction), _barHeight);
 
+        string[] _hpLabels;
+        int _hpLabelsMax = -1;
+
+        /// <summary>"HP n/max" from a table built once per max HP: a leak mid-battle builds no string.</summary>
+        string HpLabel(int hp, int max)
+        {
+            if (max != _hpLabelsMax)
+            {
+                _hpLabelsMax = max;
+                _hpLabels = new string[Mathf.Clamp(max + 1, 1, 2001)];
+                for (int i = 0; i < _hpLabels.Length; i++) _hpLabels[i] = $"HP {i}/{max}";
+            }
+            return hp < _hpLabels.Length ? _hpLabels[hp] : $"HP {hp}/{max}";
+        }
+
         public void Render(RunState run)
         {
             if (run.Hp != _shownHp || run.MaxHp != _shownMaxHp)
             {
                 _shownHp = run.Hp;
                 _shownMaxHp = run.MaxHp;
-                _hp.text = $"HP {Mathf.Max(0, run.Hp)}/{run.MaxHp}";
+                _hp.text = HpLabel(Mathf.Max(0, run.Hp), run.MaxHp);
                 _targetFraction = Mathf.Clamp01((float)run.Hp / Mathf.Max(1, run.MaxHp));
                 if (_targetFraction > _chipFraction) _chipFraction = _targetFraction; // heals / new runs jump
                 PlaceBar(_barFill, _targetFraction);
@@ -146,7 +161,7 @@ namespace DoggoToss.Presentation
             if (run.Coins != _shownCoins)
             {
                 _shownCoins = run.Coins;
-                _coins.text = _coinIcon.enabled ? run.Coins.ToString() : $"Coins {run.Coins}"; // the paw coin says "coins"
+                _coins.text = _coinIcon.enabled ? NumberText.Plain(run.Coins) : $"Coins {run.Coins}"; // the paw coin says "coins"
             }
         }
 
@@ -172,7 +187,7 @@ namespace DoggoToss.Presentation
             _speed.gameObject.SetActive(visible && Debug.isDebugBuild);
             _pauseLabel.text = _pauseIcon.enabled ? "" : paused ? "Resume" : "Pause";
             if (_pauseIcon.enabled) _pauseIcon.sprite = KitArt.Gui(paused ? KitGui.Play : KitGui.Pause);
-            _speedLabel.text = speed + "x";
+            _speedLabel.text = speed >= 4f ? "4x" : speed >= 2f ? "2x" : "1x";
         }
     }
 }

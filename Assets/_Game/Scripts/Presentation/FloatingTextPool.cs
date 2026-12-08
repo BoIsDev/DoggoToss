@@ -37,7 +37,7 @@ namespace DoggoToss.Presentation
         public void ShowHit(int enemyId, int amount, bool crit, Vector2 at)
         {
             var n = _hits.Add(enemyId, amount, crit, Time.unscaledTime);
-            Show(n.Slot, n.Crit ? "CRIT " + n.Total : n.Total.ToString(),
+            Show(n.Slot, n.Crit ? NumberText.Crit(n.Total) : NumberText.Plain(n.Total),
                 n.Crit ? (Color)new Color32(0xFF, 0x8A, 0x00, 0xFF) : ItemPalette.Ink, n.Crit ? 40 : 30, at);
         }
 

@@ -22,9 +22,11 @@ namespace DoggoToss.Presentation
         RectTransform _enemyLayer;
         Image[] _projectiles, _ghostA, _ghostB, _traps;
         readonly Vector2[] _prevA = new Vector2[MaxProjectiles], _prevB = new Vector2[MaxProjectiles];
-        readonly Dictionary<int, EnemyView> _byId = new Dictionary<int, EnemyView>();
+        /// <summary>Sim enemy cap (CombatSim.MaxEnemies): views, maps and lists are sized for it up front.</summary>
+        const int MaxEnemyViews = 64;
+        readonly Dictionary<int, EnemyView> _byId = new Dictionary<int, EnemyView>(MaxEnemyViews * 2);
         readonly Stack<EnemyView> _free = new Stack<EnemyView>();
-        readonly List<int> _release = new List<int>();
+        readonly List<int> _release = new List<int>(MaxEnemyViews);
         int _stamp;
         FloatingTextPool _texts;
         Rect _rect;
@@ -58,6 +60,7 @@ namespace DoggoToss.Presentation
         public static BattleView Create(Transform parent)
         {
             KitArt.PrewarmEnemies(); // first gorilla at 4x must not stall on a texture load
+            NumberText.Prewarm();
             var rt = UiFactory.Rect("Battle", parent);
             var v = rt.gameObject.AddComponent<BattleView>();
             v._traps = new Image[32];
@@ -85,6 +88,8 @@ namespace DoggoToss.Presentation
                 v._ghostA[i] = v.ProjectileImage($"GA{i}", rt);
                 v._projectiles[i] = v.ProjectileImage($"P{i}", rt);
             }
+            // Prompt §11: prewarm pools for the biggest wave — no view is created mid-battle (boss summons included).
+            for (int i = 0; i < MaxEnemyViews; i++) { var ev = EnemyView.Create(v._enemyLayer); ev.Hide(); v._free.Push(ev); }
             v.Particles = ParticleBurst.Create(rt);
             v._texts = FloatingTextPool.Create(rt);
             v._vignette = UiFactory.Image("Vignette", rt, new Color(0.85f, 0.1f, 0.1f, 0f));
@@ -194,7 +199,7 @@ namespace DoggoToss.Presentation
                         Particles.Burst(at, EnemyLook.ColorFor(e.Code), e.Code == 'P' ? 14 : 8);
                         break;
                     case CombatEventType.Heal:
-                        _texts.Spawn("+" + e.Amount, at, new Color32(0x2E, 0xA0, 0x4F, 0xFF), 34);
+                        _texts.Spawn(NumberText.Plus(e.Amount), at, new Color32(0x2E, 0xA0, 0x4F, 0xFF), 34);
                         break;
                     case CombatEventType.Overflow:
                         // Spec M3a 2.7: never fail silently — something (enemy/projectile/trap) was dropped.
@@ -206,7 +211,7 @@ namespace DoggoToss.Presentation
                     case CombatEventType.Leak:
                         AudioPlayer.Play(Sfx.Leak);
                         var doggo = _map.ToLocal(_c.DoggoPos);
-                        _texts.Spawn("-" + e.Amount, doggo, new Color32(0xD0, 0x30, 0x30, 0xFF), 40);
+                        _texts.Spawn(NumberText.Minus(e.Amount), doggo, new Color32(0xD0, 0x30, 0x30, 0xFF), 40);
                         var leaker = sim.Balance.Enemy(e.Code);
                         bool rewardLeft = sim.Wave.Number <= sim.Balance.Economy.WaveRewards.Count;
                         if ((leaker.Skills & EnemySkill.StealsReward) != 0 && rewardLeft)
@@ -372,7 +377,9 @@ namespace DoggoToss.Presentation
                 {
                     var sprite = pellet ? ProceduralArt.Particle : GameArt.Item(p.Hit.Def.Id, 1);
                     var color = pellet ? (Color)new Color32(0x7A, 0x4A, 0x24, 0xFF) : Color.white;
-                    foreach (var g in new[] { img, _ghostA[i], _ghostB[i] }) { g.sprite = sprite; g.color = color; }
+                    img.sprite = sprite; img.color = color;
+                    _ghostA[i].sprite = sprite;
+                    _ghostB[i].sprite = sprite;
                     _ghostA[i].color = new Color(color.r, color.g, color.b, 0.35f);
                     _ghostB[i].color = new Color(color.r, color.g, color.b, 0.15f);
                     _prevA[i] = _prevB[i] = at;

@@ -61,7 +61,6 @@ namespace DoggoToss.Presentation
                 _flashLeft = 0f;
                 _flash.color = new Color(1f, 1f, 1f, 0f);
                 _body.color = Color.white;
-                _label.text = e.Def.Code.ToString();
             }
             _rim.enabled = rim.HasValue;
             if (rim.HasValue) _rim.color = rim.Value;

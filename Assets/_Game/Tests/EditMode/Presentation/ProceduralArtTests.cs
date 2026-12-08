@@ -3,6 +3,8 @@ using DoggoToss.Core;
 using DoggoToss.Presentation;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
 
 namespace DoggoToss.Tests.Presentation
 {
@@ -63,5 +65,29 @@ namespace DoggoToss.Tests.Presentation
         [Test]
         public void DoggoFramesDiffer() =>
             Assert.That(new[] { 0, 1, 2 }.Select(f => Hash(ProceduralArt.Doggo(f))), Is.Unique);
+    
+        /// <summary>Runs once (JIT, first use) then asserts the next call allocates nothing.</summary>
+        static void NoAlloc(NUnit.Framework.TestDelegate d)
+        {
+            d();
+            Assert.That(d, Is.Not.AllocatingGCMemory());
+        }
+
+        [Test]
+        public void CachedLookups_DoNotAllocate()
+        {
+            // Called on every spawn/throw mid-battle (prompt §11: 0 B GC per frame).
+            ProceduralArt.Item("kibble-bag"); ProceduralArt.Enemy('A'); ProceduralArt.Silhouette('A'); ProceduralArt.Doggo(1);
+            GameArt.Item("kibble-bag", 2); GameArt.Enemy('A'); GameArt.EnemyFlash('A'); GameArt.Item("frisbee", 3);
+            NoAlloc(() => { ProceduralArt.Item("kibble-bag"); });
+            NoAlloc(() => { ProceduralArt.Enemy('A'); });
+            NoAlloc(() => { ProceduralArt.Silhouette('A'); });
+            NoAlloc(() => { ProceduralArt.Doggo(1); });
+            NoAlloc(() => { var _ = ProceduralArt.Particle; var __ = ProceduralArt.Shadow; });
+            NoAlloc(() => { GameArt.Item("kibble-bag", 2); });
+            NoAlloc(() => { GameArt.Enemy('A'); });
+            NoAlloc(() => { GameArt.EnemyFlash('A'); });
+            NoAlloc(() => { GameArt.Item("frisbee", 3); });
+        }
     }
 }

@@ -12,11 +12,11 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **1. Brainstorm M5** (đã hỏi người dùng: có máy thật/Xcode không — chờ trả lời) |
-| Milestone | M4a/M4b/M4c + **M4d Giao diện theo demo xong, đã merge `main`** (sân cố định, quái quay mặt về Doggo, HUD viên, dock Backpack/Stash/Supplies-shop/BATTLE, ba lô 4×4) → tiếp **M5 — hiệu năng, build, haptic, checklist GD 10.1** |
-| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m4d-demo-layout-design.md` (M5 chưa có spec) |
-| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m4d-demo-layout.md` (đã xong) |
-| Task tiếp theo | Brainstorm M5. Máy có module Android + NDK; chưa có Xcode (chỉ CLT), chưa có thiết bị/adb. Art: `tools/kit/import_kit.py` + `docs/kit/README.md`. Nợ minor: ledger m4a/m4b/m4c |
+| Phase Superpowers đang ở | **4. Execute M5a** (branch `m5a/optimize-qa`, chưa merge) — tạm dừng giữa Task 1 vì hết token |
+| Milestone | M4a–M4d xong (đã merge `main`). **M5 chia đôi:** M5a — tối ưu & QA không cần máy (0 GC, atlas, build config, APK, báo cáo cân bằng 30 seed, checklist 10.1); M5b — trên máy thật (FPS, rung native, iOS/Xcode) |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` |
+| Task tiếp theo | `git checkout m5a/optimize-qa`. Làm tiếp **Task 1** theo `docs/superpowers/evidence/m5a-wip-ledger.md` (cổng 0-GC chạy trong player: `PLATFORM=StandaloneOSX tools/run-tests.sh DoggoToss.Tests.PlayMode.PerformanceTests`; còn 2/180 frame cấp phát). Sau đó Task 2–6. Đóng Unity Editor trước khi chạy test. |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
 **Quy tắc handoff:** cuối mỗi phiên (trước khi rời máy), agent phải cập nhật bảng trên + mục "Nhật ký" ở cuối file, commit và push. Phiên sau luôn bắt đầu bằng việc đọc bảng này, spec và plan mới nhất, rồi `git log -10`.
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-08** — M5a bắt đầu (branch `m5a/optimize-qa`, chưa merge). Spec/plan đã viết (người dùng duyệt cách A: tách M5a không cần máy / M5b trên máy thật). Task 1 (0 GC trong trận) đang làm: cổng đo chuẩn chạy trong player macOS (Editor có cấp phát riêng của uGUI/editor); từ 2168 lần cấp phát/180 frame còn 2/180 frame. Đã sửa: cache chuỗi số sát thương/HP/xu, tạo sẵn pool view quái, cache art không cấp phát. Mọi test khác xanh (EditMode 379/379). Tạm dừng theo yêu cầu (hết token); chi tiết bước tiếp trong `docs/superpowers/evidence/m5a-wip-ledger.md`.
 
 - **2026-12-08** — M4d Giao diện theo demo xong (6 task, TDD), merge vào `main`. Theo mã demo của GD: nền `meadow-map` phủ cả màn hình (giữ chân trời 35% arena), sân cố định từ đỉnh tới ba lô, ánh xạ x·W / y·H, quái **lật mặt về Doggo**, đứng trên chân, to/nhỏ theo độ sâu, nhún, vẽ đè theo y; HUD viên (HP, WAVE, ví, nút vuông ?/pause); dock: BACKPACK, STASH gắn liền, SUPPLIES = shop (icon + chip giá, REROLL cam) kiêm chỗ bán, BATTLE ▶; dải "Wave N" + icon quái (+k, luôn giữ boss). Ba lô giữ **4×4** theo GD (demo là 5×4). Test: EditMode 378/378, PlayMode 86/86 (+2 bot thắng run). Final review (opus): 0 Critical; sửa 5 Important (món kéo bị che, thanh máu boss dưới HUD, icon wave tràn, nền không phủ notch, Settings khi pause) + viền buff.
 

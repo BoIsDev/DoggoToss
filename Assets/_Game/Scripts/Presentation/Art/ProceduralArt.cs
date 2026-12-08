@@ -11,6 +11,11 @@ namespace DoggoToss.Presentation
     {
         static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
 
+        // Hot-path caches by id/char/frame: a cached lookup builds no key string and no closure (prompt §11).
+        static readonly Sprite[] EnemyByCode = new Sprite[128], SilhouetteByCode = new Sprite[128], DoggoByFrame = new Sprite[3];
+        static readonly Dictionary<string, Sprite> ItemById = new Dictionary<string, Sprite>();
+        static Sprite _shadow, _particle;
+
         static Sprite Cached(string key, System.Func<Sprite> make)
         {
             if (!Cache.TryGetValue(key, out var s) || s == null) Cache[key] = s = make();
@@ -48,7 +53,13 @@ namespace DoggoToss.Presentation
 
         // ---------- enemies ----------
 
-        public static Sprite Enemy(char code) => Cached("enemy-" + code, () => DrawEnemy(code));
+        public static Sprite Enemy(char code)
+        {
+            if (code < 128 && EnemyByCode[code] != null) return EnemyByCode[code];
+            var s = EnemySlow(code);
+            if (code < 128) EnemyByCode[code] = s;
+            return s;
+        }
 
         static Sprite DrawEnemy(char code)
         {
@@ -136,7 +147,19 @@ namespace DoggoToss.Presentation
 
         // ---------- toys ----------
 
-        public static Sprite Item(string id) => Cached("item-" + id, () => DrawItem(id));
+        public static Sprite Item(string id)
+        {
+            if (id != null && ItemById.TryGetValue(id, out var hit) && hit != null) return hit;
+            var s = ItemSlow(id);
+            if (id != null) ItemById[id] = s;
+            return s;
+        }
+
+        // Slow paths live in their own methods: a lambda capturing a parameter allocates its closure on entry,
+        // even when the cached branch returns first.
+        static Sprite ItemSlow(string id) => Cached("item-" + id, () => DrawItem(id));
+        static Sprite EnemySlow(char code) => Cached("enemy-" + code, () => DrawEnemy(code));
+        static Sprite DoggoSlow(int frame) => Cached("doggo-" + frame, () => DrawDoggo(frame));
 
         static void BoneShape(Canvas32 c, float x0, float x1, float cy, float t, Color col)
         {
@@ -216,7 +239,13 @@ namespace DoggoToss.Presentation
         // ---------- Doggo ----------
 
         /// <summary>0 idle, 1 crouch (wind-up), 2 throw (mouth open, tongue).</summary>
-        public static Sprite Doggo(int frame) => Cached("doggo-" + frame, () => DrawDoggo(frame));
+        public static Sprite Doggo(int frame)
+        {
+            if (frame >= 0 && frame < DoggoByFrame.Length && DoggoByFrame[frame] != null) return DoggoByFrame[frame];
+            var s = DoggoSlow(frame);
+            if (frame >= 0 && frame < DoggoByFrame.Length) DoggoByFrame[frame] = s;
+            return s;
+        }
 
         static Sprite DrawDoggo(int frame)
         {
@@ -245,7 +274,15 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>White silhouette of an enemy (same alpha) for hit flashes.</summary>
-        public static Sprite Silhouette(char code) => Cached("silhouette-" + code, () =>
+        public static Sprite Silhouette(char code)
+        {
+            if (code < 128 && SilhouetteByCode[code] != null) return SilhouetteByCode[code];
+            var s = MakeSilhouette(code);
+            if (code < 128) SilhouetteByCode[code] = s;
+            return s;
+        }
+
+        static Sprite MakeSilhouette(char code) => Cached("silhouette-" + code, () =>
         {
             var src = Enemy(code).texture;
             var px = src.GetPixels32();
@@ -258,14 +295,14 @@ namespace DoggoToss.Presentation
 
         // ---------- effects ----------
 
-        public static Sprite Shadow => Cached("shadow", () =>
+        public static Sprite Shadow => _shadow != null ? _shadow : _shadow = Cached("shadow", () =>
         {
             var c = new Canvas32(64, 32);
             c.Soft(32, 16, 30, new Color(0, 0, 0, 0.55f));
             return c.ToSprite("shadow");
         });
 
-        public static Sprite Particle => Cached("particle", () =>
+        public static Sprite Particle => _particle != null ? _particle : _particle = Cached("particle", () =>
         {
             var c = new Canvas32(32, 32);
             c.Soft(16, 16, 16, Color.white);
