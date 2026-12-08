@@ -20,6 +20,10 @@ namespace DoggoToss.Presentation
         readonly List<(Image border, Image fill, Image glow, Cell cell)> _tiles = new List<(Image, Image, Image, Cell)>();
         Text _label;
         Image _icon;
+        bool _kit;
+
+        public Sprite IconSprite => _icon.sprite;
+        public bool LabelShown => _label.enabled;
 
         public static ItemView Create(Transform parent, ItemInstance item)
         {
@@ -38,9 +42,11 @@ namespace DoggoToss.Presentation
             for (int i = view._tiles.Count - 1; i >= 0; i--) view._tiles[i].glow.transform.SetAsFirstSibling();
             rt.gameObject.AddComponent<ItemInput>();
             view._icon = UiFactory.Image("Icon", rt, Color.white);
-            view._icon.sprite = ProceduralArt.Item(item.Def.Id);
+            view._kit = GameArt.HasKitItem(item.Def.Id);
+            view._icon.sprite = GameArt.Item(item.Def.Id, item.Level);
             view._icon.preserveAspect = true;
             view._label = UiFactory.Text("Label", rt, ItemPalette.ShortName(item.Def), 30, TextAnchor.LowerLeft, ItemPalette.Ink);
+            view._label.enabled = !view._kit; // kit art is the name (and its rank art is the level)
             return view;
         }
 
@@ -75,6 +81,17 @@ namespace DoggoToss.Presentation
                     occupied.Contains(c + new Cell(0, 1)) ? 0f : bw);
                 fr.offsetMax = new Vector2(occupied.Contains(c + new Cell(1, 0)) ? 0f : -bw,
                     occupied.Contains(c + new Cell(0, -1)) ? 0f : -bw);
+            }
+
+            if (_kit)
+            {
+                // The kit draws each toy over its footprint box (the L leaves its corner transparent).
+                var rank = GameArt.Item(item.Def.Id, item.Level);
+                if (_icon.sprite != rank) _icon.sprite = rank;
+                float inset = bw + 2f;
+                UiFactory.Place((RectTransform)_icon.transform, inset, inset,
+                    LayoutMath.GridSize(fp.Width, cell, sp) - 2 * inset, LayoutMath.GridSize(fp.Height, cell, sp) - 2 * inset);
+                return;
             }
 
             var first = fp.Cells[0];

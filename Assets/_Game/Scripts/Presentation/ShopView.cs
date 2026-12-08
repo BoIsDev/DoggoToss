@@ -83,7 +83,7 @@ namespace DoggoToss.Presentation
                 var card = shop.Cards[i];
                 var img = _cards[i].GetComponent<Image>();
                 img.color = Canvas32.Lighten(ItemPalette.For(card.Item.Id), 0.55f);
-                _icons[i].sprite = ProceduralArt.Item(card.Item.Id);
+                _icons[i].sprite = GameArt.Item(card.Item.Id, 1);
                 _names[i].text = ItemPalette.ShortName(card.Item);
                 _prices[i].text = card.Item.Price.ToString();
                 _prices[i].color = card.Item.Price > _flow.Run.Coins ? (Color)ItemPalette.Invalid : ItemPalette.Ink;

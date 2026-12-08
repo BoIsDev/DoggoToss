@@ -34,6 +34,12 @@ namespace DoggoToss.Presentation
         Vector2 _basePos;
         float _shakeLeft, _shakeDuration, _vignetteLeft, _bannerLeft;
         int _doggoFrame = -1;
+        float _idleClock;
+        // Kit Doggo frames are 192x224 with the feet at 55.6% / 4.6% (kit hero-animation pivot).
+        static readonly Vector2 KitDoggoPivot = new Vector2(0.556f, 0.046f);
+        const float KitDoggoAspect = 192f / 224f, KitDoggoHeight = 0.26f;
+
+        public Sprite DoggoSprite => _doggo.sprite;
 
         public RectTransform Rect => (RectTransform)transform;
         public int VisibleEnemyCount { get; private set; }
@@ -49,7 +55,7 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < v._traps.Length; i++)
             {
                 v._traps[i] = UiFactory.Image($"Trap{i}", rt, Color.white);
-                v._traps[i].sprite = ProceduralArt.Item("banana-peel");
+                v._traps[i].sprite = GameArt.Item("banana-peel", 1);
                 v._traps[i].preserveAspect = true;
                 v._traps[i].gameObject.SetActive(false);
             }
@@ -59,8 +65,8 @@ namespace DoggoToss.Presentation
             v._doggoShadow = UiFactory.Image("DoggoShadow", rt, Color.white);
             v._doggoShadow.sprite = ProceduralArt.Shadow;
             v._doggo = UiFactory.Image("Doggo", rt, Color.white);
-            v._doggo.sprite = ProceduralArt.Doggo(0);
-            v._doggo.rectTransform.pivot = new Vector2(0.5f, 0f);
+            v._doggo.sprite = GameArt.HasKitDoggo ? KitArt.DoggoIdle(0) : ProceduralArt.Doggo(0);
+            v._doggo.rectTransform.pivot = GameArt.HasKitDoggo ? KitDoggoPivot : new Vector2(0.5f, 0f);
             v._projectiles = new Image[MaxProjectiles];
             v._ghostA = new Image[MaxProjectiles];
             v._ghostB = new Image[MaxProjectiles];
@@ -128,7 +134,12 @@ namespace DoggoToss.Presentation
             var dp = _map.ToLocal(_c.DoggoPos);
             UiFactory.Place((RectTransform)_doggoShadow.transform, dp.x - d * 0.4f, dp.y + d * 0.28f, d * 0.8f, d * 0.22f);
             _doggo.rectTransform.anchoredPosition = new Vector2(dp.x, -(dp.y + d * 0.38f));
-            _doggo.rectTransform.sizeDelta = new Vector2(d, d);
+            if (GameArt.HasKitDoggo)
+            {
+                float kh = KitDoggoHeight * _map.Scale;
+                _doggo.rectTransform.sizeDelta = new Vector2(kh * KitDoggoAspect, kh);
+            }
+            else _doggo.rectTransform.sizeDelta = new Vector2(d, d);
             UiFactory.Place((RectTransform)_bossBarBg.transform, _rect.width * 0.2f, 12f, _rect.width * 0.6f, 34f);
             UiFactory.Place((RectTransform)_banner.transform, 0f, _rect.height * 0.3f, _rect.width, 120f);
         }
@@ -253,6 +264,7 @@ namespace DoggoToss.Presentation
         /// <summary>Wind-up before the 0.625 s release, follow-through after, gentle breathing when idle.</summary>
         void SyncDoggo(CombatSim sim)
         {
+            if (GameArt.HasKitDoggo) { SyncKitDoggo(sim); return; }
             int frame = 0;
             float sx = 1f, sy = 1f;
             if (sim.MotionActive)
@@ -269,6 +281,23 @@ namespace DoggoToss.Presentation
             if (Juice.ReduceMotion) { sx = sy = 1f; }
             if (frame != _doggoFrame) { _doggoFrame = frame; _doggo.sprite = ProceduralArt.Doggo(frame); }
             _doggo.rectTransform.localScale = new Vector3(sx, sy, 1f);
+        }
+
+        /// <summary>Kit animation: throw frames follow the sim's motion clock (release on frame 30), idle loops at 24 fps.</summary>
+        void SyncKitDoggo(CombatSim sim)
+        {
+            Sprite s;
+            if (sim.MotionActive)
+            {
+                s = KitArt.DoggoThrow(KitArt.ThrowFrame(sim.MotionTime, _c.ThrowRelease, _c.ThrowMotion));
+                _idleClock = 0f;
+            }
+            else
+            {
+                _idleClock += Time.unscaledDeltaTime;
+                s = KitArt.DoggoIdle(Juice.ReduceMotion ? 0 : KitArt.IdleFrame(_idleClock));
+            }
+            if (_doggo.sprite != s) _doggo.sprite = s;
         }
 
         void SyncTraps(CombatSim sim)
@@ -307,7 +336,7 @@ namespace DoggoToss.Presentation
                 at.y -= p.Height * _map.Scale;
                 if (!img.gameObject.activeSelf)
                 {
-                    var sprite = pellet ? ProceduralArt.Particle : ProceduralArt.Item(p.Hit.Def.Id);
+                    var sprite = pellet ? ProceduralArt.Particle : GameArt.Item(p.Hit.Def.Id, 1);
                     var color = pellet ? (Color)new Color32(0x7A, 0x4A, 0x24, 0xFF) : Color.white;
                     foreach (var g in new[] { img, _ghostA[i], _ghostB[i] }) { g.sprite = sprite; g.color = color; }
                     _ghostA[i].color = new Color(color.r, color.g, color.b, 0.35f);

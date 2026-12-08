@@ -78,6 +78,8 @@ namespace DoggoToss.Editor
             var screen = Object.FindFirstObjectByType<PrepareScreen>();
             screen.Relayout();
             scenario?.Invoke(boot, screen);
+            // Edit mode never ticks the Tweener: land every slide/pop where it is going before taking the picture.
+            Object.FindFirstObjectByType<Tweener>()?.CompleteAll();
             Canvas.ForceUpdateCanvases();
             cam.Render();
 

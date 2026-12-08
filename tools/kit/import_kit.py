@@ -26,8 +26,10 @@ def fetch(rel, raw):
     return path
 
 
-def scale(src, dst, longest):
+def scale(src, dst, longest, crop=None):
     im = Image.open(src).convert("RGBA")
+    if crop:  # the kit's contentBounds: drop the empty margin so the art's shape matches the footprint
+        im = im.crop((crop["x"], crop["y"], crop["x"] + crop["width"], crop["y"] + crop["height"]))
     k = min(1.0, longest / max(im.size))
     if k < 1.0:
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
@@ -46,16 +48,17 @@ def main():
         if asset["id"] in SKIP or asset["category"] == "hero":
             continue  # the hero still is replaced by the animation frames
         g = GROUP[asset["category"]]
-        jobs.append((asset["file"], f"{g}/{os.path.basename(asset['file'])}", MAX[g]))
+        crop = asset.get("contentBounds") if g in ("Items", "Enemies") else None
+        jobs.append((asset["file"], f"{g}/{os.path.basename(asset['file'])}", MAX[g], crop))
     for clip, c in h["clips"].items():
         seen = set()
         for fr in c["frames"]:
             if fr["sourceFrame"] in seen:
                 continue  # idle plays 0..26..1: keep each picture once
             seen.add(fr["sourceFrame"])
-            jobs.append((fr["file"], f"Doggo/{os.path.basename(fr['file'])}", MAX["Doggo"]))
-    for rel, out, longest in jobs:
-        scale(fetch(rel, a.raw), os.path.join(OUT, out), longest)
+            jobs.append((fr["file"], f"Doggo/{os.path.basename(fr['file'])}", MAX["Doggo"], None))
+    for rel, out, longest, crop in jobs:
+        scale(fetch(rel, a.raw), os.path.join(OUT, out), longest, crop)
     print(f"{len(jobs)} files -> {OUT}")
 
 

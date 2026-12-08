@@ -92,5 +92,23 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(g, Is.Not.Null);
             Assert.That(g.texture.wrapMode, Is.EqualTo(TextureWrapMode.Repeat));
         }
+    
+        [Test]
+        public void GameArt_FallsBackForMissingArt()
+        {
+            Assert.That(GameArt.Item("frisbee", 3), Is.SameAs(KitArt.Item("frisbee", 3)));
+            Assert.That(GameArt.Item("kibble-bag", 2), Is.SameAs(ProceduralArt.Item("kibble-bag")));
+            Assert.That(GameArt.Enemy('B'), Is.SameAs(KitArt.Enemy('B')));
+            Assert.That(GameArt.Enemy('A'), Is.SameAs(ProceduralArt.Enemy('A')));
+            Assert.That(GameArt.EnemyFlash('A'), Is.SameAs(ProceduralArt.Silhouette('A')));
+        }
+
+        [Test]
+        public void KitItems_CroppedToTheirFootprintShape()
+        {
+            // Fish is 2x1: once cropped to its drawn bounds the sprite is about twice as wide as tall.
+            var fish = KitArt.Item("fish-toy", 1);
+            Assert.That(fish.rect.width / fish.rect.height, Is.GreaterThan(1.6f));
+        }
     }
 }
