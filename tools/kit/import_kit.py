@@ -37,6 +37,14 @@ def scale(src, dst, longest, crop=None):
     im.save(dst, optimize=True)
 
 
+def silhouette(src, dst):
+    """White copy with the same alpha: the enemy hit flash, made here so no texture needs a CPU copy at runtime."""
+    im = Image.open(src).convert("RGBA")
+    white = Image.new("RGBA", im.size, (255, 255, 255, 255))
+    white.putalpha(im.getchannel("A"))
+    white.save(dst, optimize=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", default=os.path.expanduser("~/.cache/doggo-kit"))
@@ -59,7 +67,10 @@ def main():
             seen.add(fr["sourceFrame"])
             jobs.append((fr["file"], f"Doggo/{os.path.basename(fr['file'])}", MAX["Doggo"], None))
     for rel, out, longest, crop in jobs:
-        scale(fetch(rel, a.raw), os.path.join(OUT, out), longest, crop)
+        dst = os.path.join(OUT, out)
+        scale(fetch(rel, a.raw), dst, longest, crop)
+        if out.startswith("Enemies/"):
+            silhouette(dst, dst[:-4] + "-flash.png")
     print(f"{len(jobs)} files -> {OUT}")
 
 

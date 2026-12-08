@@ -40,8 +40,7 @@ namespace DoggoToss.Editor
             ti.spritePixelsPerUnit = 100f;
             ti.textureCompression = TextureImporterCompression.Compressed;
             ti.wrapMode = assetPath.EndsWith("meadow-ground.png") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-            ti.isReadable = assetPath.Contains("/Enemies/");
-            if (ti.isReadable) ti.textureCompression = TextureImporterCompression.Uncompressed; // silhouette reads pixels
+            ti.isReadable = false; // hit-flash silhouettes are pre-made by tools/kit/import_kit.py (prompt §11: no CPU copies)
             ti.npotScale = TextureImporterNPOTScale.None;
             var settings = new TextureImporterSettings();
             ti.ReadTextureSettings(settings);
