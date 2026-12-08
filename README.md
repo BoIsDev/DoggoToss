@@ -16,6 +16,7 @@ trong `docs/superpowers/`, rồi `git log -10`.
 - Menu `DoggoToss/`: *Data/Rebuild v1 from GD* (sinh lại data asset), *Build Prepare Scene*, *Setup/Apply Project Settings*.
 
 ## Test (đóng Unity Editor trước)
+Chạy được trên macOS và Windows (Git Bash). Script tự lấy phiên bản Unity trong `ProjectSettings/ProjectVersion.txt` và tìm nó trong thư mục Unity Hub mặc định; cài chỗ khác thì đặt `UNITY=/đường/dẫn/Unity`. Cổng 0 GC trong player: `PLATFORM=StandaloneOSX` (Mac) hoặc `PLATFORM=StandaloneWindows64` (Windows).
 ```bash
 tools/run-tests.sh                      # EditMode: core, data, layout
 PLATFORM=PlayMode tools/run-tests.sh    # PlayMode: kéo-thả trong Prepare.unity

@@ -5,3 +5,4 @@
 *.asset merge=unityyamlmerge eol=lf
 *.mat merge=unityyamlmerge eol=lf
 *.meta eol=lf
+*.sh text eol=lf
