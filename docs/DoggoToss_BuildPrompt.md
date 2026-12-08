@@ -13,9 +13,9 @@
 | Mục | Giá trị |
 |---|---|
 | Phase Superpowers đang ở | **1. Brainstorm M5** (đã hỏi người dùng: có máy thật/Xcode không — chờ trả lời) |
-| Milestone | M4a/M4b + **M4c Kit Art xong, đã merge `main`** (art thật từ bộ asset GD) → tiếp **M5 — hiệu năng (atlas GUI, nén ASTC, GC presentation), build Android/iOS, haptic, checklist GD 10.1** |
-| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m4c-kit-art-design.md` (M5 chưa có spec) |
-| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m4c-kit-art.md` (đã xong) |
+| Milestone | M4a/M4b/M4c + **M4d Giao diện theo demo xong, đã merge `main`** (sân cố định, quái quay mặt về Doggo, HUD viên, dock Backpack/Stash/Supplies-shop/BATTLE, ba lô 4×4) → tiếp **M5 — hiệu năng, build, haptic, checklist GD 10.1** |
+| Spec mới nhất | `docs/superpowers/specs/2026-12-08-m4d-demo-layout-design.md` (M5 chưa có spec) |
+| Plan mới nhất | `docs/superpowers/plans/2026-12-08-m4d-demo-layout.md` (đã xong) |
 | Task tiếp theo | Brainstorm M5. Máy có module Android + NDK; chưa có Xcode (chỉ CLT), chưa có thiết bị/adb. Art: `tools/kit/import_kit.py` + `docs/kit/README.md`. Nợ minor: ledger m4a/m4b/m4c |
 | Ghi chú / quyết định đã chốt | Repo riêng `DoggoToss` (tách khỏi HeroSurvival); Unity 6000.0.71f1 + URP 2D + Input System; M1 = logic + màn Prepare thô (uGUI dựng bằng code, legacy Text), chưa có shop; miếng đồ khi kéo nổi 0.4 ô trên ngón tay (chỉnh lại trên máy thật ở M4); mọi quyết định lệch plan + minor còn nợ: `docs/superpowers/evidence/m1-execution-ledger.md`; người dùng giao Claude tự quyết theo quy tắc trong file này |
 
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-08** — M4d Giao diện theo demo xong (6 task, TDD), merge vào `main`. Theo mã demo của GD: nền `meadow-map` phủ cả màn hình (giữ chân trời 35% arena), sân cố định từ đỉnh tới ba lô, ánh xạ x·W / y·H, quái **lật mặt về Doggo**, đứng trên chân, to/nhỏ theo độ sâu, nhún, vẽ đè theo y; HUD viên (HP, WAVE, ví, nút vuông ?/pause); dock: BACKPACK, STASH gắn liền, SUPPLIES = shop (icon + chip giá, REROLL cam) kiêm chỗ bán, BATTLE ▶; dải "Wave N" + icon quái (+k, luôn giữ boss). Ba lô giữ **4×4** theo GD (demo là 5×4). Test: EditMode 378/378, PlayMode 86/86 (+2 bot thắng run). Final review (opus): 0 Critical; sửa 5 Important (món kéo bị che, thanh máu boss dưới HUD, icon wave tràn, nền không phủ notch, Settings khi pause) + viền buff.
 
 - **2026-12-08** — M4c Kit Art xong (5 task, TDD), merge vào `main`. Dùng bộ asset của GD (chọn 122/≈300 file, 9.4 MB thay vì zip 48 MB): 7 đồ chơi × 4 cấp sao (ảnh theo cấp thay viền), 6 quái + silhouette chớp trắng, Doggo animation idle/ném (frame thả đúng 0.625 s của sim), GUI 9-slice (khung ba lô, ô, stash, Supplies, thẻ shop, nút xanh/plaque, HP bar, ví + paw coin, huy hiệu wave, icon đóng/reroll), nền cỏ lát. Món/quái chưa có art giữ art procedural. Test: EditMode 373/373, PlayMode 67/67 (+2 bot thắng run). Sửa khi chơi thử: icon thẻ shop đè tên/giá, panel trong mờ, số xu khó đọc. Final review (opus): 0 Critical; sửa màu preview stash bị che, tải trước art quái.
 
