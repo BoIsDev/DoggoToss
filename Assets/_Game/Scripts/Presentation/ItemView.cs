@@ -62,6 +62,47 @@ namespace DoggoToss.Presentation
         }
         public bool LabelShown => _label.enabled;
 
+        // ---- M7 A1: the piece kicks when it throws, so the bag and the field read as one machine ----
+        const float KickTime = 0.2f, KickScale = 0.14f;
+        float _kickLeft;
+        Vector2 _kickBase;
+        public bool Kicking => _kickLeft > 0f;
+
+        /// <summary>This toy was just thrown: the piece swells 14% about its centre and springs back (OutBack).</summary>
+        public void Kick()
+        {
+            if (Juice.ReduceMotion || !gameObject.activeInHierarchy || Rect.localScale.x != 1f && !Kicking) return;
+            if (!Kicking) _kickBase = Rect.anchoredPosition;
+            _kickLeft = KickTime;
+            ApplyKick();
+        }
+
+        void ApplyKick()
+        {
+            float t = 1f - _kickLeft / KickTime;
+            float s = 1f + KickScale * (1f - Ease.OutBack(t));
+            var size = Rect.sizeDelta;
+            Rect.localScale = new Vector3(s, s, 1f);
+            Rect.anchoredPosition = _kickBase + new Vector2(size.x * (1f - s) / 2f, -size.y * (1f - s) / 2f);
+        }
+
+        /// <summary>Ends a kick at once (layout is about to place the piece).</summary>
+        public void StopKick()
+        {
+            if (!Kicking) return;
+            _kickLeft = 0f;
+            Rect.localScale = Vector3.one;
+            Rect.anchoredPosition = _kickBase;
+        }
+
+        void Update()
+        {
+            if (_kickLeft <= 0f) return;
+            _kickLeft = Mathf.Max(0f, _kickLeft - Time.unscaledDeltaTime);
+            if (_kickLeft <= 0f) { Rect.localScale = Vector3.one; Rect.anchoredPosition = _kickBase; }
+            else ApplyKick();
+        }
+
         public static ItemView Create(Transform parent, ItemInstance item)
         {
             var rt = UiFactory.Rect($"Item_{item.Def.Id}_{item.Uid}", parent);
@@ -90,6 +131,7 @@ namespace DoggoToss.Presentation
         /// <summary>Draws the item at the given cell size; the caller positions the root.</summary>
         public void Render(ItemInstance item, bool buffed, float cell)
         {
+            StopKick(); // layout places the piece: no half-finished kick offset survives
             Item = item;
             float sp = LayoutMath.Spacing;
             var fp = item.Def.Footprint;

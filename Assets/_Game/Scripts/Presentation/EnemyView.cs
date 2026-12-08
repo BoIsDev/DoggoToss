@@ -64,8 +64,12 @@ namespace DoggoToss.Presentation
                 // Face Doggo: mirror only art drawn looking right (kit) — the procedural fish already looks left.
                 _nativeFacing = EnemyLook.NativeFacing(e.Def.Code);
                 var face = new Vector3(EnemyLook.Mirror(e.Def.Code) ? -1f : 1f, 1f, 1f);
-                _body.rectTransform.localScale = face;
-                _flash.rectTransform.localScale = face;
+                _face = face.x;
+                _hitLeft = 0f;
+                _dieLeft = 0f;
+                Killed = false;
+                Rect.localScale = Vector3.one;
+                ApplyHit(0f);
                 _flashLeft = 0f;
                 _flash.color = new Color(1f, 1f, 1f, 0f);
                 _body.color = Color.white;
@@ -110,16 +114,90 @@ namespace DoggoToss.Presentation
         /// <summary>White hit flash for 70 ms (prompt §10).</summary>
         public void Flash() => _flashLeft = 0.07f;
 
+        float _face = 1f, _hitLeft, _dieLeft;
+        const float HitTime = 0.15f, DieTime = 0.18f;
+        /// <summary>Px the body is knocked back on a hit (picture only: the sim position does not move).</summary>
+        public const float Recoil = 7f;
+
+        /// <summary>A hit: the body squashes and is knocked back a few px, then springs back (prompt §10 "lùi nhẹ hình ảnh").</summary>
+        public void Hit()
+        {
+            Flash();
+            if (Juice.ReduceMotion || Dying) return;
+            _hitLeft = HitTime;
+            ApplyHit(1f);
+        }
+
+        /// <summary>Body squash this frame (1 = none): tests read it.</summary>
+        public Vector2 BodySquash => new Vector2(Mathf.Abs(_body.rectTransform.localScale.x), _body.rectTransform.localScale.y);
+        public float BodyOffsetX => _body.rectTransform.anchoredPosition.x;
+
+        void ApplyHit(float k)
+        {
+            // k: 1 at the hit, 0 at rest. Squash wide-and-short, pushed away from Doggo (to the right).
+            float sx = 1f + 0.18f * k, sy = 1f - 0.16f * k;
+            var s = new Vector3(_face * sx, sy, 1f);
+            _body.rectTransform.localScale = s;
+            _flash.rectTransform.localScale = s;
+            var off = new Vector2(Recoil * k, 0f);
+            _body.rectTransform.anchoredPosition = off;
+            _flash.rectTransform.anchoredPosition = off;
+        }
+
+        /// <summary>Set when the sim killed this enemy (not a leak): the view pops instead of vanishing.</summary>
+        public bool Killed { get; set; }
+        public bool Dying => _dieLeft > 0f;
+
+        /// <summary>Death pop: swells to 120% then shrinks to nothing in 0.18 s. False when there is nothing to play.</summary>
+        public bool Die()
+        {
+            if (Juice.ReduceMotion || !gameObject.activeSelf) return false;
+            _dieLeft = DieTime;
+            _hitLeft = 0f;
+            ApplyHit(0f);
+            return true;
+        }
+
         void Update()
         {
-            if (_flashLeft <= 0f) return;
-            _flashLeft -= Time.unscaledDeltaTime;
-            _flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(_flashLeft / 0.07f) * 0.85f);
+            float dt = Time.unscaledDeltaTime;
+            if (_flashLeft > 0f)
+            {
+                _flashLeft -= dt;
+                _flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(_flashLeft / 0.07f) * 0.85f);
+            }
+            if (_hitLeft > 0f)
+            {
+                _hitLeft = Mathf.Max(0f, _hitLeft - dt);
+                ApplyHit(_hitLeft / HitTime);
+            }
+            if (_dieLeft > 0f)
+            {
+                _dieLeft = Mathf.Max(0f, _dieLeft - dt);
+                float t = 1f - _dieLeft / DieTime;
+                float s = t < 0.35f ? Mathf.Lerp(1f, 1.2f, t / 0.35f) : Mathf.Lerp(1.2f, 0f, (t - 0.35f) / 0.65f);
+                // Scale about the feet-ish centre: the rect pivot is top-left, so shift to keep the middle in place.
+                var size = Rect.sizeDelta;
+                Rect.localScale = new Vector3(s, s, 1f);
+                Rect.anchoredPosition = _dieAt + new Vector2(size.x * (1f - s) / 2f, -size.y * (1f - s) / 2f);
+                if (_dieLeft <= 0f) Hide();
+            }
+        }
+
+        Vector2 _dieAt;
+        /// <summary>Starts the pop where the enemy last stood.</summary>
+        public bool DieHere()
+        {
+            _dieAt = Rect.anchoredPosition;
+            return Die();
         }
 
         public void Hide()
         {
             EnemyId = -1;
+            _dieLeft = _hitLeft = 0f;
+            Killed = false;
+            Rect.localScale = Vector3.one;
             gameObject.SetActive(false);
         }
     }

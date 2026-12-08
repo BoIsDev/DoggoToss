@@ -171,6 +171,7 @@ namespace DoggoToss.Presentation
             Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
             Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().NewRun());
             _screen.LaidOut += Relayout;
+            Coins = CoinFly.Create(stage);
             Settings = SettingsPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
             _screen.Hud.SettingsClicked = OpenSettings;
             PauseMenu = PauseModal.Create(stage, () => Paused = false, OpenSettings, () =>
@@ -245,12 +246,16 @@ namespace DoggoToss.Presentation
         }
 
         RunPhase? _lastPhase;
+        int _coinsBeforeTick;
+        /// <summary>Reward coins flying into the wallet after a wave (M7 A5).</summary>
+        public CoinFly Coins { get; private set; }
 
         void OnPhaseChanged()
         {
             var phase = _flow.Phase;
             bool slide = _lastPhase != null && _lastPhase != phase;
             if (slide) _screen.SnapshotPositions();
+            var from = _lastPhase;
             PlayPhaseAudio(_lastPhase, phase);
             _lastPhase = phase;
             bool prepare = phase == RunPhase.Prepare;
@@ -306,6 +311,15 @@ namespace DoggoToss.Presentation
 
             RefreshPrepare();
             RefreshHud();
+            _screen.Hud.Heartbeat = phase == RunPhase.Battle;
+            if (phase == RunPhase.Battle) Coins.Finish();
+            // M7 A5: the wave reward flies from the field into the wallet.
+            if (from == RunPhase.Battle && prepare)
+            {
+                int gained = _flow.Run.Coins - _coinsBeforeTick;
+                var size = _screen.Stage.rect.size;
+                Coins.Fly(new Vector2(size.x * 0.5f, _screen.Layout.ArenaHeight * 0.55f), _flow.Run.Coins - gained, gained, _screen.Hud);
+            }
             if (slide) Slide(phase);
         }
 
@@ -407,6 +421,7 @@ namespace DoggoToss.Presentation
         {
             for (int i = 0; i < n && _flow.Phase == RunPhase.Battle; i++)
             {
+                _coinsBeforeTick = _flow.Run.Coins;
                 _flow.Tick();
                 Battle.Consume(_flow.Battle);
                 for (int k = 0; k < _flow.Battle.EventCount; k++)
@@ -415,6 +430,7 @@ namespace DoggoToss.Presentation
                     if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
                         RequestHitStop(0.04f);
                     if (e.Type == CombatEventType.Leak) _lastLeaker = _flow.Balance.Enemy(e.Code).Name;
+                    if (e.Type == CombatEventType.Throw) _screen.ViewOf(e.ItemUid)?.Kick(); // the bag piece that threw
                 }
             }
             if (_flow.Phase == RunPhase.Battle)

@@ -59,6 +59,9 @@ namespace DoggoToss.Presentation
             foreach (var v in _free) pooled.Add(v.gameObject);
             foreach (Transform t in _texts.transform) pooled.Add(t.gameObject);
             foreach (Transform t in Particles.transform) pooled.Add(t.gameObject);
+            foreach (Transform t in Impacts.transform) pooled.Add(t.gameObject);
+            foreach (var w in _laneWarn) pooled.Add(w.gameObject);
+            pooled.Add(_critFlash.gameObject);
             var was = new List<bool>(pooled.Count);
             foreach (var go in pooled) { was.Add(go.activeSelf); go.SetActive(true); }
             var off = new List<Behaviour>();
@@ -142,6 +145,63 @@ namespace DoggoToss.Presentation
             return ev != null && ev.EnemyId >= 0 ? ev.FeetY : (float?)null;
         }
 
+        // ---- M7 group A: impact stars, crit flash, death pops, lane warnings ----
+        const int Lanes = 3;
+        /// <summary>Progress (0 spawn → 1 leak) from which an enemy flags its lane as about to get through.</summary>
+        public const float WarnProgress = 0.85f;
+        readonly Image[] _laneWarn = new Image[Lanes];
+        readonly bool[] _warned = new bool[Lanes];
+        bool _anyWarn;
+        Image _critFlash;
+        float _critFlashLeft, _critFlashTime = 0.1f;
+        readonly List<EnemyView> _dying = new List<EnemyView>(MaxEnemyViews);
+        static readonly Color HitSpark = new Color32(0xFF, 0xF4, 0xC8, 0xFF), CritSpark = new Color32(0xFF, 0xB0, 0x30, 0xFF),
+            KillSpark = new Color32(0xFF, 0xE0, 0x60, 0xFF);
+
+        public ImpactPool Impacts { get; private set; }
+        public bool LaneWarned(int lane) => _warned[lane];
+        public bool ScreenFlashing => _critFlash.gameObject.activeSelf;
+        public int DyingCount => _dying.Count;
+
+        /// <summary>White flash over the whole field (crits, boss kill). Off with Reduce Motion.</summary>
+        void FlashScreen(float seconds)
+        {
+            if (Juice.ReduceMotion) return;
+            _critFlashTime = _critFlashLeft = seconds;
+            _critFlash.color = new Color(1f, 1f, 1f, 0.28f);
+            _critFlash.gameObject.SetActive(true);
+        }
+
+        void FlushDying()
+        {
+            foreach (var v in _dying) { v.Hide(); _free.Push(v); }
+            _dying.Clear();
+        }
+
+        /// <summary>A lane glows red at Doggo's end while an enemy in it is close to getting through.</summary>
+        void SyncLaneWarnings(CombatSim sim)
+        {
+            for (int lane = 0; lane < Lanes; lane++) _warned[lane] = false;
+            for (int slot = 0; slot < sim.EnemyCapacity; slot++)
+            {
+                ref readonly var e = ref sim.Enemy(slot);
+                if (e.Alive && e.P >= WarnProgress && e.Lane >= 0 && e.Lane < Lanes) _warned[e.Lane] = true;
+            }
+            _anyWarn = false;
+            for (int lane = 0; lane < Lanes; lane++)
+            {
+                var w = _laneWarn[lane];
+                if (w.gameObject.activeSelf != _warned[lane]) w.gameObject.SetActive(_warned[lane]);
+                if (!_warned[lane]) continue;
+                _anyWarn = true;
+                var at = _map.ToLocal(Field.EnemyPos(_c, 1f, lane));
+                float size = _map.EnemyWidth(Field.EnemyPos(_c, 1f, lane).Y, false) * 1.8f;
+                var rt = w.rectTransform;
+                rt.anchoredPosition = new Vector2(at.x, -(at.y - size * 0.15f));
+                rt.sizeDelta = new Vector2(size, size * 0.45f);
+            }
+        }
+
         public RectTransform Rect => (RectTransform)transform;
         public int VisibleEnemyCount { get; private set; }
         public ParticleBurst Particles { get; private set; }
@@ -182,10 +242,24 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < MaxEnemyViews; i++) { var ev = EnemyView.Create(v._enemyLayer); ev.Hide(); v._free.Push(ev); }
             v.Rings = RingFx.Create(rt);
             v.Rings.transform.SetSiblingIndex(v._enemyLayer.GetSiblingIndex()); // on the ground, under the actors
+            // Lane warnings sit on the ground at Doggo's end of each lane, under the actors.
+            for (int lane = 0; lane < Lanes; lane++)
+            {
+                var w = UiFactory.Image($"LaneWarn{lane}", rt, new Color(1f, 0.15f, 0.1f, 0f));
+                w.sprite = ProceduralArt.Particle;
+                w.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                w.gameObject.SetActive(false);
+                w.transform.SetSiblingIndex(v._enemyLayer.GetSiblingIndex());
+                v._laneWarn[lane] = w;
+            }
             v.Particles = ParticleBurst.Create(rt);
+            v.Impacts = ImpactPool.Create(rt);
             v._texts = FloatingTextPool.Create(rt);
             v._vignette = UiFactory.Image("Vignette", rt, new Color(0.85f, 0.1f, 0.1f, 0f));
             UiFactory.Stretch(v._vignette.rectTransform);
+            v._critFlash = UiFactory.Image("CritFlash", rt, new Color(1f, 1f, 1f, 0f));
+            UiFactory.Stretch(v._critFlash.rectTransform);
+            v._critFlash.gameObject.SetActive(false);
             v._bossBarBg = UiFactory.Image("BossBar", rt, new Color(0f, 0f, 0f, 0.45f));
             v._bossBarFill = (RectTransform)UiFactory.Image("Fill", v._bossBarBg.transform, new Color32(0xE0, 0x40, 0x40, 0xFF)).transform;
             v._bossName = UiFactory.Text("BossName", v._bossBarBg.transform, "Gorilla King", 26, TextAnchor.MiddleCenter, Color.white);
@@ -227,6 +301,11 @@ namespace DoggoToss.Presentation
             _byId.Clear();
             _texts.Clear();
             Particles.Clear();
+            Impacts.Clear();
+            FlushDying();
+            _critFlashLeft = 0f;
+            _critFlash.gameObject.SetActive(false);
+            for (int lane = 0; lane < Lanes; lane++) { _warned[lane] = false; _laneWarn[lane].gameObject.SetActive(false); }
             Rings.Clear();
             _immuneTick = -1;
             _bossBarBg.gameObject.SetActive(false);
@@ -286,7 +365,13 @@ namespace DoggoToss.Presentation
                         break;
                     case CombatEventType.Hit:
                         AudioPlayer.Play(e.Crit ? Sfx.Crit : Sfx.Hit);
-                        if (_byId.TryGetValue(e.EnemyId, out var hit)) hit.Flash();
+                        if (_byId.TryGetValue(e.EnemyId, out var hit)) hit.Hit();
+                        {
+                            float w = _map.EnemyWidth(e.Pos.Y, false);
+                            var mid = at - new Vector2(0f, w * 0.5f);
+                            if (e.Crit) { Impacts.Hit(mid, CritSpark, w * 1.3f, 0.2f); FlashScreen(0.08f); }
+                            else Impacts.Hit(mid, HitSpark, w * 0.7f);
+                        }
                         if (e.Code != '\0' && _immuneTick != sim.TickCount && (sim.Balance.Enemy(e.Code).Skills & EnemySkill.ImmuneControl) != 0
                             && IsControl(ItemOf(sim, e.ItemUid)))
                         {
@@ -301,7 +386,24 @@ namespace DoggoToss.Presentation
                         break;
                     case CombatEventType.Kill:
                         AudioPlayer.Play(Sfx.Death);
-                        Particles.Burst(at, EnemyLook.ColorFor(e.Code), e.Code == 'P' ? 14 : 8);
+                        if (_byId.TryGetValue(e.EnemyId, out var dead)) dead.Killed = true; // pops instead of vanishing
+                        {
+                            float w = _map.EnemyWidth(e.Pos.Y, e.Code == 'K');
+                            var mid = at - new Vector2(0f, w * 0.5f);
+                            if (e.Code == 'K')
+                            {
+                                // Boss down: the biggest moment of the run.
+                                Particles.Burst(mid, EnemyLook.ColorFor(e.Code), 30, 520f);
+                                Impacts.Sparkle(mid, KillSpark, 7, w * 0.3f);
+                                Shake(0.4f);
+                                FlashScreen(0.15f);
+                            }
+                            else
+                            {
+                                Particles.Burst(mid, EnemyLook.ColorFor(e.Code), e.Code == 'P' ? 14 : 8);
+                                Impacts.Sparkle(mid, KillSpark, 3, w * 0.28f);
+                            }
+                        }
                         break;
                     case CombatEventType.Heal:
                         _texts.Spawn(NumberText.Plus(e.Amount), at, new Color32(0x2E, 0xA0, 0x4F, 0xFF), 34);
@@ -375,8 +477,15 @@ namespace DoggoToss.Presentation
             }
             _release.Clear();
             foreach (var kv in _byId) if (kv.Value.Stamp != _stamp) _release.Add(kv.Key);
-            foreach (var id in _release) { var v = _byId[id]; v.Hide(); _free.Push(v); _byId.Remove(id); }
+            foreach (var id in _release)
+            {
+                var v = _byId[id];
+                _byId.Remove(id);
+                if (v.Killed && v.DieHere()) _dying.Add(v); // back to the pool when its pop ends
+                else { v.Hide(); _free.Push(v); }
+            }
             VisibleEnemyCount = visible;
+            SyncLaneWarnings(sim);
 
             _bossBarBg.gameObject.SetActive(bossSlot >= 0);
             if (bossSlot >= 0)
@@ -529,6 +638,20 @@ namespace DoggoToss.Presentation
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            for (int i = _dying.Count - 1; i >= 0; i--)
+                if (!_dying[i].Dying) { var v = _dying[i]; _dying.RemoveAt(i); v.Hide(); _free.Push(v); }
+            if (_critFlashLeft > 0f)
+            {
+                _critFlashLeft = Mathf.Max(0f, _critFlashLeft - dt);
+                _critFlash.color = new Color(1f, 1f, 1f, 0.28f * _critFlashLeft / _critFlashTime);
+                if (_critFlashLeft <= 0f) _critFlash.gameObject.SetActive(false);
+            }
+            if (_anyWarn)
+            {
+                float a = Juice.ReduceMotion ? 0.45f : 0.3f + 0.3f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f));
+                for (int lane = 0; lane < Lanes; lane++)
+                    if (_warned[lane]) _laneWarn[lane].color = new Color(1f, 0.15f, 0.1f, a);
+            }
             if (_shakeLeft > 0f)
             {
                 _shakeLeft -= dt;

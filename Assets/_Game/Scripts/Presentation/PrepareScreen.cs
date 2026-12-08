@@ -268,6 +268,7 @@ namespace DoggoToss.Presentation
             var r = LayoutMath.ItemRect(item.Def.Footprint, anchor, Backpack.Cell, LayoutMath.Spacing);
             var origin = TopLeftInStage(Backpack.Rect);
             view.Rect.localScale = Vector3.one;
+            view.StopKick();
             UiFactory.Place(view.Rect, origin.x + r.x, origin.y + r.y, r.width, r.height);
             view.Render(item, CurrentBuffs.ContainsKey(item.Uid), Backpack.Cell);
         }
@@ -285,6 +286,7 @@ namespace DoggoToss.Presentation
             var origin = TopLeftInStage(StashRow.Rect);
             float x = origin.x + slotRect.x + (slotRect.width - w * scale) / 2f;
             float y = origin.y + slotRect.y + (slotRect.height - h * scale) / 2f;
+            view.StopKick();
             UiFactory.Place(view.Rect, x, y, w, h);
             view.Render(item, false, cell);
             view.Rect.localScale = new Vector3(scale, scale, 1f);

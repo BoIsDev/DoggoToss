@@ -73,6 +73,8 @@ namespace DoggoToss.Presentation
             var fill = UiFactory.Image("Fill", track.transform, new Color32(0xE2, 0x5B, 0x5B, 0xFF));
             UiSkin.Sliced(fill, KitArt.Gui(KitGui.HpFill), 22f);
             v._barFill = (RectTransform)fill.transform;
+            v._fillImage = fill;
+            v._fillBase = fill.color; // kit fill is white-tinted art; flat fallback is red
             v._hp = Bold(UiFactory.Text("Hp", track.transform, "", 34, TextAnchor.MiddleCenter, Color.white), Color.white);
             UiFactory.Stretch((RectTransform)v._hp.transform);
 
@@ -158,20 +160,92 @@ namespace DoggoToss.Presentation
                 PlaceBar(_barFill, _targetFraction);
                 PlaceBar(_barChip, _chipFraction);
             }
-            if (run.Coins != _shownCoins)
-            {
-                _shownCoins = run.Coins;
-                _coins.text = _coinIcon.enabled ? NumberText.Plain(run.Coins) : $"Coins {run.Coins}"; // the paw coin says "coins"
-            }
+            _runCoins = run.Coins;
+            ShowCoins(_coinHold >= 0 ? Mathf.Min(run.Coins, _coinHold) : run.Coins);
+            LowHp = run.Hp > 0 && run.Hp <= run.MaxHp * LowHpFraction;
+        }
+
+        void ShowCoins(int value)
+        {
+            if (value == _shownCoins) return;
+            _shownCoins = value;
+            _coins.text = _coinIcon.enabled ? NumberText.Plain(value) : $"Coins {value}"; // the paw coin says "coins"
+        }
+
+        // ---- M7 A5: wave reward coins count up as they land; A6: low HP pulses ----
+        int _coinHold = -1, _runCoins;
+        float _coinPop, _heartClock;
+        /// <summary>HP at or below this share of max pulses the bar (GD: danger must read).</summary>
+        public const float LowHpFraction = 0.3f;
+        public bool LowHp { get; private set; }
+        /// <summary>Coins the wallet shows right now (may lag the run while reward coins fly in).</summary>
+        public int ShownCoins => _shownCoins;
+        public bool HoldingCoins => _coinHold >= 0;
+        /// <summary>Where flying coins land (the paw coin icon).</summary>
+        public RectTransform CoinTarget => (RectTransform)_coinIcon.transform;
+        /// <summary>Play the heartbeat while low (only in battle — RunScreen turns it on).</summary>
+        public bool Heartbeat { get; set; }
+
+        /// <summary>Freezes the wallet at <paramref name="shown"/> until coins land (<see cref="AddCoin"/>) or release.</summary>
+        public void HoldCoins(int shown)
+        {
+            _coinHold = shown;
+            ShowCoins(Mathf.Min(_runCoins, shown));
+        }
+
+        /// <summary>One reward coin landed: the count ticks up and the paw coin pops.</summary>
+        public void AddCoin(int amount)
+        {
+            if (_coinHold < 0) return;
+            _coinHold += amount;
+            ShowCoins(Mathf.Min(_runCoins, _coinHold));
+            _coinPop = Juice.ReduceMotion ? 0f : 0.15f;
+            AudioPlayer.Play(Sfx.Coin);
+            if (_coinHold >= _runCoins) ReleaseCoins();
+        }
+
+        public void ReleaseCoins()
+        {
+            _coinHold = -1;
+            ShowCoins(_runCoins);
         }
 
         /// <summary>Trailing chip: the lost part of the bar lingers, then drains (prompt §10 "HP bar has a delayed trail").</summary>
         void Update()
         {
+            float dt = Time.unscaledDeltaTime;
+            if (_coinPop > 0f)
+            {
+                _coinPop = Mathf.Max(0f, _coinPop - dt);
+                float s = 1f + 0.35f * (_coinPop / 0.15f);
+                _coinIcon.rectTransform.localScale = new Vector3(s, s, 1f);
+            }
+            PulseLowHp(dt);
             if (_chipFraction <= _targetFraction) return;
-            _chipFraction = Mathf.Max(_targetFraction, _chipFraction - Time.unscaledDeltaTime * 0.6f);
+            _chipFraction = Mathf.Max(_targetFraction, _chipFraction - dt * 0.6f);
             PlaceBar(_barChip, _chipFraction);
         }
+
+        Image _fillImage;
+        static readonly Color LowHpGlow = new Color(1f, 0.55f, 0.55f, 1f);
+        /// <summary>Low HP: the red fill throbs brighter about once a second (lub-dub sound in battle).</summary>
+        void PulseLowHp(float dt)
+        {
+            if (_fillImage == null) _fillImage = _barFill.GetComponent<Image>();
+            if (!LowHp)
+            {
+                if (_fillImage.color != _fillBase) _fillImage.color = _fillBase;
+                _heartClock = 0f;
+                return;
+            }
+            _heartClock += dt;
+            float beat = _heartClock % 1f; // two thumps at the start of every second
+            float k = beat < 0.12f ? beat / 0.12f : beat < 0.3f ? 1f - (beat - 0.12f) / 0.18f : 0f;
+            _fillImage.color = Color.Lerp(_fillBase, LowHpGlow, Juice.ReduceMotion ? 0.5f : k);
+            if (Heartbeat && beat < dt) AudioPlayer.Play(Sfx.Heart);
+        }
+        Color _fillBase = Color.white;
+        public bool LowHpGlowing => _fillImage != null && _fillImage.color != _fillBase;
 
         public void SetWave(int wave, int count) => _wave.text = $"WAVE {wave}/{count}";
 

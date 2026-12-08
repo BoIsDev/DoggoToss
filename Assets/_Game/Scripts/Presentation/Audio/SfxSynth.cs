@@ -31,6 +31,8 @@ namespace DoggoToss.Presentation
                 case Sfx.WaveClear: return 0.6f;
                 case Sfx.Victory: return 1.2f;
                 case Sfx.Defeat: return 1.0f;
+                case Sfx.Coin: return 0.09f;
+                case Sfx.Heart: return 0.32f;
                 default: return 0.1f;
             }
         }
@@ -79,6 +81,14 @@ namespace DoggoToss.Presentation
                     foreach (var (t, f) in new[] { (0f, 392f), (0.25f, 330f), (0.5f, 262f) })
                         Tone(buf, rate, t, 0.25f, Wave.Triangle, f, f * 0.98f, 0.4f, ref seed);
                     Tone(buf, rate, 0.75f, 0.25f, Wave.Triangle, 196, 180, 0.4f, ref seed); break;
+                // A bright two-step "ting" per coin landing in the wallet (M7 A5).
+                case Sfx.Coin:
+                    Tone(buf, rate, 0f, 0.04f, Wave.Square, 1568, 1568, 0.16f, ref seed);
+                    Tone(buf, rate, 0.035f, 0.055f, Wave.Sine, 2093, 2093, 0.4f, ref seed); break;
+                // Low "lub-dub" while HP is low (M7 A6): soft so it warns without nagging.
+                case Sfx.Heart:
+                    Tone(buf, rate, 0f, 0.1f, Wave.Sine, 70, 55, 0.5f, ref seed);
+                    Tone(buf, rate, 0.16f, 0.12f, Wave.Sine, 62, 48, 0.4f, ref seed); break;
             }
             Normalize(buf, 0.9f);
             return buf;

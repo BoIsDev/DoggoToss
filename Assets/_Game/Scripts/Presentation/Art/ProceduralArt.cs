@@ -308,5 +308,16 @@ namespace DoggoToss.Presentation
             c.Soft(16, 16, 16, Color.white);
             return c.ToSprite("particle");
         });
+
+        static Sprite _spark;
+        /// <summary>White four-point impact star with a soft core (tinted per hit).</summary>
+        public static Sprite Spark => _spark != null ? _spark : _spark = Cached("spark", () =>
+        {
+            var c = new Canvas32(64, 64);
+            c.Soft(32, 32, 20, new Color(1f, 1f, 1f, 0.8f));
+            c.Polygon(Color.white, new Vector2(32, 0), new Vector2(37, 27), new Vector2(64, 32), new Vector2(37, 37),
+                new Vector2(32, 64), new Vector2(27, 37), new Vector2(0, 32), new Vector2(27, 27));
+            return c.ToSprite("spark");
+        });
     }
 }
