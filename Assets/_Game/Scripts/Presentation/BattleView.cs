@@ -76,8 +76,10 @@ namespace DoggoToss.Presentation
             var texts = _texts.GetComponentsInChildren<Text>(true);
             if (texts.Length > 0)
             {
-                foreach (int size in new[] { 30, 34, 36, 40, 48 })
-                    texts[0].font.RequestCharactersInTexture("CRIT 0123456789+-DOGEcoins!", size);
+                // Words too (TIED!, SQUEAK!, SLIP!, IMMUNE, the King's "!" at 64): a first chicken or summon mid-battle
+                // must not grow the font atlas (M7 review).
+                foreach (int size in PopupSizes)
+                    texts[0].font.RequestCharactersInTexture("CRIT 0123456789+-DOGEcoinsTIEDSQUAKLPMN!", size);
             }
             // Every popup slot, at every popup size (hits 30, heals 34, crits/leaks 40), rebuilt once.
             foreach (int size in new[] { 30, 34, 36, 40, 48 })
@@ -539,6 +541,7 @@ namespace DoggoToss.Presentation
             ShoutColor = new Color32(0xFF, 0x4A, 0x3A, 0xFF);
         /// <summary>Last mid-field spawn effect played (tests): split, summon or null.</summary>
         public string LastSpawnFx { get; private set; }
+        static readonly int[] PopupSizes = { 28, 30, 32, 34, 36, 40, 42, 44, 48, 56, 64 };
 
         static int BossSlot(CombatSim sim)
         {

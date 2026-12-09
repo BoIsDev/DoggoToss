@@ -147,6 +147,47 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.Battle.GetComponentsInChildren<Text>().Any(t => t.text == "!"), Is.True, "the king shouts");
         }
 
+        // ---- A4 (review): the King's fall plays out in slow motion for 0.4 s; Reduce Motion skips it.
+        bool StepUntilKill(char code, int maxTicks = 4000)
+        {
+            for (int i = 0; i < maxTicks && Flow.Phase == RunPhase.Battle; i++)
+            {
+                _run.StepTicks(1);
+                for (int k = 0; k < Flow.Battle.EventCount; k++)
+                {
+                    ref readonly var e = ref Flow.Battle.Event(k);
+                    if (e.Type == CombatEventType.Kill && e.Code == code) return true;
+                }
+            }
+            return false;
+        }
+
+        [UnityTest]
+        public IEnumerator BossKill_SlowsTheBattle_Briefly()
+        {
+            yield return StartPaused();
+            Flow.Battle.DebugPlaceEnemy('B', 0f, 0); // the battle goes on after the King
+            int king = Flow.Battle.DebugPlaceEnemy('K', 0.45f, 1);
+            Flow.Battle.DebugSetHp(king, 1);
+            Assert.That(StepUntilKill('K'), Is.True);
+            Assert.That(_run.SlowMoRemaining, Is.GreaterThan(0.3f));
+            _run.Paused = false;
+            yield return new WaitForSecondsRealtime(0.1f); // past the 40 ms hit-stop
+            float t0 = Flow.Battle.Time, r0 = Time.unscaledTime;
+            yield return new WaitForSecondsRealtime(0.2f);
+            float simRate = (Flow.Battle.Time - t0) / (Time.unscaledTime - r0);
+            Assert.That(simRate, Is.LessThan(0.6f * _run.Speed), "slow motion");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That(_run.SlowMoRemaining, Is.EqualTo(0f));
+
+            Juice.ReduceMotion = true;
+            _run.Paused = true;
+            int second = Flow.Battle.DebugPlaceEnemy('K', 0.45f, 1);
+            Flow.Battle.DebugSetHp(second, 1);
+            Assert.That(StepUntilKill('K'), Is.True);
+            Assert.That(_run.SlowMoRemaining, Is.EqualTo(0f), "Reduce Motion: no slow-mo");
+        }
+
         // ---- D3: drums join the battle music while the boss is on the field.
         [UnityTest]
         public IEnumerator BossEntry_AddsDrums_UntilBattleEnds()

@@ -25,6 +25,10 @@ namespace DoggoToss.Presentation
 
         /// <summary>Seconds of hit-stop still pending (0 when none).</summary>
         public float HitStopRemaining => _hitStopLeft;
+        float _slowMoLeft;
+        /// <summary>M7 A4: real seconds of boss-kill slow motion left (the battle runs at SlowMoRate).</summary>
+        public float SlowMoRemaining => _slowMoLeft;
+        const float SlowMoTime = 0.4f, SlowMoRate = 0.3f;
 
         /// <summary>Brief sim freeze for crits / boss kills (prompt §10). Never stacks; off with Reduce Motion.</summary>
         public void RequestHitStop(float seconds)
@@ -301,6 +305,7 @@ namespace DoggoToss.Presentation
                 if (_flow.Wave == 1) RunKills = RunLeaks = 0; // a new run
                 UpdatePauseMenu();
                 _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
+                _slowMoLeft = 0f;
                 Battle.Begin(_flow.Battle);
                 _screen.ShowCooldowns(_flow.Battle); // bars exist before the first battle frame (no mid-battle creation)
             }
@@ -447,6 +452,7 @@ namespace DoggoToss.Presentation
                     ref readonly var e = ref _flow.Battle.Event(k);
                     if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
                         RequestHitStop(0.04f);
+                    if (e.Type == CombatEventType.Kill && e.Code == 'K' && !Juice.ReduceMotion) _slowMoLeft = SlowMoTime; // A4: the King falls slowly
                     if (e.Type == CombatEventType.Leak) { _lastLeaker = _flow.Balance.Enemy(e.Code).Name; _screen.Hud.Hurt(); RunLeaks++; }
                     if (e.Type == CombatEventType.Kill) RunKills++;
                     if (e.Type == CombatEventType.Throw) _screen.ViewOf(e.ItemUid)?.Kick(); // the bag piece that threw
@@ -502,7 +508,9 @@ namespace DoggoToss.Presentation
                 Battle.Sync(_flow.Battle);
                 return; // frozen: the accumulator does not grow, nothing is fast-forwarded afterwards
             }
-            int steps = _paused ? 0 : FixedStepper.Steps(ref _accumulator, Time.unscaledDeltaTime, Speed, CombatSim.Dt, MaxStepsPerFrame);
+            float rate = _slowMoLeft > 0f ? SlowMoRate : 1f;
+            if (!_paused) _slowMoLeft = Mathf.Max(0f, _slowMoLeft - Time.unscaledDeltaTime);
+            int steps = _paused ? 0 : FixedStepper.Steps(ref _accumulator, Time.unscaledDeltaTime, Speed * rate, CombatSim.Dt, MaxStepsPerFrame);
             StepTicks(steps);
         }
 

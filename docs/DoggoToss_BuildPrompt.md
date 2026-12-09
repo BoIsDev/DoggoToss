@@ -12,8 +12,8 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **M6 + M6b (9 minor M6) xong, đã merge `main`** (test M6b xanh trên Mac) → tiếp: **art AI còn thiếu** (Mud/Kibble/Jar/Chicken/Rope + bộ quái mới — `tools/kit/gen/run.sh`, chế độ assisted, chờ quota ChatGPT) rồi **M5b — trên máy thật** (tạm hoãn theo yêu cầu) |
-| Milestone | M1–M4d + M5a + **M6** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
+| Phase Superpowers đang ở | **M7 Game feel xong, đã merge `main`** (A1–A11, B, C1–C5, D1/D3, E1–E5; test trên Mac) → tiếp: **art AI còn thiếu** (Chicken/Rope/Mud/Kibble/Jar + bộ quái mới — `tools/kit/gen/run.sh`, assisted, chờ quota ChatGPT), các minor M7 trong `docs/superpowers/evidence/m7-execution-ledger.md`, rồi **M5b — trên máy thật** (tạm hoãn) |
+| Milestone | M1–M4d + M5a + M6 + M6b + **M7** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
 | Task tiếp theo | Brainstorm M5b khi có máy. Build: `Unity -batchmode -quit -projectPath . -executeMethod DoggoToss.Editor.BuildTool.AndroidDev` (hoặc AndroidRelease / ExportIos) → `Builds/`. Cổng 0 GC: `PLATFORM=StandaloneOSX tools/run-tests.sh DoggoToss.Tests.PlayMode.PerformanceTests`. Bằng chứng: `docs/superpowers/evidence/m5-checklist-10-1.md`, `m5-balance-report.md`, `m5a-execution-ledger.md` |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-09** — M7 Game feel xong (Mac kiểm lại toàn bộ commit Windows: EditMode 406/406, PlayMode 136/136, GC 3/3), merge vào `main`. Làm nốt: C3 khỉ được gọi có khói + "!" trên vua, slime tím tách nổ goo; D3 trống khi boss trên sân; E1 mua → món bay từ thẻ vào stash; E2 "Lv N!" khi ghép; E3 kéo món hỗ trợ sáng các món sẽ được buff; E4 nút BATTLE thở khi sẵn sàng; E5 reroll lật 3 thẻ lần lượt; A4 vua chết → chậm 0,3× trong 0,4 s (review phát hiện chưa làm). Sửa theo ảnh chơi thử: pháo giấy không che HUD; số/chữ trong đám đông không dính và không leo lên HUD/hàng DEV. Test tắt tiếng (`MuteDuringTests`). Cổng 0 GC chạy 2 bộ đồ (thêm dây/gà/chuối, ép vua gọi khỉ), tạo sẵn glyph chữ. Test: EditMode 407/407, PlayMode 148/148, player GC 4/4, 2 bot chạy hết run. Final review (opus): 0 Critical, 2 Important đã sửa; 10 minor ghi trong ledger.
 
 - **2026-12-09** — Đối chiếu game ↔ GDD (chữ + 4 hình): hướng nhân vật, số liệu 12 món/12 quái/5 wave, kinh tế, bố cục đều khớp. Sửa GD 2: màn Thua hiện nguyên nhân cuối ("X got through") và nút **Try again** (thắng vẫn Play again). Còn lệch chờ quyết định: điều khiển bàn phím (GD 9.2), lớp mờ phủ sân khi chuẩn bị, art còn thiếu, số sát thương chồng nhau — xem `docs/superpowers/evidence/gd-audit-2026-12-08.md`. Thêm `BuildTool.WindowsDev`; `tools/run-tests.sh` chạy được trên Windows (Git Bash). Test trên Mac ở `dd32a20`: EditMode 394/394, PlayMode 109 đạt / 0 lỗi / 3 không chạy (112), FullRunPlaytest thắng đủ 5 wave.
 

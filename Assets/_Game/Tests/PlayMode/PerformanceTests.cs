@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections;
 using System;
 using System.Collections.Generic;
@@ -50,6 +51,16 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_screen.Service.Drop(item.Uid, DropTarget.Bag(new Cell(x, y))).Ok, Is.True, id);
         }
 
+        /// <summary>Brings the King to just above an HP threshold so the next hit calls monkeys (M7 C3 path).</summary>
+        static void PrimeSummon(CombatSim sim, float fraction)
+        {
+            for (int s = 0; s < sim.EnemyCapacity; s++)
+            {
+                ref readonly var e = ref sim.Enemy(s);
+                if (e.Alive && e.Def.Code == 'K') { sim.DebugSetHp(s, (int)(e.MaxHp * fraction) + 1); return; }
+            }
+        }
+
         /// <summary>
         /// Every per-frame Update() our game scripts run, as delegates built up front (building them allocates;
         /// calling them does not). The engine would call exactly these each frame.
@@ -80,14 +91,29 @@ namespace DoggoToss.Tests.PlayMode
         /// </summary>
         [UnityTest]
         [UnityPlatform(exclude = new[] { RuntimePlatform.OSXEditor, RuntimePlatform.WindowsEditor, RuntimePlatform.LinuxEditor })]
-        public IEnumerator Battle_ZeroGcPerFrame()
+        public IEnumerator Battle_ZeroGcPerFrame([Values(0, 1)] int bag)
         {
-            // A busy late-game bag: pierce, pellets, arcs, area, armour-pierce.
-            Place("frisbee", 2, 1);
-            Place("kibble-bag", 0, 2);
-            Place("fish-toy", 2, 3);
-            Place("water-balloon", 3, 0);
-            Place("mud-ball", 1, 1);
+            // A busy late-game bag: pierce, pellets, arcs, area, armour-pierce, push, root, trap (starter toys sold).
+            foreach (var uid in _boot.Flow.Run.Bag.Items.Select(i => i.Uid).ToList()) _boot.Flow.Inventory.Sell(uid);
+            // Two bags (all twelve paths don't fit 4×4): the M7 review asked for chicken/rope/banana word popups and traps.
+            if (bag == 0)
+            {
+                Place("frisbee", 2, 1);
+                Place("kibble-bag", 0, 2);
+                Place("fish-toy", 2, 3);
+                Place("water-balloon", 3, 0);
+                Place("mud-ball", 1, 1);
+                Place("rope-knot", 0, 0);
+            }
+            else
+            {
+                Place("frisbee", 0, 0);
+                Place("kibble-bag", 2, 0);
+                Place("banana-peel", 0, 2);
+                Place("rubber-chicken", 2, 2);
+                Place("water-balloon", 3, 2);
+                Place("mud-ball", 3, 3);
+            }
             // First use of a code path (JIT, static init) allocates once; it is not a per-frame cost. Run a headless
             // wave-5 battle with this bag first so every sim path the measured battle takes is already compiled.
             var flow = _boot.Flow;
@@ -116,6 +142,7 @@ namespace DoggoToss.Tests.PlayMode
                     sim.DebugPlaceEnemy('Q', 0.99f, 0);
                     sim.DebugPlaceEnemy('C', 0.99f, 2);
                     sim.DebugPlaceEnemy('P', 0.30f, 1);
+                    PrimeSummon(sim, 0.60f); // the King calls monkeys: smoke + "!" once while warming up
                     // Crits are random: show one crit popup + sound now so a first crit inside the window is not a first use.
                     _run.Battle.GetComponentInChildren<FloatingTextPool>().ShowHit(-1, 123, true, new Vector2(400f, 400f));
                     AudioPlayer.Play(Sfx.Crit);
@@ -161,6 +188,7 @@ namespace DoggoToss.Tests.PlayMode
                     sim.DebugPlaceEnemy('Q', 0.99f, 0);
                     sim.DebugPlaceEnemy('C', 0.99f, 2);
                     sim.DebugPlaceEnemy('P', 0.30f, 1);
+                    PrimeSummon(sim, 0.30f); // ...and again inside the window
                 }
                 bool clean = true;
                 try { Assert.That(frame, Is.Not.AllocatingGCMemory()); }
