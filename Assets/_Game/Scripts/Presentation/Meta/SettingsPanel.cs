@@ -62,10 +62,12 @@ namespace DoggoToss.Presentation
             UiSkin.Sliced(p._body, KitArt.Popup("body"), Edge);
             p._content = UiFactory.Rect("Content", p._panel);
 
-            p.MusicToggle = p.Row("icon-music", "MUSIC", () => p.Change(s => s.MusicVolume = s.MusicVolume > 0f ? 0f : GameSettings.DefaultMusic));
-            p.SoundToggle = p.Row("sound", "SOUND FX", () => p.Change(s => s.SfxVolume = s.SfxVolume > 0f ? 0f : GameSettings.DefaultSfx));
+            p.MusicToggle = p.Row("icon-music", "MUSIC", () => p.Change(s => s.ToggleMusic())); // back to its last level
+            p.SoundToggle = p.Row("sound", "SOUND FX", () => p.Change(s => s.ToggleSfx()));
             p.VibrationToggle = p.Row("icon-vibration", "VIBRATION", () => p.Change(s => s.Vibration = !s.Vibration));
             p.ReduceMotionToggle = p.Row("star", "REDUCE MOTION", () => p.Change(s => s.ReduceMotion = !s.ReduceMotion));
+            var rmIcon = p.ReduceMotionToggle.transform.parent.Find("Icon").GetComponent<Image>();
+            rmIcon.sprite = ProceduralArt.MotionIcon; // a ball with speed lines (no Flow art for this row)
 
             // Language: English only for now (no translations yet).
             p._languageRow = UiFactory.Rect("Language", p._content);
@@ -186,6 +188,7 @@ namespace DoggoToss.Presentation
             _closed = closed;
             BattleMode = battle;
             CloseButton.gameObject.SetActive(!battle);
+            ReplayTutorial.gameObject.SetActive(!battle); // the hints point at the Prepare screen: not on the pause screen
             ResumeButton.gameObject.SetActive(battle);
             RestartButton.gameObject.SetActive(battle);
             _header.sprite = KitArt.Popup("header-settings");

@@ -61,5 +61,33 @@ namespace DoggoToss.Tests.Meta
             Assert.That(back.ReduceMotion, Is.True);
             Assert.That(back.TutorialDone, Is.True);
         }
+
+        [Test]
+        public void MusicAndSound_SwitchBackToTheirLastLevel()
+        {
+            var store = new MemoryStore();
+            var s = GameSettings.Load(store);
+            s.MusicVolume = 0.6f;
+            s.SfxVolume = 1f;
+            s.ToggleMusic();
+            s.ToggleSfx();
+            Assert.That(s.MusicVolume, Is.EqualTo(0f));
+            Assert.That(s.SfxVolume, Is.EqualTo(0f));
+            s.Save(store);
+            var back = GameSettings.Load(store); // survives a restart while muted
+            back.ToggleMusic();
+            back.ToggleSfx();
+            Assert.That(back.MusicVolume, Is.EqualTo(0.6f).Within(1e-5f), "music comes back where it was");
+            Assert.That(back.SfxVolume, Is.EqualTo(1f).Within(1e-5f));
+        }
+
+        [Test]
+        public void MutedFromTheStart_SwitchesOnAtTheDefault()
+        {
+            var s = GameSettings.Load(new MemoryStore());
+            s.MusicVolume = 0f;
+            s.ToggleMusic();
+            Assert.That(s.MusicVolume, Is.EqualTo(GameSettings.DefaultMusic).Within(1e-5f));
+        }
     }
 }

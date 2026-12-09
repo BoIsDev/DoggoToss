@@ -10,6 +10,8 @@ namespace DoggoToss.Core
         public const string ReduceMotionKey = "dt.reduceMotion";
         public const string TutorialDoneKey = "dt.tutorialDone";
         public const string VibrationKey = "dt.vibration";
+        public const string MusicLastKey = "dt.musicLast";
+        public const string SfxLastKey = "dt.sfxLast";
         public const float DefaultMusic = 0.3f;
         public const float DefaultSfx = 0.7f;
 
@@ -21,6 +23,22 @@ namespace DoggoToss.Core
         public bool TutorialDone { get; set; }
         /// <summary>Haptics on hits/leaks (the switch is stored now; native vibration comes with M5b).</summary>
         public bool Vibration { get; set; } = true;
+
+        float _lastMusic = DefaultMusic, _lastSfx = DefaultSfx;
+
+        /// <summary>M12: the Music switch — off remembers the level, on brings it back (the default if it never had one).</summary>
+        public void ToggleMusic()
+        {
+            if (MusicVolume > 0f) { _lastMusic = MusicVolume; MusicVolume = 0f; }
+            else MusicVolume = _lastMusic > 0f ? _lastMusic : DefaultMusic;
+        }
+
+        /// <summary>M12: the Sound FX switch, same rule.</summary>
+        public void ToggleSfx()
+        {
+            if (SfxVolume > 0f) { _lastSfx = SfxVolume; SfxVolume = 0f; }
+            else SfxVolume = _lastSfx > 0f ? _lastSfx : DefaultSfx;
+        }
 
         static float Snap(float v, float fallback)
         {
@@ -37,6 +55,8 @@ namespace DoggoToss.Core
             ReduceMotion = store.GetInt(ReduceMotionKey, 0) != 0,
             TutorialDone = store.GetInt(TutorialDoneKey, 0) != 0,
             Vibration = store.GetInt(VibrationKey, 1) != 0,
+            _lastMusic = store.GetFloat(MusicLastKey, DefaultMusic),
+            _lastSfx = store.GetFloat(SfxLastKey, DefaultSfx),
         };
 
         public void Save(ISettingsStore store)
@@ -46,6 +66,8 @@ namespace DoggoToss.Core
             store.SetInt(ReduceMotionKey, ReduceMotion ? 1 : 0);
             store.SetInt(TutorialDoneKey, TutorialDone ? 1 : 0);
             store.SetInt(VibrationKey, Vibration ? 1 : 0);
+            store.SetFloat(MusicLastKey, _lastMusic);
+            store.SetFloat(SfxLastKey, _lastSfx);
         }
     }
 }

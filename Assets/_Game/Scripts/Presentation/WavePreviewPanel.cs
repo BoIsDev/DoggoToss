@@ -48,6 +48,7 @@ namespace DoggoToss.Presentation
         public RectTransform ChipRect(int i) => (RectTransform)_counts[i].transform;
         public string MoreText => _more.text;
         public RectTransform MoreRect => (RectTransform)_more.transform;
+        public RectTransform PreviewTagRect => _previewTag.rectTransform;
 
         public static WavePreviewPanel Create(Transform parent)
         {
@@ -156,7 +157,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_plaque.rectTransform, (w - pw) / 2f, 0f, pw, PlaqueH);
             ((RectTransform)_title.transform).offsetMin = new Vector2(0f, 4f); // on the plank, under the bone
             UiFactory.Place(_dog.rectTransform, (w - pw) / 2f - 58f, 2f, 70f, 72f);
-            UiFactory.Place(_previewTag.rectTransform, (w + pw) / 2f - 44f, -6f, 104f, 58f);
+            UiFactory.Place(_previewTag.rectTransform, (w + pw) / 2f - 44f, 2f, 100f, 54f); // inside the panel's top edge
             PlaceSlots();
         }
 

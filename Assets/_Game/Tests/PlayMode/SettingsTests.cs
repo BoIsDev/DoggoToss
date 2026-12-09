@@ -21,7 +21,7 @@ namespace DoggoToss.Tests.PlayMode
 
         public static void ClearPrefs()
         {
-            foreach (var k in new[] { GameSettings.MusicKey, GameSettings.SfxKey, GameSettings.ReduceMotionKey, GameSettings.TutorialDoneKey, GameSettings.VibrationKey })
+            foreach (var k in new[] { GameSettings.MusicKey, GameSettings.SfxKey, GameSettings.ReduceMotionKey, GameSettings.TutorialDoneKey, GameSettings.VibrationKey, GameSettings.MusicLastKey, GameSettings.SfxLastKey })
                 PlayerPrefs.DeleteKey(k);
             Juice.ReduceMotion = false;
         }

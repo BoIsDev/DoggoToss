@@ -232,6 +232,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
 ## 14. Nhật ký (append, mới nhất ở trên)
 
+- **2026-12-10** — M12 (yêu cầu chuyển từ phiên Windows): Music/Sound bật lại về mức cũ; Reduce Motion có icon riêng; ẩn Replay tutorial trên màn pause; tag PREVIEW nằm trong khung. Ảnh các scene ở `docs/superpowers/evidence/m12/`. **Chưa làm: art Google Flow** (5 món × 4 cấp + tấm 6 quái) — cần người dùng xác nhận trực tiếp trong phiên Mac (chỉ dùng Google Flow, không ChatGPT). Test: EditMode 414/414, PlayMode 177/177.
+
 - **2026-12-09** — M11 nhóm A (góp ý trên bản Mac): giá shop không xuống dòng, tên món nằm trên icon; thanh chỉ số 80; bảng thông tin tự co theo chữ; slime wave 1 hiện màu (NEW chỉ từ wave 2); khung xem trước wave mở to 2,5 s rồi thu về huy hiệu "WAVE n" góc trên trái (bấm để mở lại). Review opus: 2 Important đã sửa. Test: EditMode 412/412, PlayMode 175/175, GC 4/4. Ledger `m11-execution-ledger.md`. Còn lại: nhóm B–E trong danh sách vấn đề (art thiếu, âm lượng nhớ mức cũ, icon Reduce Motion, tag PREVIEW…), rồi level 2–5.
 
 - **2026-12-09** — M10 (bước 2: chốt UI): thanh chỉ số to hơn (60); bảng thông tin vũ khí nằm sát trên thanh chỉ số; khung xem trước wave theo thiết kế Google Flow "Option 2B" người dùng chọn (bảng WAVE n + chó Shiba + tag PREVIEW, ô quái có chip số lượng, quái lần đầu = bóng đen + NEW!, luôn giữ ô cho quái mới và boss khi phải gộp "+k"). Flow chỉ còn 1 lượt Nano Banana 3 (hồi sau ~20 giờ) — đã dùng để tạo tấm mảnh 2B. Review opus: 3 Important đã sửa. Bài đo GC đỏ thất thường 3 lần trong ngày → đã tách nhiệm vụ điều tra. Test: EditMode 412/412, PlayMode 171/171. Ledger `m10-execution-ledger.md`.
