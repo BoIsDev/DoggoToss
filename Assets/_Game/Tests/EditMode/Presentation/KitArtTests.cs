@@ -7,7 +7,11 @@ namespace DoggoToss.Tests.Presentation
 {
     public class KitArtTests
     {
-        static readonly string[] KitItems = { "tennis-ball", "bone-boomerang", "frisbee", "fish-toy", "banana-peel", "water-balloon", "bone-biscuit" };
+        static readonly string[] KitItems =
+        {
+            "tennis-ball", "bone-boomerang", "frisbee", "fish-toy", "banana-peel", "water-balloon", "bone-biscuit",
+            "rubber-chicken", "kibble-bag", "mud-ball", "rope-knot", "treat-jar", // M13 Google Flow art
+        };
 
         [Test]
         public void Items_AllFourRanksExistAndDiffer()
@@ -25,22 +29,23 @@ namespace DoggoToss.Tests.Presentation
         {
             Assert.That(KitArt.Item("frisbee", 9), Is.SameAs(KitArt.Item("frisbee", 4)));
             Assert.That(KitArt.Item("frisbee", 0), Is.SameAs(KitArt.Item("frisbee", 1)));
-            Assert.That(KitArt.Item("kibble-bag", 1), Is.Null, "no kit art yet: caller falls back");
-            Assert.That(KitArt.Item("nope", 1), Is.Null);
+            Assert.That(KitArt.Item("nope", 1), Is.Null, "no kit art: caller falls back");
             Assert.That(KitArt.HasItem("tennis-ball"), Is.True);
-            Assert.That(KitArt.HasItem("treat-jar"), Is.False);
+            Assert.That(KitArt.HasItem("treat-jar"), Is.True);
+            Assert.That(KitArt.HasItem("nope"), Is.False);
         }
 
         [Test]
         public void Enemies_KitCodesHaveArtAndSilhouette()
         {
-            foreach (var code in "BRMmCTK")
+            foreach (var code in "BRMmCTKAQOFIPp")
             {
                 Assert.That(KitArt.Enemy(code), Is.Not.Null, code.ToString());
                 Assert.That(KitArt.EnemyFlash(code), Is.Not.Null, code.ToString());
             }
             Assert.That(KitArt.Enemy('m'), Is.SameAs(KitArt.Enemy('M')), "summoned monkeys look like monkeys");
-            foreach (var code in "AQOFIPp?") Assert.That(KitArt.Enemy(code), Is.Null, code.ToString());
+            Assert.That(KitArt.Enemy('p'), Is.SameAs(KitArt.Enemy('P')), "split slimes look like their parent (drawn smaller)");
+            Assert.That(KitArt.Enemy('?'), Is.Null);
         }
 
         [Test]
@@ -97,10 +102,10 @@ namespace DoggoToss.Tests.Presentation
         public void GameArt_FallsBackForMissingArt()
         {
             Assert.That(GameArt.Item("frisbee", 3), Is.SameAs(KitArt.Item("frisbee", 3)));
-            Assert.That(GameArt.Item("kibble-bag", 2), Is.SameAs(ProceduralArt.Item("kibble-bag")));
-            Assert.That(GameArt.Enemy('B'), Is.SameAs(KitArt.Enemy('B')));
-            Assert.That(GameArt.Enemy('A'), Is.SameAs(ProceduralArt.Enemy('A')));
-            Assert.That(GameArt.EnemyFlash('A'), Is.SameAs(ProceduralArt.Silhouette('A')));
+            Assert.That(GameArt.Item("kibble-bag", 2), Is.SameAs(KitArt.Item("kibble-bag", 2)));
+            Assert.That(GameArt.Enemy('A'), Is.SameAs(KitArt.Enemy('A')));
+            Assert.That(GameArt.Enemy('?'), Is.SameAs(ProceduralArt.Enemy('?')));
+            Assert.That(GameArt.EnemyFlash('?'), Is.SameAs(ProceduralArt.Silhouette('?')));
         }
 
         [Test]
@@ -109,6 +114,10 @@ namespace DoggoToss.Tests.Presentation
             // Fish is 2x1: once cropped to its drawn bounds the sprite is about twice as wide as tall.
             var fish = KitArt.Item("fish-toy", 1);
             Assert.That(fish.rect.width / fish.rect.height, Is.GreaterThan(1.6f));
+            var rope = KitArt.Item("rope-knot", 1);
+            Assert.That(rope.rect.width / rope.rect.height, Is.GreaterThan(1.6f), "rope is 2x1");
+            var chicken = KitArt.Item("rubber-chicken", 1);
+            Assert.That(chicken.rect.height / chicken.rect.width, Is.GreaterThan(1.6f), "chicken is 1x2");
         }
     }
 }

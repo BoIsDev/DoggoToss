@@ -53,8 +53,10 @@ namespace DoggoToss.Tests.Presentation
                 Assert.That(shown, Is.LessThanOrEqualTo(0), $"{e.Code} {e.Name} faces away from Doggo");
             }
             Assert.That(EnemyLook.NativeFacing('C'), Is.EqualTo(1), "kit chicken is drawn facing right");
-            Assert.That(EnemyLook.NativeFacing('F'), Is.EqualTo(-1), "procedural fish is drawn facing left");
-            Assert.That(EnemyLook.Mirror('F'), Is.False);
+            Assert.That(EnemyLook.NativeFacing('F'), Is.EqualTo(1), "Flow fish is drawn facing right");
+            Assert.That(EnemyLook.Mirror('F'), Is.True);
+            Assert.That(EnemyLook.NativeFacing('A'), Is.EqualTo(0), "Flow bat faces the camera");
+            Assert.That(EnemyLook.NativeFacing('I'), Is.EqualTo(0), "Flow ice cube faces the camera");
             Assert.That(EnemyLook.Mirror('C'), Is.True);
         }
 
