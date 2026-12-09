@@ -25,6 +25,10 @@ namespace DoggoToss.Presentation
 
         /// <summary>Seconds of hit-stop still pending (0 when none).</summary>
         public float HitStopRemaining => _hitStopLeft;
+        float _slowMoLeft;
+        /// <summary>M7 A4: real seconds of boss-kill slow motion left (the battle runs at SlowMoRate).</summary>
+        public float SlowMoRemaining => _slowMoLeft;
+        const float SlowMoTime = 0.4f, SlowMoRate = 0.3f;
 
         /// <summary>Brief sim freeze for crits / boss kills (prompt §10). Never stacks; off with Reduce Motion.</summary>
         public void RequestHitStop(float seconds)
@@ -35,6 +39,7 @@ namespace DoggoToss.Presentation
         }
 
         public Button BattleButton { get; private set; }
+        public Image BattleGlow { get; private set; }
         public Text PreviewText { get; private set; }
         public ShopView Shop { get; private set; }
         public Text SummaryText { get; private set; }
@@ -133,6 +138,13 @@ namespace DoggoToss.Presentation
             play.preserveAspect = true;
             play.enabled = play.sprite != null;
             UiSkin.Primary(BattleButton);
+            // M7 E4: a soft glow breathes on BATTLE when the bag is ready to fight (under the label and icon).
+            BattleGlow = UiFactory.Image("Glow", BattleButton.transform, new Color(1f, 1f, 0.85f, 0f));
+            BattleGlow.sprite = BattleButton.image.sprite;
+            BattleGlow.type = BattleButton.image.type;
+            BattleGlow.raycastTarget = false;
+            UiFactory.Stretch((RectTransform)BattleGlow.transform);
+            BattleGlow.transform.SetSiblingIndex(0);
             _battleLabel.supportRichText = true;
             PreviewText = UiFactory.Text("WavePreview", stage, "", 28, TextAnchor.MiddleLeft, ItemPalette.Ink);
             SummaryText = UiFactory.Text("WaveSummary", stage, "", 28, TextAnchor.MiddleLeft, new Color32(0x2E, 0x7D, 0x32, 0xFF));
@@ -293,6 +305,7 @@ namespace DoggoToss.Presentation
                 if (_flow.Wave == 1) RunKills = RunLeaks = 0; // a new run
                 UpdatePauseMenu();
                 _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
+                _slowMoLeft = 0f;
                 Battle.Begin(_flow.Battle);
                 _screen.ShowCooldowns(_flow.Battle); // bars exist before the first battle frame (no mid-battle creation)
             }
@@ -439,6 +452,7 @@ namespace DoggoToss.Presentation
                     ref readonly var e = ref _flow.Battle.Event(k);
                     if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
                         RequestHitStop(0.04f);
+                    if (e.Type == CombatEventType.Kill && e.Code == 'K' && !Juice.ReduceMotion) _slowMoLeft = SlowMoTime; // A4: the King falls slowly
                     if (e.Type == CombatEventType.Leak) { _lastLeaker = _flow.Balance.Enemy(e.Code).Name; _screen.Hud.Hurt(); RunLeaks++; }
                     if (e.Type == CombatEventType.Kill) RunKills++;
                     if (e.Type == CombatEventType.Throw) _screen.ViewOf(e.ItemUid)?.Kick(); // the bag piece that threw
@@ -467,6 +481,12 @@ namespace DoggoToss.Presentation
 
         void Update()
         {
+            if (BattleGlow != null && BattleButton.gameObject.activeInHierarchy)
+            {
+                float a = !BattleButton.interactable ? 0f : Juice.ReduceMotion ? 0.15f : 0.15f + 0.15f * Mathf.Sin(Time.unscaledTime * 3.2f);
+                var g = BattleGlow.color;
+                if (!Mathf.Approximately(g.a, a)) { g.a = a; BattleGlow.color = g; }
+            }
             if (_resultDelay > 0f)
             {
                 _resultDelay -= Time.unscaledDeltaTime;
@@ -488,7 +508,9 @@ namespace DoggoToss.Presentation
                 Battle.Sync(_flow.Battle);
                 return; // frozen: the accumulator does not grow, nothing is fast-forwarded afterwards
             }
-            int steps = _paused ? 0 : FixedStepper.Steps(ref _accumulator, Time.unscaledDeltaTime, Speed, CombatSim.Dt, MaxStepsPerFrame);
+            float rate = _slowMoLeft > 0f ? SlowMoRate : 1f;
+            if (!_paused) _slowMoLeft = Mathf.Max(0f, _slowMoLeft - Time.unscaledDeltaTime);
+            int steps = _paused ? 0 : FixedStepper.Steps(ref _accumulator, Time.unscaledDeltaTime, Speed * rate, CombatSim.Dt, MaxStepsPerFrame);
             StepTicks(steps);
         }
 

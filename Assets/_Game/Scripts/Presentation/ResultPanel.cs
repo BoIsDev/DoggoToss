@@ -32,6 +32,10 @@ namespace DoggoToss.Presentation
             UiSkin.Plaque(panel.ViewBag);
             panel._dim = dim;
             panel._confetti = Confetti.Create(dim.transform); // over the box: celebration (M7 A10)
+            // ...but under the HUD band, so HP/wave/coins stay readable (Mac playtest).
+            var crt = (RectTransform)panel._confetti.transform;
+            crt.offsetMax = new Vector2(0f, -LayoutMath.HudHeight);
+            panel._confetti.gameObject.AddComponent<RectMask2D>();
             dim.gameObject.SetActive(false);
             return panel;
         }
@@ -74,7 +78,7 @@ namespace DoggoToss.Presentation
             PlacePlayAgain();
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
-            if (defeat) _confetti.Stop(); else _confetti.Play(_w, _h);
+            if (defeat) _confetti.Stop(); else _confetti.Play(_w, _h - LayoutMath.HudHeight);
         }
 
         /// <summary>GD 9.2: look at the final bag — the box goes, the field shows, Play again stays.</summary>

@@ -12,6 +12,24 @@ namespace DoggoToss.Core
     {
         static readonly Cell[] Neighbours = { new Cell(1, 0), new Cell(-1, 0), new Cell(0, 1), new Cell(0, -1) };
 
+        /// <summary>
+        /// Attack items a support would buff if its footprint sat at <paramref name="anchor"/> (drag preview, M7 E3).
+        /// The support's own current cells (uid <paramref name="self"/>) are ignored: it is the one moving.
+        /// </summary>
+        public static List<int> WouldBuff(BackpackGrid bag, ItemDef support, Cell anchor, int self)
+        {
+            var result = new List<int>();
+            if (support.Kind != ItemKind.Support) return result;
+            foreach (var offset in support.Footprint.Cells)
+                foreach (var n in Neighbours)
+                {
+                    int uid = bag.UidAt(anchor + offset + n);
+                    if (uid == -1 || uid == self || result.Contains(uid)) continue;
+                    if (bag.Get(uid).Def.Kind == ItemKind.Attack) result.Add(uid);
+                }
+            return result;
+        }
+
         public static IReadOnlyDictionary<int, Buffs> Resolve(BackpackGrid bag)
         {
             var result = new Dictionary<int, Buffs>();

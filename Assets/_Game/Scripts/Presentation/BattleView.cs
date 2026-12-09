@@ -76,8 +76,10 @@ namespace DoggoToss.Presentation
             var texts = _texts.GetComponentsInChildren<Text>(true);
             if (texts.Length > 0)
             {
-                foreach (int size in new[] { 30, 34, 36, 40, 48 })
-                    texts[0].font.RequestCharactersInTexture("CRIT 0123456789+-DOGEcoins!", size);
+                // Words too (TIED!, SQUEAK!, SLIP!, IMMUNE, the King's "!" at 64): a first chicken or summon mid-battle
+                // must not grow the font atlas (M7 review).
+                foreach (int size in PopupSizes)
+                    texts[0].font.RequestCharactersInTexture("CRIT 0123456789+-DOGEcoinsTIEDSQUAKLPMN!", size);
             }
             // Every popup slot, at every popup size (hits 30, heals 34, crits/leaks 40), rebuilt once.
             foreach (int size in new[] { 30, 34, 36, 40, 48 })
@@ -331,6 +333,8 @@ namespace DoggoToss.Presentation
             foreach (var v in _byId.Values) { v.Hide(); _free.Push(v); }
             _byId.Clear();
             _texts.Clear();
+            LastSpawnFx = null;
+            AudioPlayer.SetBossDrums(false);
             Particles.Clear();
             Impacts.Clear();
             FlushDying();
@@ -492,6 +496,21 @@ namespace DoggoToss.Presentation
                     case CombatEventType.Spawn:
                         // A puff where it appears (the view grows in: EnemyView spawn pop).
                         Particles.Burst(at, SpawnDust, 4, 140f);
+                        if (e.Code == 'p')
+                        {
+                            // M7 C3: the purple slime bursts and its children jump out.
+                            LastSpawnFx = SplitFx;
+                            Particles.Burst(at, SplitGoo, 10, 300f);
+                        }
+                        else if (e.Code == 'm')
+                        {
+                            // M7 C3: the king calls — smoke where the monkey drops in, "!" over the king.
+                            LastSpawnFx = SummonFx;
+                            Particles.Burst(at, SummonSmoke, 12, 220f);
+                            int king = BossSlot(sim);
+                            var shout = king >= 0 ? _map.ToLocal(sim.EnemyPos(king)) : at;
+                            _texts.Spawn(Shout, shout - new Vector2(0f, _map.EnemyWidth(sim.EnemyPos(Mathf.Max(0, king)).Y, true) * 0.9f), ShoutColor, 64);
+                        }
                         if (e.Code == 'K')
                         {
                             ShowBanner("Gorilla King!", 1.6f);
@@ -517,6 +536,23 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>Moves enemies, toys, traps and Doggo to the sim's current state. Call once per frame.</summary>
+        public const string SplitFx = "split", SummonFx = "summon", Shout = "!";
+        static readonly Color SplitGoo = new Color32(0xB0, 0x6A, 0xE8, 0xFF), SummonSmoke = new Color32(0x9A, 0x96, 0x90, 0xFF),
+            ShoutColor = new Color32(0xFF, 0x4A, 0x3A, 0xFF);
+        /// <summary>Last mid-field spawn effect played (tests): split, summon or null.</summary>
+        public string LastSpawnFx { get; private set; }
+        static readonly int[] PopupSizes = { 28, 30, 32, 34, 36, 40, 42, 44, 48, 56, 64 };
+
+        static int BossSlot(CombatSim sim)
+        {
+            for (int s = 0; s < sim.EnemyCapacity; s++)
+            {
+                ref readonly var e = ref sim.Enemy(s);
+                if (e.Alive && (e.Def.Skills & EnemySkill.Boss) != 0) return s;
+            }
+            return -1;
+        }
+
         public void Sync(CombatSim sim)
         {
             _stamp++;
@@ -569,6 +605,7 @@ namespace DoggoToss.Presentation
             SyncLaneWarnings(sim);
 
             _bossBarBg.gameObject.SetActive(bossSlot >= 0);
+            AudioPlayer.SetBossDrums(bossSlot >= 0); // M7 D3: drums while the king is on the field
             if (bossSlot >= 0)
             {
                 ref readonly var boss = ref sim.Enemy(bossSlot);
