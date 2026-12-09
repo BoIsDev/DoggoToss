@@ -27,6 +27,11 @@ namespace DoggoToss.Editor
             { "painted-hp-fill", new Vector4(58, 55, 58, 55) },
             { "painted-wallet", new Vector4(62, 60, 62, 60) },
             { "painted-wave-badge", new Vector4(90, 0, 90, 0) },
+            // Google Flow popup kit (tools/kit/flow/process_flow.py): wooden body and the pill buttons.
+            { "body", new Vector4(48, 176, 48, 176) },
+            { "button-green", new Vector4(94, 0, 94, 0) },
+            { "button-orange", new Vector4(94, 0, 94, 0) },
+            { "button-red", new Vector4(94, 0, 94, 0) },
         };
 
         void OnPreprocessTexture()

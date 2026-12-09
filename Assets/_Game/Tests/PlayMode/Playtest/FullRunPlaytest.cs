@@ -66,9 +66,9 @@ namespace DoggoToss.Tests.PlayMode
             // Settings: open from the HUD, raise music, look, close.
             _bot.Tap(Named("Settings"));
             yield return null;
-            _bot.Tap(_bot.ScreenOf((RectTransform)_run.Settings.MusicUp.transform));
+            _bot.Tap(_bot.ScreenOf((RectTransform)_run.Settings.MusicToggle.transform));
             yield return null;
-            _bot.Note($"settings open={_run.Settings.gameObject.activeSelf} label='{_run.Settings.MusicLabel}'");
+            _bot.Note($"settings open={_run.Settings.gameObject.activeSelf} music={_boot.Settings.MusicVolume}");
             _bot.Screenshot("settings");
             _bot.Tap(_bot.ScreenOf((RectTransform)_run.Settings.CloseButton.transform));
             yield return null;

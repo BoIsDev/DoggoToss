@@ -3,88 +3,280 @@ using UnityEngine.UI;
 
 namespace DoggoToss.Presentation
 {
-    /// <summary>Victory / Defeat overlay with Play again (GD 2: results only offer replay).</summary>
+    /// <summary>What a finished run shows (M9: the Google Flow Victory / Defeat popups).</summary>
+    public struct ResultInfo
+    {
+        public bool Won;
+        /// <summary>Plain summary kept for logs/tests ("Victory!", "Defeat — reached wave 3").</summary>
+        public string Title;
+        public int Wave, WaveCount, Stars, Coins, Kills, Leaks;
+        /// <summary>GD 2: on a Defeat, what got through last ("Slime got through").</summary>
+        public string Cause;
+    }
+
+    /// <summary>
+    /// Victory / Defeat popup built from the team's Google Flow kit (Resources/Kit/Popup): a header with the dog, the
+    /// ribbon title and the bone label, a wooden body with a cream inset for the run's numbers, and two pill buttons.
+    /// Victory: stars by HP left, "WAVE 5/5 CLEAR!", rewards (coins, foes defeated, a trophy). Defeat: the wave reached,
+    /// what got through (GD 2), the coins kept. Play again stays on the root so "View bag" can hide the popup (GD 9.2).
+    /// </summary>
     public sealed class ResultPanel : MonoBehaviour
     {
-        Text _title;
-        RectTransform _box;
+        static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
+        const float BodyEdge = 150f;
+
+        RectTransform _panel, _content, _rewardBox;
+        Image _dim, _header, _body, _divider;
+        readonly Image[] _stars = new Image[3];
+        readonly Image[] _rewardIcons = new Image[3];
+        readonly Text[] _rewardValues = new Text[3];
+        Text _wave, _cause, _rewardLabel, _footer, _playLabel, _bagLabel;
+        Confetti _confetti;
+        ResultInfo _info;
+        string _title = "";
+        float _w, _h, _bagViewY = -1f;
+
         public Button PlayAgain { get; private set; }
-        public string Title => _title.text;
-        public FontStyle TitleStyle => _title.fontStyle;
+        public Button ViewBag { get; private set; }
+        public RectTransform Panel => _panel;
+        public string Title => _title;
+        public FontStyle TitleStyle => _wave.fontStyle;
+        public Sprite HeaderSprite => _header.sprite;
+        public string WaveText => _wave.text;
+        public string CauseText => _cause.text;
+        public int StarsLit { get; private set; }
+        public string[] RewardTexts { get; private set; } = new string[0];
+        /// <summary>GD 2: "Play again" after Victory, "Try again" after Defeat.</summary>
+        public string PlayAgainLabel => _playLabel.text;
+        public bool BoxShown => _panel.gameObject.activeSelf;
+        public bool Celebrating => _confetti.Playing;
 
         public static ResultPanel Create(Transform parent, UnityEngine.Events.UnityAction onPlayAgain)
         {
-            var dim = UiFactory.Image("Result", parent, new Color(0f, 0f, 0f, 0.45f), raycast: true);
+            var dim = UiFactory.Image("Result", parent, new Color(0f, 0f, 0f, 0.55f), raycast: true);
             UiFactory.Stretch((RectTransform)dim.transform);
-            var panel = dim.gameObject.AddComponent<ResultPanel>();
-            var box = UiFactory.Image("Box", dim.transform, ItemPalette.Background);
-            panel._box = (RectTransform)box.transform;
-            UiSkin.Panel(box, 30f);
-            panel._title = UiFactory.Text("Title", box.transform, "", 64, TextAnchor.MiddleCenter, ItemPalette.Ink);
-            panel._title.fontStyle = FontStyle.Bold; // a headline, not body text (Mac playtest at e0b02bc)
-            var outline = panel._title.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(1f, 0.97f, 0.9f, 1f);
-            outline.effectDistance = new Vector2(3f, -3f);
-            // Play again lives on the panel root so it stays when "View bag" hides the box (GD 9.2).
-            panel.PlayAgain = UiFactory.Button("PlayAgain", dim.transform, "Play again", ItemPalette.Valid, onPlayAgain, out panel._playLabel);
-            UiSkin.Primary(panel.PlayAgain);
-            panel.ViewBag = UiFactory.Button("ViewBag", box.transform, "View bag", ItemPalette.Panel, panel.ShowBag, out _);
-            UiSkin.Plaque(panel.ViewBag);
-            panel._dim = dim;
-            panel._confetti = Confetti.Create(dim.transform); // over the box: celebration (M7 A10)
-            // ...but under the HUD band, so HP/wave/coins stay readable (Mac playtest).
-            var crt = (RectTransform)panel._confetti.transform;
-            crt.offsetMax = new Vector2(0f, -LayoutMath.HudHeight);
-            panel._confetti.gameObject.AddComponent<RectMask2D>();
+            var p = dim.gameObject.AddComponent<ResultPanel>();
+            p._dim = dim;
+            p._panel = UiFactory.Rect("Panel", dim.transform);
+
+            p._body = UiFactory.Image("Body", p._panel, ItemPalette.Background);
+            UiSkin.Sliced(p._body, KitArt.Popup("body"), BodyEdge);
+            p._body.raycastTarget = true;
+            p._content = UiFactory.Rect("Content", p._panel);
+            for (int i = 0; i < 3; i++)
+            {
+                p._stars[i] = UiFactory.Image("Star" + i, p._content, Color.white);
+                p._stars[i].preserveAspect = true;
+            }
+            p._wave = Label(p._content, "Wave", 44);
+            p._cause = Label(p._content, "Cause", 32);
+            p._cause.fontStyle = FontStyle.Normal;
+            p._divider = UiFactory.Image("Divider", p._content, new Color(0.55f, 0.38f, 0.22f, 0.35f));
+            p._rewardLabel = Label(p._content, "RewardLabel", 32);
+            p._rewardBox = (RectTransform)UiFactory.Image("Rewards", p._content, new Color32(0xEE, 0xDF, 0xC4, 0xFF)).transform;
+            for (int i = 0; i < 3; i++)
+            {
+                p._rewardIcons[i] = UiFactory.Image("RewardIcon" + i, p._rewardBox, Color.white);
+                p._rewardIcons[i].preserveAspect = true;
+                p._rewardValues[i] = Label(p._rewardBox, "RewardValue" + i, 34);
+            }
+            p._footer = Label(p._content, "Footer", 34);
+
+            // The header goes over the body's top band: dog, ribbon title, bone label.
+            p._header = UiFactory.Image("Header", p._panel, Color.white);
+            p._header.preserveAspect = true;
+            p._header.raycastTarget = false;
+
+            p.ViewBag = PillButton(p._panel, "ViewBag", "VIEW BAG", "button-orange", p.ShowBag, out p._bagLabel);
+            // Play again lives on the root so it stays when "View bag" hides the popup (GD 9.2).
+            p.PlayAgain = PillButton(dim.transform, "PlayAgain", "PLAY AGAIN", "button-green", onPlayAgain, out p._playLabel);
+
+            p._confetti = Confetti.Create(dim.transform); // a celebration over the popup (M7 A10)...
+            var crt = (RectTransform)p._confetti.transform;
+            crt.offsetMax = new Vector2(0f, -LayoutMath.HudHeight); // ...but under the HUD band
+            p._confetti.gameObject.AddComponent<RectMask2D>();
             dim.gameObject.SetActive(false);
-            return panel;
+            return p;
         }
 
-        public Button ViewBag { get; private set; }
-        Text _playLabel;
-        /// <summary>GD 2: "Play again" after Victory, "Try again" after Defeat.</summary>
-        public string PlayAgainLabel => _playLabel.text;
-        public bool BoxShown => _box.gameObject.activeSelf;
-        Image _dim;
-        Confetti _confetti;
-        public bool Celebrating => _confetti.Playing;
-        float _w, _h, _bagViewY = -1f;
+        static Text Label(Transform parent, string name, int size)
+        {
+            var t = UiFactory.Text(name, parent, "", size, TextAnchor.MiddleCenter, Ink);
+            t.fontStyle = FontStyle.Bold;
+            t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            return t;
+        }
+
+        /// <summary>A Flow pill button (green / orange / red) with a bold white label.</summary>
+        public static Button PillButton(Transform parent, string name, string text, string sprite,
+            UnityEngine.Events.UnityAction onClick, out Text label)
+        {
+            var b = UiFactory.Button(name, parent, text, ItemPalette.Valid, onClick, out label);
+            var s = KitArt.Popup(sprite);
+            if (s != null) UiSkin.Sliced(b.image, s, 48f);
+            label.color = Color.white;
+            label.fontStyle = FontStyle.Bold;
+            label.fontSize = 38;
+            // The pill has a darker lip at the bottom: centre the word on the face, not the whole sprite.
+            var lr = label.rectTransform;
+            lr.offsetMin = new Vector2(lr.offsetMin.x + 8f, lr.offsetMin.y + 16f);
+            lr.offsetMax = new Vector2(lr.offsetMax.x - 8f, lr.offsetMax.y);
+            var o = label.gameObject.AddComponent<Outline>();
+            o.effectColor = sprite == "button-green" ? new Color32(0x2E, 0x6B, 0x12, 0xFF)
+                : sprite == "button-red" ? new Color32(0x8A, 0x1A, 0x14, 0xFF) : new Color32(0x9A, 0x4A, 0x10, 0xFF);
+            o.effectDistance = new Vector2(2.5f, -2.5f);
+            return b;
+        }
+
+        // ---- Layout -------------------------------------------------------------------------------------------------
+
+        float W => Mathf.Min(_w - 2 * LayoutMath.Margin, 760f);
+        const float BodyH = 830f, ButtonH = 104f;
+        /// <summary>Wood band thickness at BodyEdge (the sprite's 176 px border is 140 px wood + 36 px cream rim).</summary>
+        const float Wood = BodyEdge * 140f / 176f;
+
+        float HeaderH(float w)
+        {
+            var s = _header.sprite;
+            float aspect = s != null ? s.rect.width / s.rect.height : 1.8f;
+            return w * 1.12f / aspect;
+        }
+
+        /// <summary>Header height above the body's top edge (the ribbon overlaps the body's wooden band).</summary>
+        float HeaderLift(float w) => HeaderH(w) * (_info.Won ? 0.70f : 0.72f);
 
         public void Layout(float width, float height, float bagViewY = -1f)
         {
             _w = width; _h = height; _bagViewY = bagViewY;
-            float w = Mathf.Min(width - 2 * LayoutMath.Margin, 800f), h = 460f;
-            _box.anchorMin = _box.anchorMax = new Vector2(0f, 1f);
-            UiFactory.Place(_box, (width - w) / 2f, (height - h) / 2f, w, h);
-            UiFactory.Place((RectTransform)_title.transform, 0, 40, w, 120);
-            UiFactory.Place((RectTransform)ViewBag.transform, (w - 420f) / 2f, 330, 420, 80);
+            float w = W, lift = HeaderLift(w), total = lift + BodyH;
+            float scale = Mathf.Min(1f, (height - LayoutMath.HudHeight - 2 * LayoutMath.Margin) / total); // short screens
+            _panel.localScale = new Vector3(scale, scale, 1f);
+            float px = (width - w * scale) / 2f, py = Mathf.Max(LayoutMath.HudHeight, (height - total * scale) / 2f);
+            UiFactory.Place(_panel, px, py, w, total);
+
+            float hw = w * 1.12f, hh = HeaderH(w);
+            UiFactory.Place(_header.rectTransform, (w - hw) / 2f, 0f, hw, hh);
+            UiFactory.Place(_body.rectTransform, 0f, lift, w, BodyH);
+
+            // Cream inset: inside the body's top/bottom wooden bands.
+            float top = lift + BodyEdge + 6f, innerH = BodyH - 2 * BodyEdge - 12f;
+            UiFactory.Place(_content, 40f, top, w - 80f, innerH);
+            float cw = w - 80f, y = 4f;
+            if (_info.Won)
+            {
+                float star = 112f;
+                for (int i = 0; i < 3; i++)
+                    UiFactory.Place(_stars[i].rectTransform, cw / 2f - 1.5f * star - 12f + i * (star + 12f), y + (i == 1 ? 0f : 14f), star, star);
+                y += star + 22f;
+                UiFactory.Place(_wave.rectTransform, 0f, y, cw, 54f); y += 62f;
+            }
+            else
+            {
+                UiFactory.Place(_wave.rectTransform, 0f, y + 10f, cw, 54f); y += 70f;
+                UiFactory.Place(_cause.rectTransform, 0f, y, cw, 42f); y += 52f;
+                UiFactory.Place(_divider.rectTransform, 20f, y, cw - 40f, 3f); y += 16f;
+            }
+            UiFactory.Place(_rewardLabel.rectTransform, 0f, y, cw, 42f); y += 46f;
+            UiFactory.Place(_rewardBox, 16f, y, cw - 32f, 150f);
+            int n = RewardTexts.Length;
+            float slot = (cw - 32f) / Mathf.Max(1, n);
+            for (int i = 0; i < 3; i++)
+            {
+                UiFactory.Place(_rewardIcons[i].rectTransform, i * slot + (slot - 84f) / 2f, 12f, 84f, 84f);
+                UiFactory.Place(_rewardValues[i].rectTransform, i * slot, 98f, slot, 44f);
+            }
+            y += 162f;
+            UiFactory.Place(_footer.rectTransform, 0f, y, cw, 44f);
+
+            // Buttons sit in the bottom wooden band.
+            float by = lift + BodyH - Wood / 2f - ButtonH / 2f - 4f, gap = 22f, pw = w * 0.52f, bw = w * 0.34f, left = (w - pw - bw - gap) / 2f;
+            UiFactory.Place((RectTransform)ViewBag.transform, left + pw + gap, by, bw, ButtonH);
+            _playX = left; _playY = by; _playW = pw;
             PlacePlayAgain();
         }
+
+        float _playX, _playY, _playW;
 
         void PlacePlayAgain()
         {
-            float w = Mathf.Min(_w - 2 * LayoutMath.Margin, 800f);
-            float y = BoxShown ? (_h - 460f) / 2f + 210f : (_bagViewY >= 0f ? _bagViewY : _h - LayoutMath.Margin - 120f); // viewing the bag: clear of it
-            UiFactory.Place((RectTransform)PlayAgain.transform, (_w - 420f) / 2f, y, 420, 96);
+            var rt = (RectTransform)PlayAgain.transform;
+            if (BoxShown)
+            {
+                // Same spot as inside the popup, in root space (Play again is not a child of the panel).
+                float s = _panel.localScale.x;
+                var p = _panel.anchoredPosition;
+                UiFactory.Place(rt, p.x + _playX * s, -p.y + _playY * s, _playW * s, ButtonH * s);
+            }
+            else
+            {
+                float y = _bagViewY >= 0f ? _bagViewY : _h - LayoutMath.Margin - 120f; // viewing the bag: clear of it
+                UiFactory.Place(rt, (_w - 420f) / 2f, y, 420f, 96f);
+            }
         }
 
-        public void Show(string title, bool defeat = false)
+        // ---- Showing ------------------------------------------------------------------------------------------------
+
+        /// <summary>Old entry point (tests, quick previews): a title and the outcome, no numbers.</summary>
+        public void Show(string title, bool defeat = false) =>
+            Show(new ResultInfo { Won = !defeat, Title = title, Wave = 5, WaveCount = 5, Stars = defeat ? 0 : 3 });
+
+        public void Show(ResultInfo info)
         {
-            _title.text = title;
-            _playLabel.text = defeat ? "Try again" : "Play again";
-            _box.gameObject.SetActive(true);
-            _dim.color = new Color(0f, 0f, 0f, 0.45f);
+            _info = info;
+            _title = info.Cause != null && !info.Won ? info.Title + "\n" + info.Cause : info.Title;
+            _header.sprite = KitArt.Popup(info.Won ? "header-victory" : "header-defeat");
+            StarsLit = info.Won ? Mathf.Clamp(info.Stars, 0, 3) : 0;
+            for (int i = 0; i < 3; i++)
+            {
+                _stars[i].gameObject.SetActive(info.Won);
+                _stars[i].sprite = KitArt.Popup(i < StarsLit ? "star" : "star-empty");
+            }
+            _wave.text = info.Won ? $"WAVE {info.Wave}/{info.WaveCount} CLEAR!" : $"REACHED WAVE {info.Wave}/{info.WaveCount}";
+            _cause.text = info.Won ? "" : info.Cause ?? "";
+            _cause.gameObject.SetActive(!info.Won);
+            _divider.gameObject.SetActive(!info.Won);
+            _rewardLabel.text = info.Won ? "REWARDS:" : "REWARD EARNED:";
+            _footer.text = info.Won ? (info.Leaks == 0 ? "PERFECT DEFENCE!" : $"{info.Leaks} GOT THROUGH") : "BETTER LUCK NEXT TIME!";
+            RewardTexts = info.Won ? new[] { "+" + info.Coins, info.Kills.ToString(), "+1" } : new[] { "+" + info.Coins };
+            string[] icons = { "reward-coins", "reward-bone", "reward-trophy" };
+            for (int i = 0; i < 3; i++)
+            {
+                bool on = i < RewardTexts.Length;
+                _rewardIcons[i].gameObject.SetActive(on);
+                _rewardValues[i].gameObject.SetActive(on);
+                if (!on) continue;
+                _rewardIcons[i].sprite = KitArt.Popup(icons[i]);
+                _rewardValues[i].text = RewardTexts[i];
+            }
+            _playLabel.text = info.Won ? "PLAY AGAIN" : "TRY AGAIN";
+
+            _panel.gameObject.SetActive(true);
+            ViewBag.gameObject.SetActive(true);
+            _dim.color = new Color(0f, 0f, 0f, 0.55f);
             _dim.raycastTarget = true;
-            PlacePlayAgain();
+            Layout(_w, _h, _bagViewY);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
-            if (defeat) _confetti.Stop(); else _confetti.Play(_w, _h - LayoutMath.HudHeight);
+            if (info.Won) _confetti.Play(_w, _h - LayoutMath.HudHeight); else _confetti.Stop();
+            Pop();
         }
 
-        /// <summary>GD 9.2: look at the final bag — the box goes, the field shows, Play again stays.</summary>
+        /// <summary>The popup springs in (Reduce Motion: appears at once).</summary>
+        void Pop()
+        {
+            var tweens = GetComponentInParent<Tweener>();
+            if (tweens == null || Juice.ReduceMotion) return;
+            float rest = _panel.localScale.x;
+            tweens.Scale(_panel, rest * 0.8f, rest, 0.28f, Ease.OutBack, centered: true);
+        }
+
+        /// <summary>GD 9.2: look at the final bag — the popup goes, the field shows, Play again stays.</summary>
         void ShowBag()
         {
-            _box.gameObject.SetActive(false);
+            var tweens = GetComponentInParent<Tweener>();
+            if (tweens != null) tweens.Complete(_panel);
+            _panel.gameObject.SetActive(false);
             _dim.color = Color.clear;
             _dim.raycastTarget = false;
             PlacePlayAgain();

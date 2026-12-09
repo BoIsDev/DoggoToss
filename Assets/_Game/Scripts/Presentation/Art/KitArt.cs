@@ -166,6 +166,15 @@ namespace DoggoToss.Presentation
         static Sprite _meadow;
 
         /// <summary>The demo's full-screen meadow (sky, hills, grass) behind the arena.</summary>
+        static readonly Dictionary<string, Sprite> PopupSprites = new Dictionary<string, Sprite>();
+
+        /// <summary>Popup kit piece from Resources/Kit/Popup (Google Flow art): header-victory, body, button-green, star…</summary>
+        public static Sprite Popup(string name)
+        {
+            if (!PopupSprites.TryGetValue(name, out var s)) PopupSprites[name] = s = Resources.Load<Sprite>("Kit/Popup/" + name);
+            return s;
+        }
+
         public static Sprite Meadow => _meadow != null ? _meadow : (_meadow = Resources.Load<Sprite>("Kit/Map/meadow-map"));
 
         public static Sprite Ground => _ground != null ? _ground : (_ground = Resources.Load<Sprite>("Kit/Map/meadow-ground"));

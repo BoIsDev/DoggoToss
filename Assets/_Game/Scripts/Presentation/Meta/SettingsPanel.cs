@@ -5,73 +5,145 @@ using UnityEngine.UI;
 
 namespace DoggoToss.Presentation
 {
-    /// <summary>Modal options: music/SFX volume in 10% steps, Reduce Motion, replay tutorial. Every change saves at once.</summary>
+    /// <summary>
+    /// Settings popup from the team's Google Flow design (M9): dog + gears + "SETTINGS" plaque header, a red ✕, and
+    /// rows with an icon, a label and a switch — Music, Sound FX, Vibration, Reduce Motion — plus Language (English
+    /// only for now), Replay tutorial and Close. Every change saves at once. Music / Sound switch between off and the
+    /// default volume.
+    /// </summary>
     public sealed class SettingsPanel : MonoBehaviour
     {
-        const float RowH = 96f, BoxW = 760f;
+        static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
+        const float BoxW = 720f, RowH = 96f, BodyH = 960f, ButtonH = 100f, Edge = 150f, Wood = Edge * 140f / 176f;
 
-        RectTransform _box;
-        Text _music, _sfx, _motion;
+        RectTransform _panel, _content;
+        Image _header, _body;
+        Text _language;
         Func<Bootstrap> _boot;
         Action _closed;
+        readonly System.Collections.Generic.List<(RectTransform icon, Text label, Button toggle, Image line)> _rows =
+            new System.Collections.Generic.List<(RectTransform, Text, Button, Image)>();
+        RectTransform _languageRow, _languageChip;
 
-        public Button MusicDown { get; private set; }
-        public Button MusicUp { get; private set; }
-        public Button SfxDown { get; private set; }
-        public Button SfxUp { get; private set; }
-        public Button ReduceMotionButton { get; private set; }
+        public Button MusicToggle { get; private set; }
+        public Button SoundToggle { get; private set; }
+        public Button VibrationToggle { get; private set; }
+        public Button ReduceMotionToggle { get; private set; }
+        /// <summary>Kept for older callers: the Reduce Motion switch.</summary>
+        public Button ReduceMotionButton => ReduceMotionToggle;
         public Button ReplayTutorial { get; private set; }
         public Button CloseButton { get; private set; }
-        public string MusicLabel => _music.text;
+        public Button CloseX { get; private set; }
+        public RectTransform Panel => _panel;
+        public Sprite HeaderSprite => _header.sprite;
+        public string LanguageText => _language.text;
         public event Action ReplayTutorialRequested;
+
+        public bool IsOn(Button toggle) => toggle.image.sprite == KitArt.Popup("toggle-on") && KitArt.Popup("toggle-on") != null
+                                           || toggle.image.sprite == null && toggle.image.color == ItemPalette.Valid;
 
         public static SettingsPanel Create(Transform parent, Func<Bootstrap> boot)
         {
-            var dim = UiFactory.Image("Settings", parent, new Color(0f, 0f, 0f, 0.45f), raycast: true);
+            var dim = UiFactory.Image("Settings", parent, new Color(0f, 0f, 0f, 0.55f), raycast: true);
             UiFactory.Stretch((RectTransform)dim.transform);
             var p = dim.gameObject.AddComponent<SettingsPanel>();
             p._boot = boot;
-            var box = UiFactory.Image("Box", dim.transform, ItemPalette.Background, raycast: true);
-            p._box = (RectTransform)box.transform;
-            UiSkin.Panel(box, 30f);
-            UiFactory.Text("Title", box.transform, "Settings", 52, TextAnchor.MiddleCenter, ItemPalette.Ink);
-            p._music = UiFactory.Text("MusicLabel", box.transform, "", 36, TextAnchor.MiddleCenter, ItemPalette.Ink);
-            p._sfx = UiFactory.Text("SfxLabel", box.transform, "", 36, TextAnchor.MiddleCenter, ItemPalette.Ink);
-            p.MusicDown = UiFactory.Button("MusicDown", box.transform, "−", ItemPalette.Panel, () => p.Change(s => s.MusicVolume -= 0.1f), out _);
-            p.MusicUp = UiFactory.Button("MusicUp", box.transform, "+", ItemPalette.Panel, () => p.Change(s => s.MusicVolume += 0.1f), out _);
-            p.SfxDown = UiFactory.Button("SfxDown", box.transform, "−", ItemPalette.Panel, () => p.Change(s => s.SfxVolume -= 0.1f), out _);
-            p.SfxUp = UiFactory.Button("SfxUp", box.transform, "+", ItemPalette.Panel, () => p.Change(s => s.SfxVolume += 0.1f), out _);
-            p.ReduceMotionButton = UiFactory.Button("ReduceMotion", box.transform, "", ItemPalette.Panel, () => p.Change(s => s.ReduceMotion = !s.ReduceMotion), out p._motion);
-            p.ReplayTutorial = UiFactory.Button("ReplayTutorial", box.transform, "Replay tutorial", ItemPalette.Panel, p.Replay, out _);
-            p.CloseButton = UiFactory.Button("Close", box.transform, "Close", ItemPalette.Valid, p.Hide, out _);
-            foreach (var b in new[] { p.MusicDown, p.MusicUp, p.SfxDown, p.SfxUp, p.ReduceMotionButton, p.ReplayTutorial }) UiSkin.Plaque(b);
-            UiSkin.Primary(p.CloseButton);
+            p._panel = UiFactory.Rect("Panel", dim.transform);
+            p._body = UiFactory.Image("Body", p._panel, ItemPalette.Background, raycast: true);
+            UiSkin.Sliced(p._body, KitArt.Popup("body"), Edge);
+            p._content = UiFactory.Rect("Content", p._panel);
+
+            p.MusicToggle = p.Row("icon-music", "MUSIC", () => p.Change(s => s.MusicVolume = s.MusicVolume > 0f ? 0f : GameSettings.DefaultMusic));
+            p.SoundToggle = p.Row("sound", "SOUND FX", () => p.Change(s => s.SfxVolume = s.SfxVolume > 0f ? 0f : GameSettings.DefaultSfx));
+            p.VibrationToggle = p.Row("icon-vibration", "VIBRATION", () => p.Change(s => s.Vibration = !s.Vibration));
+            p.ReduceMotionToggle = p.Row("star", "REDUCE MOTION", () => p.Change(s => s.ReduceMotion = !s.ReduceMotion));
+
+            // Language: English only for now (no translations yet).
+            p._languageRow = UiFactory.Rect("Language", p._content);
+            var li = UiFactory.Image("Icon", p._languageRow, Color.white);
+            li.sprite = KitArt.Popup("icon-language");
+            li.preserveAspect = true;
+            var ll = Label(p._languageRow, "Label", "LANGUAGE");
+            ll.alignment = TextAnchor.MiddleLeft;
+            var chip = UiFactory.Image("Chip", p._languageRow, new Color32(0xF7, 0xEC, 0xD6, 0xFF));
+            p._languageChip = chip.rectTransform;
+            p._language = Label(chip.transform, "Value", "ENGLISH");
+            UiFactory.Stretch((RectTransform)p._language.transform);
+
+            p.ReplayTutorial = ResultPanel.PillButton(p._content, "ReplayTutorial", "REPLAY TUTORIAL", "button-orange", p.Replay, out _);
+            p.CloseButton = ResultPanel.PillButton(p._panel, "Close", "CLOSE", "button-green", p.Hide, out _);
+
+            p._header = UiFactory.Image("Header", p._panel, Color.white);
+            p._header.sprite = KitArt.Popup("header-settings");
+            p._header.preserveAspect = true;
+            p._header.raycastTarget = false;
+            p.CloseX = UiFactory.Button("CloseX", p._panel, "", Color.white, p.Hide, out var xl);
+            xl.text = "";
+            var xs = KitArt.Popup("close");
+            if (xs != null) { p.CloseX.image.sprite = xs; p.CloseX.image.preserveAspect = true; }
+            else xl.text = "✕";
             dim.gameObject.SetActive(false);
             return p;
         }
 
+        static Text Label(Transform parent, string name, string text)
+        {
+            var t = UiFactory.Text(name, parent, text, 36, TextAnchor.MiddleCenter, Ink);
+            t.fontStyle = FontStyle.Bold;
+            t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            return t;
+        }
+
+        Button Row(string icon, string text, UnityEngine.Events.UnityAction onToggle)
+        {
+            var row = UiFactory.Rect(text, _content);
+            var i = UiFactory.Image("Icon", row, Color.white);
+            i.sprite = KitArt.Popup(icon);
+            i.preserveAspect = true;
+            i.raycastTarget = false;
+            var l = Label(row, "Label", text);
+            l.alignment = TextAnchor.MiddleLeft;
+            var t = UiFactory.Button("Toggle", row, "", ItemPalette.Valid, onToggle, out var tl);
+            tl.text = "";
+            t.image.preserveAspect = true;
+            var line = UiFactory.Image("Line", row, new Color(0.55f, 0.38f, 0.22f, 0.25f));
+            line.raycastTarget = false;
+            _rows.Add((row, l, t, line));
+            return t;
+        }
+
         public void Layout(float width, float height)
         {
-            float w = Mathf.Min(width - 2 * LayoutMath.Margin, BoxW), pad = 24f, btn = 110f;
-            float h = 120f + 5 * (RowH + 16f) + pad;
-            _box.anchorMin = _box.anchorMax = new Vector2(0f, 1f);
-            UiFactory.Place(_box, (width - w) / 2f, (height - h) / 2f, w, h);
-            UiFactory.Place((RectTransform)_box.Find("Title"), 0, pad, w, 80);
-            float y = 120f;
-            void Row(Button minus, Text label, Button plus)
+            float w = Mathf.Min(width - 2 * LayoutMath.Margin, BoxW);
+            var hs = _header.sprite;
+            float hw = w * 0.78f, hh = hs != null ? hw * hs.rect.height / hs.rect.width : 180f;
+            float lift = hh * 0.80f, total = lift + BodyH;
+            float scale = Mathf.Min(1f, (height - 2 * LayoutMath.Margin) / total);
+            _panel.localScale = new Vector3(scale, scale, 1f);
+            UiFactory.Place(_panel, (width - w * scale) / 2f, Mathf.Max(LayoutMath.Margin, (height - total * scale) / 2f), w, total);
+            UiFactory.Place(_header.rectTransform, (w - hw) / 2f, 0f, hw, hh);
+            UiFactory.Place(_body.rectTransform, 0f, lift, w, BodyH);
+            UiFactory.Place((RectTransform)CloseX.transform, w - 96f, lift - 40f, 104f, 104f);
+
+            float cw = w - 96f, y = 0f;
+            UiFactory.Place(_content, 48f, lift + Edge + 10f, cw, BodyH - 2 * Edge - 20f);
+            foreach (var (row, label, toggle, line) in _rows)
             {
-                UiFactory.Place((RectTransform)minus.transform, pad, y, btn, RowH);
-                UiFactory.Place((RectTransform)label.transform, pad + btn, y, w - 2 * (pad + btn), RowH);
-                UiFactory.Place((RectTransform)plus.transform, w - pad - btn, y, btn, RowH);
-                y += RowH + 16f;
+                UiFactory.Place(row, 0f, y, cw, RowH);
+                UiFactory.Place((RectTransform)row.Find("Icon"), 8f, 18f, 56f, 56f);
+                UiFactory.Place((RectTransform)label.transform, 84f, 0f, cw - 84f - 170f, RowH);
+                UiFactory.Place((RectTransform)toggle.transform, cw - 164f, 6f, 156f, RowH - 12f);
+                UiFactory.Place(line.rectTransform, 8f, RowH - 2f, cw - 16f, 2f);
+                y += RowH;
             }
-            Row(MusicDown, _music, MusicUp);
-            Row(SfxDown, _sfx, SfxUp);
-            foreach (var b in new[] { ReduceMotionButton, ReplayTutorial, CloseButton })
-            {
-                UiFactory.Place((RectTransform)b.transform, pad, y, w - 2 * pad, RowH);
-                y += RowH + 16f;
-            }
+            UiFactory.Place(_languageRow, 0f, y, cw, RowH);
+            UiFactory.Place((RectTransform)_languageRow.Find("Icon"), 8f, 18f, 56f, 56f);
+            UiFactory.Place((RectTransform)_languageRow.Find("Label"), 84f, 0f, cw - 300f, RowH);
+            UiFactory.Place(_languageChip, cw - 210f, 16f, 202f, RowH - 32f);
+            y += RowH + 14f;
+            UiFactory.Place((RectTransform)ReplayTutorial.transform, (cw - cw * 0.78f) / 2f, y, cw * 0.78f, ButtonH * 0.9f);
+            UiFactory.Place((RectTransform)CloseButton.transform, (w - w * 0.5f) / 2f, lift + BodyH - Wood / 2f - ButtonH / 2f - 4f, w * 0.5f, ButtonH);
         }
 
         /// <param name="canReplayTutorial">Only while preparing: the hints point at Prepare-screen things.</param>
@@ -111,9 +183,17 @@ namespace DoggoToss.Presentation
         void Render()
         {
             var s = _boot().Settings;
-            _music.text = $"Music {Mathf.RoundToInt(s.MusicVolume * 100f)}%";
-            _sfx.text = $"Sound {Mathf.RoundToInt(s.SfxVolume * 100f)}%";
-            _motion.text = "Reduce motion: " + (s.ReduceMotion ? "On" : "Off");
+            SetToggle(MusicToggle, s.MusicVolume > 0f);
+            SetToggle(SoundToggle, s.SfxVolume > 0f);
+            SetToggle(VibrationToggle, s.Vibration);
+            SetToggle(ReduceMotionToggle, s.ReduceMotion);
+        }
+
+        static void SetToggle(Button b, bool on)
+        {
+            var sprite = KitArt.Popup(on ? "toggle-on" : "toggle-off");
+            if (sprite != null) { b.image.sprite = sprite; b.image.color = Color.white; }
+            else b.image.color = on ? ItemPalette.Valid : ItemPalette.Invalid;
         }
     }
 }

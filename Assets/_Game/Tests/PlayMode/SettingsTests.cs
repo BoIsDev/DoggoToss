@@ -21,7 +21,7 @@ namespace DoggoToss.Tests.PlayMode
 
         public static void ClearPrefs()
         {
-            foreach (var k in new[] { GameSettings.MusicKey, GameSettings.SfxKey, GameSettings.ReduceMotionKey, GameSettings.TutorialDoneKey })
+            foreach (var k in new[] { GameSettings.MusicKey, GameSettings.SfxKey, GameSettings.ReduceMotionKey, GameSettings.TutorialDoneKey, GameSettings.VibrationKey })
                 PlayerPrefs.DeleteKey(k);
             Juice.ReduceMotion = false;
         }
@@ -70,13 +70,12 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             var panel = run.Settings;
             Assert.That(panel.gameObject.activeSelf, Is.True);
-            panel.MusicUp.onClick.Invoke();
-            Assert.That(_boot.Settings.MusicVolume, Is.EqualTo(0.4f).Within(1e-5f));
-            Assert.That(PlayerPrefs.GetFloat(GameSettings.MusicKey, -1f), Is.EqualTo(0.4f).Within(1e-5f), "saved at once");
-            Assert.That(panel.MusicLabel, Does.Contain("40%"));
-            panel.SfxDown.onClick.Invoke();
-            Assert.That(AudioPlayer.SfxVolume, Is.EqualTo(0.6f).Within(1e-5f));
-            panel.ReduceMotionButton.onClick.Invoke();
+            panel.MusicToggle.onClick.Invoke(); // M9: switches (Flow design) instead of 10% steps
+            Assert.That(_boot.Settings.MusicVolume, Is.EqualTo(0f));
+            Assert.That(PlayerPrefs.GetFloat(GameSettings.MusicKey, -1f), Is.EqualTo(0f), "saved at once");
+            panel.SoundToggle.onClick.Invoke();
+            Assert.That(AudioPlayer.SfxVolume, Is.EqualTo(0f));
+            panel.ReduceMotionToggle.onClick.Invoke();
             Assert.That(Juice.ReduceMotion, Is.True);
             panel.CloseButton.onClick.Invoke();
             Assert.That(panel.gameObject.activeSelf, Is.False);
