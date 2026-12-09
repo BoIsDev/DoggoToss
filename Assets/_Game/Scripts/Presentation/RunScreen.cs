@@ -116,6 +116,8 @@ namespace DoggoToss.Presentation
             Relayout();
             OnPhaseChanged();
             StartTutorialIfNeeded();
+            // While big, the wave preview draws over the tutorial bubble; once it folds into its badge the bubble shows.
+            if (WavePanel.Expanded) WavePanel.transform.SetAsLastSibling();
         }
 
         Bootstrap Boot => GetComponentInParent<Bootstrap>();
@@ -295,6 +297,7 @@ namespace DoggoToss.Presentation
             else if (phase == RunPhase.Prepare)
             {
                 Battle.End();
+                WavePanel.Expand(); // a new wave: the preview opens big, then folds into its corner badge
             }
             if (phase != RunPhase.Battle)
             {
@@ -405,7 +408,9 @@ namespace DoggoToss.Presentation
             var row = PreviewRow(_flow, WavePreviewPanel.Fits(w, LayoutMath.PreviewHeight, kinds));
             var fresh = new System.Collections.Generic.HashSet<char>();
             foreach (var e in _flow.NewThreats) fresh.Add(e.Code);
-            WavePanel.Show(_flow.Wave, row.Codes, row.Counts, row.Hidden, fresh.Contains);
+            // Wave 1's slimes are the starting cast (user): shown in colour; later newcomers are silhouettes with NEW!.
+            int wave = _flow.Wave;
+            WavePanel.Show(wave, row.Codes, row.Counts, row.Hidden, c => wave > 1 && fresh.Contains(c));
         }
 
         public static string Preview(RunFlow flow)

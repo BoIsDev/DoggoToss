@@ -24,6 +24,18 @@ namespace DoggoToss.Presentation
         readonly Text[] _counts = new Text[MaxSlots];
         readonly bool[] _isNew = new bool[MaxSlots];
         float _w, _h;
+        RectTransform _box;
+        Text _badgeText;
+        Image _badgeNew;
+        float _age, _shrink = -1f, _badgeW = BadgeW;
+
+        /// <summary>Seconds the big preview stays before shrinking into its corner badge, and the shrink itself.</summary>
+        public const float ShowSeconds = 2.5f, ShrinkSeconds = 0.35f;
+        const float BadgeW = 196f;
+        public Button Badge { get; private set; }
+        public string BadgeText => _badgeText.text;
+        /// <summary>The big preview is up (not shrinking, not the badge).</summary>
+        public bool Expanded => _box.gameObject.activeSelf && _shrink < 0f;
 
         public string Title => _title.text;
         public Text TitleText => _title;
@@ -39,8 +51,13 @@ namespace DoggoToss.Presentation
 
         public static WavePreviewPanel Create(Transform parent)
         {
-            var rt = UiFactory.Rect("WavePreview", parent);
-            var p = rt.gameObject.AddComponent<WavePreviewPanel>();
+            var root = UiFactory.Rect("WavePreview", parent);
+            var p = root.gameObject.AddComponent<WavePreviewPanel>();
+            // The big preview lives in a box that shrinks about its top-left corner into the badge (M11).
+            var rt = UiFactory.Rect("Box", root);
+            UiFactory.Stretch(rt);
+            rt.pivot = new Vector2(0f, 1f);
+            p._box = rt;
             p._frame = Art(rt, "Frame", "wave-frame", false);
             var fs = KitArt.Popup("wave-frame");
             if (fs != null) UiSkin.Sliced(p._frame, fs, 40f); else p._frame.color = ItemPalette.Background;
@@ -68,6 +85,25 @@ namespace DoggoToss.Presentation
             o.effectColor = new Color32(0x9A, 0x4A, 0x10, 0xFF);
             o.effectDistance = new Vector2(3f, -3f);
             p._previewTag = Art(rt, "PreviewTag", "tag-preview", true);
+            p._frame.raycastTarget = true; // a tap on the big preview sends it to its corner
+            var tap = rt.gameObject.AddComponent<Button>();
+            tap.transition = Selectable.Transition.None;
+            tap.onClick.AddListener(p.CloseTap);
+
+            // Corner badge: the plaque with "WAVE n" (and a NEW! tag when the wave brings a new enemy).
+            p.Badge = UiFactory.Button("Badge", root, "", Color.white, p.Expand, out var bl);
+            bl.text = "";
+            var bs = KitArt.Popup("wave-plaque");
+            if (bs != null) { p.Badge.image.sprite = bs; p.Badge.image.preserveAspect = true; }
+            else p.Badge.image.color = new Color32(0xF0, 0x9A, 0x40, 0xFF);
+            p._badgeText = Bold(p.Badge.transform, "Title", 30, Color.white);
+            UiFactory.Stretch((RectTransform)p._badgeText.transform);
+            ((RectTransform)p._badgeText.transform).offsetMin = new Vector2(0f, 2f);
+            var bo = p._badgeText.gameObject.AddComponent<Outline>();
+            bo.effectColor = new Color32(0x9A, 0x4A, 0x10, 0xFF);
+            bo.effectDistance = new Vector2(2f, -2f);
+            p._badgeNew = Art(p.Badge.transform, "New", "tag-new", true);
+            p.Badge.gameObject.SetActive(false);
             return p;
         }
 
@@ -113,6 +149,8 @@ namespace DoggoToss.Presentation
         {
             _w = w; _h = h;
             UiFactory.Place((RectTransform)transform, x, y, w, h);
+            UiFactory.Place((RectTransform)Badge.transform, 0f, 0f, _badgeW, LayoutMath.BadgeHeight - 6f);
+            UiFactory.Place(_badgeNew.rectTransform, _badgeW - 34f, -14f, 46f, 46f);
             UiFactory.Place(_frame.rectTransform, 0f, FrameTop, w, h - FrameTop);
             float pw = PlaqueH * 2.6f;
             UiFactory.Place(_plaque.rectTransform, (w - pw) / 2f, 0f, pw, PlaqueH);
@@ -159,7 +197,56 @@ namespace DoggoToss.Presentation
                 _counts[i].text = "x" + counts[i];
             }
             _more.text = hidden > 0 ? "+" + hidden : "";
+            _badgeText.text = _title.text;
+            bool anyNew = false;
+            for (int i = 0; i < SlotCount; i++) anyNew |= _isNew[i];
+            _badgeNew.gameObject.SetActive(anyNew && _badgeNew.sprite != null);
             PlaceSlots();
+        }
+
+        /// <summary>Opens the big preview (a new wave, or a tap on the badge); it shrinks back by itself.</summary>
+        public void Expand()
+        {
+            _box.gameObject.SetActive(true);
+            _box.localScale = Vector3.one;
+            Badge.gameObject.SetActive(false);
+            transform.SetAsLastSibling(); // the big preview is an overlay: over the threat line and the stats row
+            _age = 0f;
+            _shrink = -1f;
+        }
+
+        /// <summary>Sends the big preview to its corner now (a tap on it).</summary>
+        public void CloseTap()
+        {
+            if (!_box.gameObject.activeSelf || _shrink >= 0f) return;
+            _shrink = 0f;
+            if (Juice.ReduceMotion) Collapse();
+        }
+
+        void Collapse()
+        {
+            _shrink = -1f;
+            _box.localScale = Vector3.one;
+            _box.gameObject.SetActive(false);
+            Badge.gameObject.SetActive(true);
+        }
+
+        void Update()
+        {
+            if (!_box.gameObject.activeSelf) return;
+            float dt = Time.unscaledDeltaTime;
+            if (_shrink < 0f)
+            {
+                _age += dt;
+                if (_age >= ShowSeconds) CloseTap();
+                return;
+            }
+            _shrink += dt;
+            float t = Mathf.Clamp01(_shrink / ShrinkSeconds);
+            if (t >= 1f) { Collapse(); return; }
+            // Shrink about the top-left corner, which is where the badge sits: the preview folds into it.
+            float target = _w > 0f ? _badgeW / _w : 0.2f, s = Mathf.Lerp(1f, target, Ease.OutCubic(t));
+            _box.localScale = new Vector3(s, s, 1f);
         }
     }
 }

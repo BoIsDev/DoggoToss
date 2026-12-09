@@ -22,6 +22,10 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             yield return null;
             var run = Object.FindFirstObjectByType<RunScreen>();
+            yield return new WaitForSecondsRealtime(0.5f);
+            bot.Screenshot("wave-preview-big");
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShowSeconds + WavePreviewPanel.ShrinkSeconds);
+            bot.Screenshot("wave-preview-badge");
 
             run.Result.Show(new ResultInfo { Won = true, Title = "Victory!", Wave = 5, WaveCount = 5, Stars = 3, Coins = 46, Kills = 60, Leaks = 0 });
             yield return new WaitForSecondsRealtime(1.2f);

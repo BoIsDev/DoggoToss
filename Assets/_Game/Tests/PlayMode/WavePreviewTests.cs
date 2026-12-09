@@ -41,23 +41,6 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Wave1_EveryKindIsNew_SilhouettesWithNewTags()
-        {
-            yield return null;
-            var p = _run.WavePanel;
-            Assert.That(p.gameObject.activeInHierarchy, Is.True);
-            Assert.That(p.Title, Is.EqualTo("WAVE 1"));
-            var kinds = Flow.CurrentWave.SpawnCodes.Distinct().ToArray();
-            Assert.That(p.SlotCount, Is.EqualTo(kinds.Length));
-            for (int i = 0; i < p.SlotCount; i++)
-            {
-                int n = Flow.CurrentWave.SpawnCodes.Count(c => c == kinds[i]);
-                Assert.That(p.CountText(i), Is.EqualTo("x" + n));
-                Assert.That(p.IsSilhouette(i) && p.HasNewTag(i), Is.True, $"slot {i}: never seen before");
-            }
-        }
-
-        [UnityTest]
         public IEnumerator Wave2_SeenKindsInColour_OnlyTheMonkeyIsNew()
         {
             Flow.Run.Hp = 100000;
@@ -73,26 +56,6 @@ namespace DoggoToss.Tests.PlayMode
                 bool monkey = kinds[i] == 'M';
                 Assert.That(p.IsSilhouette(i), Is.EqualTo(monkey), $"slot {i} ({kinds[i]})");
                 Assert.That(p.HasNewTag(i), Is.EqualTo(monkey), $"slot {i} ({kinds[i]})");
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator Panel_SitsBetweenHudAndBag_SlotsInOneRow()
-        {
-            yield return null;
-            var p = _run.WavePanel;
-            var panel = World((RectTransform)p.transform);
-            var hud = World((RectTransform)_screen.Hud.transform);
-            var stats = World((RectTransform)_run.StatsBar.transform);
-            Assert.That(panel.yMax, Is.LessThanOrEqualTo(hud.yMin + 0.01f), "under the HUD");
-            Assert.That(panel.yMin, Is.GreaterThanOrEqualTo(stats.yMax - 0.01f), "above the bag's stats row");
-            float lastRight = float.MinValue;
-            for (int i = 0; i < p.SlotCount; i++)
-            {
-                var s = World(p.SlotRect(i));
-                Assert.That(s.xMin, Is.GreaterThanOrEqualTo(lastRight - 0.01f), $"slot {i} after the previous one");
-                Assert.That(s.xMin >= panel.xMin - 0.01f && s.xMax <= panel.xMax + 0.01f, Is.True, $"slot {i} inside the frame");
-                lastRight = s.xMax;
             }
         }
 
@@ -128,19 +91,5 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(more.xMax, Is.LessThanOrEqualTo(right + 0.01f), "+k inside the rim");
         }
 
-        [UnityTest]
-        public IEnumerator FirstRunTutorial_LeavesTheWavePreviewVisible()
-        {
-            SettingsTests.ResetPrefs(tutorialDone: false);
-            SceneManager.LoadScene("Prepare");
-            yield return null;
-            yield return null;
-            _run = Object.FindFirstObjectByType<RunScreen>();
-            Assert.That(_run.Tutorial.IsShown, Is.True);
-            yield return null;
-            var bubble = World((RectTransform)_run.Tutorial.transform.Find("Bubble"));
-            for (int i = 0; i < _run.WavePanel.SlotCount; i++)
-                Assert.That(bubble.Overlaps(World(_run.WavePanel.SlotRect(i))), Is.False, $"slot {i} (NEW!) visible during the tutorial");
-        }
     }
 }

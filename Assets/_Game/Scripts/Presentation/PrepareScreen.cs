@@ -70,8 +70,6 @@ namespace DoggoToss.Presentation
         Vector2 _laidOutSize;
 
         public RectTransform Stage => (RectTransform)transform;
-        /// <summary>Detail panel height: four lines of stats plus the frame.</summary>
-        public const float DetailPanelHeight = 260f;
 
         public void Bind(InventoryService service, RunState run)
         {
@@ -127,9 +125,8 @@ namespace DoggoToss.Presentation
             StashRow.Layout(l.StashX, l.StashY, l.StashCell);
             Supplies.Layout(l.SuppliesX, l.SuppliesY, l.SuppliesW, l.SuppliesH);
             _debug.Layout(m, l.DebugY, w - 2 * m);
-            // The item / shop-card detail sits right on top of the bag's stats row (user request), sized to its text.
-            float dh = Mathf.Min(l.DetailHeight, DetailPanelHeight);
-            Detail.Layout(m, l.DetailY + l.DetailHeight - dh, w - 2 * m, dh);
+            // The item / shop-card detail sits right on top of the bag's stats row, as tall as its text (ItemDetailPanel.Fit).
+            Detail.Layout(m, l.DetailY, w - 2 * m, l.DetailHeight);
             Layout = l;
             Refresh();
             LaidOut?.Invoke();
