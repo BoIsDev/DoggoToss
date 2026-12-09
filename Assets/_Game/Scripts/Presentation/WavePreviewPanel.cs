@@ -157,7 +157,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_plaque.rectTransform, (w - pw) / 2f, 0f, pw, PlaqueH);
             ((RectTransform)_title.transform).offsetMin = new Vector2(0f, 4f); // on the plank, under the bone
             UiFactory.Place(_dog.rectTransform, (w - pw) / 2f - 58f, 2f, 70f, 72f);
-            UiFactory.Place(_previewTag.rectTransform, (w + pw) / 2f - 44f, 2f, 100f, 54f); // inside the panel's top edge
+            UiFactory.Place(_previewTag.rectTransform, w - 132f, FrameTop - 24f, 100f, 54f); // frame's top-right: off the WAVE n plaque
             PlaceSlots();
         }
 

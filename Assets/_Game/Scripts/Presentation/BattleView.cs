@@ -147,10 +147,11 @@ namespace DoggoToss.Presentation
             }
         }
         public RectTransform BossBarRect => (RectTransform)_bossBarBg.transform;
+        public Sprite BossBarSprite => _bossBarBg.sprite;
         /// <summary>Below the HUD and its speed/DEV row (that row ends at HudHeight + 36), so the boss bar never covers a button.</summary>
         public const float BossBarTop = LayoutMath.HudHeight + 48f;
         /// <summary>Banners sit under the boss bar.</summary>
-        public const float BannerCenterY = BossBarTop + 34f + 16f + 55f;
+        public const float BannerCenterY = BossBarTop + 34f + 30f + 55f; // air under the boss bar (M12b)
         readonly RectTransform[] _sortT = new RectTransform[160];
         readonly float[] _sortY = new float[160];
 
@@ -300,7 +301,11 @@ namespace DoggoToss.Presentation
             UiFactory.Stretch(v._critFlash.rectTransform);
             v._critFlash.gameObject.SetActive(false);
             v._bossBarBg = UiFactory.Image("BossBar", rt, new Color(0f, 0f, 0f, 0.45f));
-            v._bossBarFill = (RectTransform)UiFactory.Image("Fill", v._bossBarBg.transform, new Color32(0xE0, 0x40, 0x40, 0xFF)).transform;
+            var bossFill = UiFactory.Image("Fill", v._bossBarBg.transform, new Color32(0xE0, 0x40, 0x40, 0xFF));
+            v._bossBarFill = (RectTransform)bossFill.transform;
+            // Framed like the HUD's HP pill (M12b: a bare red strip read as a glitch).
+            UiSkin.Sliced(v._bossBarBg, KitArt.Gui(KitGui.HpTrack), 17f);
+            UiSkin.Sliced(bossFill, KitArt.Gui(KitGui.HpFill), 15f);
             v._bossName = UiFactory.Text("BossName", v._bossBarBg.transform, "Gorilla King", 26, TextAnchor.MiddleCenter, Color.white);
             UiFactory.Stretch((RectTransform)v._bossName.transform);
             v._bossBarBg.gameObject.SetActive(false);

@@ -136,7 +136,9 @@ namespace DoggoToss.Presentation
                 UiSkin.PlaceChip(_chips[i], (slot - LayoutMath.Spacing - cw) / 2f + chipH * 0.3f, card - chipH, cw, chipH);
                 _names[i].fontSize = Mathf.Clamp(Mathf.RoundToInt(card * 0.15f), 14, 28);
                 var nr = (RectTransform)_names[i].transform;
-                UiFactory.Place(nr, 0f, 0f, _slotW, _names[i].fontSize + 6f); // a name band on top: the icon sits below it
+                nr.anchorMin = nr.anchorMax = new Vector2(0f, 1f); // the button label was stretched: pin it to the card's top
+                nr.pivot = new Vector2(0f, 1f);
+                UiFactory.Place(nr, 0f, 2f, _slotW, _names[i].fontSize + 6f); // a name band on top: the icon sits below it
                 _names[i].horizontalOverflow = HorizontalWrapMode.Overflow;
                 PlaceIcon(i); // after the name's font size: the name band depends on it
             }
