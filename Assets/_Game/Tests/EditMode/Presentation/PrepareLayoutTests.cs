@@ -77,8 +77,9 @@ namespace DoggoToss.Tests.Presentation
         public void Compute_1080x1920_CellNearTheDemoFiveColumnScale()
         {
             float cap = LayoutMath.CellSize(1080f - 2 * LayoutMath.Margin - 2 * LayoutMath.PanelPad, 5, LayoutMath.Spacing);
-            // M7c: the ad band and the stats row take height, so a 9:16 screen is height-bound now (≈80% of the cap).
-            Assert.That(LayoutMath.Compute(1080f, 1920f, true).Cell, Is.InRange(cap * 0.75f, cap + Eps));
+            // M7c/M10: the ad band, the bigger stats row and the framed wave preview take height, so a 9:16 screen is
+            // height-bound (≈72% of the demo's five-column cap, 139 units on 1080×1920).
+            Assert.That(LayoutMath.Compute(1080f, 1920f, true).Cell, Is.InRange(cap * 0.70f, cap + Eps));
         }
     }
 }

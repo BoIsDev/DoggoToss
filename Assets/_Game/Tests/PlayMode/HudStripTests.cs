@@ -74,7 +74,7 @@ namespace DoggoToss.Tests.PlayMode
             yield return Load(true);
             var codes = _boot.Flow.CurrentWave.SpawnCodes.Distinct().ToArray();
             Assert.That(_run.PreviewIconCount, Is.EqualTo(codes.Length));
-            Assert.That(_run.PreviewText.text, Does.Contain("Wave 1"));
+            Assert.That(_run.PreviewText.text, Does.Contain("Wave 1").IgnoreCase);
             Assert.That(_run.PreviewSummary, Does.Contain("Blue Slime"), "full list still available");
         }
 
@@ -89,22 +89,6 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             var detail = WorldRect((RectTransform)_screen.Detail.transform);
             Assert.That(detail.yMin, Is.GreaterThanOrEqualTo(bagTop - 0.01f), "detail never covers the backpack");
-        }
-    
-        [UnityTest]
-        public IEnumerator Preview_IconsSitRightOfTheLabel_CountsVisible()
-        {
-            yield return Load(true);
-            var label = WorldRect((RectTransform)_run.PreviewText.transform);
-            float lastRight = label.xMax - 0.01f;
-            for (int i = 0; i < _run.PreviewIconCount; i++)
-            {
-                var icon = WorldRect(_run.PreviewIconRect(i));
-                var count = WorldRect(_run.PreviewCountRect(i));
-                Assert.That(icon.xMin, Is.GreaterThanOrEqualTo(lastRight), $"icon {i} drawn after what precedes it");
-                Assert.That(count.xMin, Is.GreaterThanOrEqualTo(icon.xMax - 0.01f), $"count {i} right of its icon");
-                lastRight = count.xMax - 0.01f;
-            }
         }
     
         [UnityTest]

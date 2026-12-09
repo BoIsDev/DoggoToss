@@ -136,12 +136,12 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_edges[2].rectTransform, x - Frame, y, Frame, h);
             UiFactory.Place(_edges[3].rectTransform, x + w, y, Frame, h);
 
-            // The bubble always sits in the wave-preview band between shop and backpack: the one strip with nothing
-            // to drag or tap, so it never hides an item or puts Skip over a slot.
+            // The bubble sits over the threat line and the bag's stats row: nothing to drag or tap there, and the wave
+            // preview above stays visible (its NEW! silhouettes are part of the first wave).
             var l = _screen.Layout;
             float m = LayoutMath.Margin, bw = stage.x - 2 * m;
-            float bh = l.ThreatY + LayoutMath.ThreatHeight - l.PreviewY, skipH = Mathf.Min(68f, bh - 8f);
-            UiFactory.Place(_bubble, m, l.PreviewY, bw, bh);
+            float by = l.ThreatY, bh = Mathf.Max(LayoutMath.ThreatHeight, l.StatsY + LayoutMath.StatsHeight - by), skipH = Mathf.Min(68f, bh - 8f);
+            UiFactory.Place(_bubble, m, by, bw, bh);
             UiFactory.Place((RectTransform)_text.transform, 24f, 0f, bw - 24f - 170f, bh);
             UiFactory.Place((RectTransform)SkipButton.transform, bw - 150f, (bh - skipH) / 2f, 130f, skipH);
         }

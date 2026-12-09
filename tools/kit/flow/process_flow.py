@@ -207,6 +207,19 @@ def main():
     icon(sett_raw, (198, 594, 252, 645), "icon-vibration", 96)
     icon(sett_raw, (198, 675, 252, 725), "icon-language", 96)
 
+    # M10 wave preview (Flow "Option 2B" parts sheet, 1344x756): boxes padded around each part; the parts sit on white.
+    sheet = load("wave_preview_parts.png")
+    for name, box, longest in [
+        ("wave-frame", (270, 40, 1075, 318), 800),
+        ("wave-dog", (395, 318, 531, 478), 192),
+        ("wave-plaque", (540, 318, 950, 492), 512),
+        ("tag-preview", (345, 515, 535, 630), 256),
+        ("enemy-slot", (555, 508, 790, 722), 256),
+        ("tag-new", (845, 508, 995, 660), 192),
+    ]:
+        made[name] = save(trim(cut_bg(sheet.crop(box))), name, longest)
+        print(name, made[name].size)
+
     # Contact sheet for a visual check.
     cells = list(made.items())
     cw, ch = 260, 240

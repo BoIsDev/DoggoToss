@@ -56,12 +56,12 @@ namespace DoggoToss.Presentation
         {
             float pad = LayoutMath.PanelPad, h = LayoutMath.StatsHeight, w = gridWidth + 2f * pad;
             UiFactory.Place((RectTransform)transform, -pad, -above, w, h);
-            float slot = w / 4f, ic = h - 10f;
+            float slot = w / 4f, ic = h - 12f;
             for (int i = 0; i < 4; i++)
             {
-                UiFactory.Place(_icons[i].rectTransform, i * slot + 12f, 5f, ic, ic);
-                UiFactory.Place(_values[i].rectTransform, i * slot + 18f + ic, 0f, slot - ic - 22f, h);
-                _values[i].fontSize = Mathf.Clamp(Mathf.RoundToInt(h * 0.62f), 18, 32);
+                UiFactory.Place(_icons[i].rectTransform, i * slot + 14f, 6f, ic, ic);
+                UiFactory.Place(_values[i].rectTransform, i * slot + 22f + ic, 0f, slot - ic - 26f, h);
+                _values[i].fontSize = Mathf.Clamp(Mathf.RoundToInt(h * 0.66f), 18, 40);
             }
         }
 
