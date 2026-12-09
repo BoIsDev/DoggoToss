@@ -115,6 +115,10 @@ namespace DoggoToss.Presentation
             coin.preserveAspect = true;
             var t = UiFactory.Text("Price", bg.transform, "", 30, TextAnchor.MiddleRight, Color.white);
             t.fontStyle = FontStyle.Bold;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; // "10" never breaks into "1 / 0" (user feedback)
+            t.resizeTextForBestFit = true; // and shrinks to a short chip instead
+            t.resizeTextMinSize = 14;
+            t.resizeTextMaxSize = 30;
             var o = t.gameObject.AddComponent<Outline>();
             o.effectColor = new Color32(0x4A, 0x2C, 0x14, 0xFF);
             o.effectDistance = new Vector2(2f, -2f);

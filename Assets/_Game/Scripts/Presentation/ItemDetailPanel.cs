@@ -31,7 +31,7 @@ namespace DoggoToss.Presentation
             panel._screen = screen;
             UiSkin.Panel(bg, Frame);
             panel._text = UiFactory.Text("Text", bg.transform, "", 30, TextAnchor.UpperLeft, ItemPalette.Ink);
-            panel._text.resizeTextForBestFit = true;
+            panel._text.resizeTextForBestFit = false; // sized to the text (Fit); shrinks only if the strip is too short
             panel._text.resizeTextMinSize = 14;
             panel._text.resizeTextMaxSize = 30;
             panel._text.verticalOverflow = VerticalWrapMode.Truncate;
@@ -48,8 +48,27 @@ namespace DoggoToss.Presentation
             return panel;
         }
 
+        Rect _area;
+
+        /// <summary>The strip the panel may use; it sits at the strip's bottom (on the stats row), as tall as its text.</summary>
         public void Layout(float x, float y, float w, float h)
         {
+            _area = new Rect(x, y, w, h);
+            Fit();
+        }
+
+        /// <summary>M11: the panel's height follows its text (user: "auto size theo text"), docked at the area's bottom.</summary>
+        void Fit()
+        {
+            float x = _area.x, w = _area.width, max = _area.height;
+            if (w <= 0f) return;
+            float textW = w - Pad - (Pad + CloseSize + 8f);
+            _text.resizeTextForBestFit = false;
+            var settings = _text.GetGenerationSettings(new Vector2(textW, 0f));
+            float pref = _text.cachedTextGeneratorForLayout.GetPreferredHeight(_text.text, settings) / _text.pixelsPerUnit;
+            float h = Mathf.Clamp(pref + 2 * Pad, 2 * Pad + CloseSize, max);
+            if (pref + 2 * Pad > max) _text.resizeTextForBestFit = true; // a very short strip: shrink the words instead
+            float y = _area.y + max - h;
             UiFactory.Place((RectTransform)transform, x, y, w, h);
             float bh = Mathf.Min(96f, h * 0.35f);
             UiFactory.Place((RectTransform)BuyButton.transform, w - Pad - 320f, h - Pad - bh, 320f, bh);
@@ -72,6 +91,7 @@ namespace DoggoToss.Presentation
             _shopCard = card;
             var item = shop.Cards[card].Item;
             _text.text = Describe(item, 1, null, null);
+            Fit();
             _error.text = "";
             BuyButton.gameObject.SetActive(false); // M7c: info only — tapping the card buys
             gameObject.SetActive(true);
@@ -113,6 +133,7 @@ namespace DoggoToss.Presentation
                 _screen.CurrentBuffs.TryGetValue(item.Uid, out var buffs) ? buffs : (Buffs?)null);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+            Fit();
 
             _screen.Backpack.ClearHighlight();
             if (item.Def.Kind == ItemKind.Support)

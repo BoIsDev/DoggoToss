@@ -38,7 +38,7 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(l.DetailHeight, Is.GreaterThanOrEqualTo(LayoutMath.DetailMinHeight - Eps));
             Assert.That(l.ThreatY + LayoutMath.ThreatHeight, Is.LessThanOrEqualTo(l.DetailY + l.DetailHeight + Eps), "strip lines fit");
             Assert.That(l.SummaryY + LayoutMath.SummaryHeight, Is.LessThanOrEqualTo(l.PreviewY + Eps));
-            Assert.That(l.PreviewY + LayoutMath.PreviewHeight, Is.LessThanOrEqualTo(l.ThreatY + Eps));
+            Assert.That(l.PreviewY + LayoutMath.BadgeHeight, Is.LessThanOrEqualTo(l.ThreatY + Eps), "badge row above the threat line");
             Assert.That(l.StashY - pad - label / 2f, Is.GreaterThanOrEqualTo(l.BagY + grid - Eps), "stash panel below the bag grid");
             Assert.That(l.SuppliesY, Is.GreaterThanOrEqualTo(l.StashY + l.StashCell + pad - Eps), "supplies below stash");
             Assert.That(l.BattleY, Is.GreaterThanOrEqualTo(l.SuppliesY + l.SuppliesH - Eps), "battle below supplies");

@@ -1,6 +1,8 @@
-screenshot docs/superpowers/evidence/popups/01-victory-3-stars.png
-screenshot docs/superpowers/evidence/popups/02-victory-1-star.png
-screenshot docs/superpowers/evidence/popups/03-view-bag.png
-screenshot docs/superpowers/evidence/popups/04-defeat.png
-screenshot docs/superpowers/evidence/popups/05-settings.png
-screenshot docs/superpowers/evidence/popups/06-pause.png
+screenshot docs/superpowers/evidence/popups/01-wave-preview-big.png
+screenshot docs/superpowers/evidence/popups/02-wave-preview-badge.png
+screenshot docs/superpowers/evidence/popups/03-victory-3-stars.png
+screenshot docs/superpowers/evidence/popups/04-victory-1-star.png
+screenshot docs/superpowers/evidence/popups/05-view-bag.png
+screenshot docs/superpowers/evidence/popups/06-defeat.png
+screenshot docs/superpowers/evidence/popups/07-settings.png
+screenshot docs/superpowers/evidence/popups/08-pause.png

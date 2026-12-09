@@ -39,6 +39,10 @@ namespace DoggoToss.Presentation
         public Button CardButton(int i) => _cards[i];
         public bool IsShownSold(int i) => _sold[i].activeSelf;
         public RectTransform PriceChip(int i) => _chips[i];
+        public Text PriceText(int i) => _prices[i];
+        public Text NameText(int i) => _names[i];
+        public RectTransform IconRect(int i) => (RectTransform)_icons[i].transform;
+        float _iconW, _iconTop, _iconH, _slotW;
 
         public static ShopView Create(Transform parent, PrepareScreen screen)
         {
@@ -125,11 +129,16 @@ namespace DoggoToss.Presentation
             {
                 UiFactory.Place((RectTransform)_cards[i].transform, i * slot, 0, slot - LayoutMath.Spacing, card);
                 _cardX[i] = i * slot;
-                float iw = Mathf.Min(slot - LayoutMath.Spacing, card - chipH - 8f);
-                UiFactory.Place((RectTransform)_icons[i].transform, (slot - LayoutMath.Spacing - iw) / 2f, 0f, iw, card - chipH - 8f);
+                _slotW = slot - LayoutMath.Spacing;
+                _iconH = card - chipH - 8f;
+                _iconW = Mathf.Min(_slotW, _iconH);
+                PlaceIcon(i);
                 float cw = Mathf.Min(slot * 0.62f, chipH * 2.6f);
                 UiSkin.PlaceChip(_chips[i], (slot - LayoutMath.Spacing - cw) / 2f + chipH * 0.3f, card - chipH, cw, chipH);
                 _names[i].fontSize = Mathf.Clamp(Mathf.RoundToInt(card * 0.15f), 14, 28);
+                var nr = (RectTransform)_names[i].transform;
+                UiFactory.Place(nr, 0f, 0f, _slotW, _names[i].fontSize + 6f); // a name band on top: the icon sits below it
+                _names[i].horizontalOverflow = HorizontalWrapMode.Overflow;
             }
             var rr = (RectTransform)RerollButton.transform;
             UiFactory.Place(rr, width - rerollW, 0, rerollW, card);
@@ -149,6 +158,15 @@ namespace DoggoToss.Presentation
             UiSkin.PlaceChip(_rerollChip, (rerollW - rcw) / 2f + rch * 0.3f, card * 0.56f, rcw, rch);
         }
 
+        /// <summary>The icon fills the card above the price chip, below the name band when the toy shows its name.</summary>
+        void PlaceIcon(int i)
+        {
+            if (_iconH <= 0f) return;
+            float band = _names[i].text.Length > 0 ? _names[i].fontSize + 8f : 0f;
+            float h = _iconH - band, w = Mathf.Min(_iconW, h);
+            UiFactory.Place((RectTransform)_icons[i].transform, (_slotW - w) / 2f, band, w, h);
+        }
+
         public void Refresh()
         {
             if (_flow == null) return;
@@ -159,6 +177,7 @@ namespace DoggoToss.Presentation
                 bool kit = GameArt.HasKitItem(card.Item.Id);
                 _icons[i].sprite = GameArt.Item(card.Item.Id, 1);
                 _names[i].text = kit ? "" : ItemPalette.ShortName(card.Item);
+                PlaceIcon(i);
                 _prices[i].text = card.Item.Price.ToString();
                 _prices[i].color = card.Item.Price > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
                 if (card.Sold && !_sold[i].activeSelf)
