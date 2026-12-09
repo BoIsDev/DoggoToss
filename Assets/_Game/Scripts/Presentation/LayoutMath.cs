@@ -29,7 +29,7 @@ namespace DoggoToss.Presentation
         public const float PreviewHeight = 64f;
         public const float ThreatHeight = 56f;
         /// <summary>M7c: the bag's power row (damage, speed, crit, anti-air) right above the backpack panel.</summary>
-        public const float StatsHeight = 46f;
+        public const float StatsHeight = 60f;
         /// <summary>Air between the stats row and the backpack's top label.</summary>
         public const float StatsGap = 6f;
 

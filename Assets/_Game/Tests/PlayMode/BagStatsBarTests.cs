@@ -94,5 +94,18 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             Assert.That(World((RectTransform)_run.Result.PlayAgain.transform).Overlaps(World((RectTransform)_run.StatsBar.transform)), Is.False);
         }
+
+        [UnityTest]
+        public IEnumerator ItemDetail_SitsRightOnTheStatsRow()
+        {
+            yield return null;
+            var tennis = Flow.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball");
+            _screen.Detail.Show(tennis.Uid);
+            yield return null;
+            var detail = World((RectTransform)_screen.Detail.transform);
+            var stats = World((RectTransform)_run.StatsBar.transform);
+            float unit = stats.height / LayoutMath.StatsHeight; // world units per canvas unit
+            Assert.That(detail.yMin - stats.yMax, Is.InRange(-0.01f, (LayoutMath.Gap + 1f) * unit), "no empty strip between the detail and the stats row");
+        }
     }
 }
