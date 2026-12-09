@@ -35,6 +35,7 @@ namespace DoggoToss.Presentation
         }
 
         public Button BattleButton { get; private set; }
+        public Image BattleGlow { get; private set; }
         public Text PreviewText { get; private set; }
         public ShopView Shop { get; private set; }
         public Text SummaryText { get; private set; }
@@ -133,6 +134,13 @@ namespace DoggoToss.Presentation
             play.preserveAspect = true;
             play.enabled = play.sprite != null;
             UiSkin.Primary(BattleButton);
+            // M7 E4: a soft glow breathes on BATTLE when the bag is ready to fight (under the label and icon).
+            BattleGlow = UiFactory.Image("Glow", BattleButton.transform, new Color(1f, 1f, 0.85f, 0f));
+            BattleGlow.sprite = BattleButton.image.sprite;
+            BattleGlow.type = BattleButton.image.type;
+            BattleGlow.raycastTarget = false;
+            UiFactory.Stretch((RectTransform)BattleGlow.transform);
+            BattleGlow.transform.SetSiblingIndex(0);
             _battleLabel.supportRichText = true;
             PreviewText = UiFactory.Text("WavePreview", stage, "", 28, TextAnchor.MiddleLeft, ItemPalette.Ink);
             SummaryText = UiFactory.Text("WaveSummary", stage, "", 28, TextAnchor.MiddleLeft, new Color32(0x2E, 0x7D, 0x32, 0xFF));
@@ -467,6 +475,12 @@ namespace DoggoToss.Presentation
 
         void Update()
         {
+            if (BattleGlow != null && BattleButton.gameObject.activeInHierarchy)
+            {
+                float a = !BattleButton.interactable ? 0f : Juice.ReduceMotion ? 0.15f : 0.15f + 0.15f * Mathf.Sin(Time.unscaledTime * 3.2f);
+                var g = BattleGlow.color;
+                if (!Mathf.Approximately(g.a, a)) { g.a = a; BattleGlow.color = g; }
+            }
             if (_resultDelay > 0f)
             {
                 _resultDelay -= Time.unscaledDeltaTime;

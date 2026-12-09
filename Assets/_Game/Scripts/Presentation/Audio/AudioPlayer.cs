@@ -17,7 +17,24 @@ namespace DoggoToss.Presentation
         AudioClip[] _clips;
         AudioClip _prepareMusic, _battleMusic;
         AudioSource[] _voices;
-        AudioSource _music;
+        AudioSource _music, _drums;
+        bool _drumsOn;
+
+        /// <summary>M7 D3: a drum layer joins the battle loop while the boss is on the field.</summary>
+        public static bool BossDrums => _instance != null && _instance._drumsOn;
+
+        public static void SetBossDrums(bool on) { if (_instance != null) _instance.Drums(on); }
+
+        void Drums(bool on)
+        {
+            if (on == _drumsOn) return;
+            if (on && _music.clip != _battleMusic) return; // only over the battle loop
+            _drumsOn = on;
+            if (!on) { _drums.Stop(); return; }
+            _drums.volume = MusicVolume;
+            _drums.timeSamples = _music.timeSamples % _drums.clip.samples; // same length and rate: on the beat
+            _drums.Play();
+        }
         float[] _lastPlayed;
         int _next;
         uint _rng = 12345;
@@ -28,7 +45,7 @@ namespace DoggoToss.Presentation
         /// <summary>Applies a changed MusicVolume to the loop that is already playing.</summary>
         public static void RefreshMusicVolume()
         {
-            if (_instance != null && _instance._music != null) _instance._music.volume = MusicVolume;
+            if (_instance != null && _instance._music != null) { _instance._music.volume = MusicVolume; _instance._drums.volume = MusicVolume; }
         }
 
         public int PlayingCount
@@ -61,6 +78,12 @@ namespace DoggoToss.Presentation
             _music = gameObject.AddComponent<AudioSource>();
             _music.loop = true;
             _music.playOnAwake = false;
+            _drums = gameObject.AddComponent<AudioSource>();
+            _drums.loop = true;
+            _drums.playOnAwake = false;
+            var drumData = SfxSynth.Drums(22050);
+            _drums.clip = AudioClip.Create("BossDrums", drumData.Length, 1, 22050, false);
+            _drums.clip.SetData(drumData, 0);
         }
 
         static AudioClip MakeMusic(bool battle)
@@ -100,6 +123,7 @@ namespace DoggoToss.Presentation
 
         void SwitchMusic(bool battle)
         {
+            if (!battle) Drums(false);
             var clip = battle ? _battleMusic : _prepareMusic;
             if (_music.clip == clip && _music.isPlaying) return;
             _music.clip = clip;

@@ -193,6 +193,10 @@ namespace DoggoToss.Presentation
                     }
                     var color = p.Kind == DropKind.Place ? ItemPalette.Valid : ItemPalette.Invalid;
                     foreach (var offset in _view.Item.Def.Footprint.Cells) _screen.Backpack.Highlight(t.Anchor + offset, color);
+                    // M7 E3: a support shows which attack toys it would buff from here.
+                    if (p.Kind == DropKind.Place && _view.Item.Def.Kind == ItemKind.Support)
+                        foreach (var buffed in AdjacencyResolver.WouldBuff(bag, _view.Item.Def, t.Anchor, _uid))
+                            foreach (var c in bag.CellsOf(buffed)) _screen.Backpack.Highlight(c, ItemPalette.Buff);
                     break;
             }
         }

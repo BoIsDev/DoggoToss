@@ -60,7 +60,11 @@ namespace DoggoToss.Presentation
             int size = n.Crit ? CritSize : HitSize;
             // A merged total stays where it was; a new number steps up past any live one it would cover
             // ("CRIT 224" landing on "8" when two enemies stand together).
-            at = n.Merged && _age[n.Slot] < Life ? _origin[n.Slot] : ClearSpot(n.Slot, ClampToField(at, text, size, n.Crit), Width(text, size), size);
+            // A merged total grows ("46" → "CRIT 97") and pops 1.45×, so it is re-checked against its neighbours too.
+            float pop = n.Crit && !Juice.ReduceMotion ? 1.45f : 1f;
+            var from = n.Merged && _age[n.Slot] < Life ? _origin[n.Slot] : ClampToField(at, text, size, n.Crit);
+            _texts[n.Slot].text = ""; // its old box must not push itself
+            at = ClearSpot(n.Slot, from, Width(text, size) * pop, size * pop);
             Show(n.Slot, text, n.Crit ? (Color)new Color32(0xFF, 0xC4, 0x20, 0xFF) : Color.white, size, at);
             _pop[n.Slot] = n.Crit && !Juice.ReduceMotion; // crits bounce
         }
@@ -78,7 +82,8 @@ namespace DoggoToss.Presentation
                 {
                     if (j == self || _age[j] >= Life) continue;
                     var b = Box(j);
-                    if (Mathf.Abs(b.center.x - at.x) * 2f >= b.width + w || Mathf.Abs(b.center.y - at.y) * 2f >= b.height + h + 2f * Gap) continue;
+                    if (_texts[j].text.Length == 0) continue;
+                    if (Mathf.Abs(b.center.x - at.x) * 2f >= b.width + w + 2f * Gap || Mathf.Abs(b.center.y - at.y) * 2f >= b.height + h + 2f * Gap) continue;
                     at.y = b.center.y - (b.height + h) / 2f - Gap; // just above it, with air between (y grows downwards)
                     moved = true;
                 }
@@ -91,7 +96,8 @@ namespace DoggoToss.Presentation
         public Rect Box(int i)
         {
             var t = _texts[i];
-            float w = Width(t.text, t.fontSize), h = t.fontSize;
+            float s = PopScale(i); // a popping crit is drawn bigger (from the very frame it is shown)
+            float w = Width(t.text, t.fontSize) * s, h = t.fontSize * s;
             float y = _origin[i].y - 50f * (_age[i] / Life);
             return new Rect(_origin[i].x - w / 2f, y - h / 2f, w, h);
         }
@@ -147,6 +153,8 @@ namespace DoggoToss.Presentation
             }
         }
 
+        float PopScale(int i) => _pop[i] ? 1f + 0.45f * Mathf.Max(0f, 1f - _age[i] / 0.14f) : 1f;
+
         void Place(int i)
         {
             float k = _age[i] / Life;
@@ -155,7 +163,7 @@ namespace DoggoToss.Presentation
             _texts[i].color = c;
             var rt = (RectTransform)_texts[i].transform;
             UiFactory.Place(rt, _origin[i].x, _origin[i].y - 50 * k, 320, 72); // pivot at the centre
-            float s = _pop[i] ? 1f + 0.45f * Mathf.Max(0f, 1f - _age[i] / 0.14f) : 1f;
+            float s = PopScale(i);
             rt.localScale = new Vector3(s, s, 1f);
         }
     }

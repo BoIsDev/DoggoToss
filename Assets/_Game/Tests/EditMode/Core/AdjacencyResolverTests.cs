@@ -33,6 +33,19 @@ namespace DoggoToss.Tests.Core
         }
 
         [Test]
+        public void WouldBuff_ListsEdgeAdjacentAttackItems_NotItself()
+        {
+            var t = At("tennis-ball", 0, 0);
+            var far = At("tennis-ball", 3, 3);
+            var bis = At("bone-biscuit", 2, 2);
+            var hits = AdjacencyResolver.WouldBuff(_run.Bag, _b.Item("bone-biscuit"), new Cell(1, 0), bis.Uid);
+            Assert.That(hits, Is.EquivalentTo(new[] { t.Uid }));
+            // moving the biscuit to its own spot next to nothing buffs nothing (its old cells don't count)
+            Assert.That(AdjacencyResolver.WouldBuff(_run.Bag, _b.Item("bone-biscuit"), new Cell(0, 3), bis.Uid), Is.Empty);
+            Assert.That(far.Uid, Is.Not.EqualTo(t.Uid));
+        }
+
+        [Test]
         public void Diagonal_DoesNotBuff()
         {
             var t = At("tennis-ball", 0, 0);

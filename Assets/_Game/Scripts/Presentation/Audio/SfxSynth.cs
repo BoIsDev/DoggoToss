@@ -116,6 +116,23 @@ namespace DoggoToss.Presentation
             return buf;
         }
 
+        /// <summary>Boss drum layer: same length as the battle loop (132 bpm × 16 beats) — kick on the beat, tom off it.</summary>
+        public static float[] Drums(int rate)
+        {
+            float beat = 60f / 132f;
+            var buf = new float[(int)Math.Round(beat * 16 * rate)];
+            uint seed = 11u;
+            for (int i = 0; i < 16; i++)
+            {
+                float t = i * beat;
+                Tone(buf, rate, t, 0.2f, Wave.Sine, 130f, 45f, 0.5f, ref seed); // kick
+                Tone(buf, rate, t + beat * 0.5f, 0.14f, Wave.Sine, 220f, 150f, i % 4 == 3 ? 0.32f : 0.18f, ref seed); // tom
+                if (i % 4 == 3) Tone(buf, rate, t + beat * 0.75f, 0.1f, Wave.Noise, 0, 0, 0.12f, ref seed);
+            }
+            Normalize(buf, 0.55f);
+            return buf;
+        }
+
         /// <summary>Adds a note with linear pitch sweep and a 5 ms attack / 40%-of-length release envelope.</summary>
         static void Tone(float[] buf, int rate, float start, float dur, Wave w, float f0, float f1, float vol, ref uint seed)
         {

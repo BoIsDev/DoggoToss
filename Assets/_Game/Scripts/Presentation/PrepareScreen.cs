@@ -1,3 +1,4 @@
+using UnityEngine.UI;
 using System.Collections.Generic;
 using System.Linq;
 using DoggoToss.Core;
@@ -47,6 +48,18 @@ namespace DoggoToss.Presentation
         readonly List<ItemView> _popped = new List<ItemView>();
         readonly List<ItemView> _squashed = new List<ItemView>();
         bool _fresh = true; // first fill after Bind: views appear without popping
+
+        int _flyCard = -1;
+        Vector3 _flyFrom;
+        float _levelUpAge = LevelUpLife;
+        Vector2 _levelUpAt;
+        const float LevelUpLife = 0.9f;
+
+        /// <summary>M7 E2: "Lv N!" over a freshly merged toy (created on the first merge).</summary>
+        public Text LevelUpText { get; private set; }
+
+        /// <summary>M7 E1: the shop card whose detail is open; a toy bought from it flies from there into the stash.</summary>
+        public void FlyFrom(int card, Vector3 world) { _flyCard = card; _flyFrom = world; }
 
         /// <summary>Merge sparkles on the item layer.</summary>
         public ParticleBurst Particles { get; private set; }
@@ -155,11 +168,21 @@ namespace DoggoToss.Presentation
         {
             var t = Tweens;
             if (t == null) return;
+            bool bought = _flyCard >= 0 && Detail.gameObject.activeSelf && Detail.ShownShopCard == _flyCard;
             foreach (var v in _popped)
             {
                 if (!v.gameObject.activeSelf) continue;
-                float rest = v.Rect.localScale.x;
-                t.Scale(v.Rect, rest * 0.5f, rest, 0.25f, Ease.OutBack, centered: true);
+                if (bought && !Juice.ReduceMotion && Run.Stash.Items.Any(i => i.Uid == v.Uid))
+                {
+                    // Bought: it leaves the card and lands in its stash slot.
+                    var rest = v.Rect.anchoredPosition;
+                    v.Rect.position += _flyFrom - v.Rect.TransformPoint(v.Rect.rect.center);
+                    t.Move(v.Rect, rest, 0.35f, Ease.OutCubic);
+                    bought = false;
+                    continue;
+                }
+                float scale = v.Rect.localScale.x;
+                t.Scale(v.Rect, scale * 0.5f, scale, 0.25f, Ease.OutBack, centered: true);
             }
             foreach (var v in _squashed)
             {
@@ -170,7 +193,46 @@ namespace DoggoToss.Presentation
                 var r = v.Rect.rect;
                 var center = new Vector2(v.Rect.anchoredPosition.x + r.width * rest / 2f, -v.Rect.anchoredPosition.y + r.height * rest / 2f);
                 Particles.Burst(center, ItemPalette.Merge, 12, 320f);
+                ShowLevelUp(v, center);
             }
+        }
+
+        void ShowLevelUp(ItemView v, Vector2 center)
+        {
+            if (LevelUpText == null)
+            {
+                LevelUpText = UiFactory.Text("LevelUp", ItemLayer, "", 42, TextAnchor.MiddleCenter, new Color32(0xFF, 0xE0, 0x4A, 0xFF));
+                LevelUpText.fontStyle = FontStyle.Bold;
+                LevelUpText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                LevelUpText.raycastTarget = false;
+                LevelUpText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                var o = LevelUpText.gameObject.AddComponent<Outline>();
+                o.effectColor = new Color32(0x5A, 0x2E, 0x0C, 0xFF);
+                o.effectDistance = new Vector2(3f, -3f);
+            }
+            LevelUpText.text = "Lv " + v.Item.Level + "!";
+            LevelUpText.transform.SetAsLastSibling();
+            LevelUpText.gameObject.SetActive(true);
+            _levelUpAt = center - new Vector2(0f, v.Rect.rect.height * 0.35f);
+            _levelUpAge = 0f;
+            PlaceLevelUp();
+        }
+
+        void PlaceLevelUp()
+        {
+            float k = _levelUpAge / LevelUpLife;
+            UiFactory.Place(LevelUpText.rectTransform, _levelUpAt.x, _levelUpAt.y - (Juice.ReduceMotion ? 0f : 60f * Ease.OutCubic(k)), 300, 64);
+            var c = LevelUpText.color; c.a = k < 0.6f ? 1f : 1f - (k - 0.6f) / 0.4f; LevelUpText.color = c;
+            float s = Juice.ReduceMotion ? 1f : 1f + 0.4f * Mathf.Max(0f, 1f - _levelUpAge / 0.15f);
+            LevelUpText.rectTransform.localScale = new Vector3(s, s, 1f);
+        }
+
+        void Update()
+        {
+            if (LevelUpText == null || _levelUpAge >= LevelUpLife) return;
+            _levelUpAge += Time.unscaledDeltaTime;
+            if (_levelUpAge >= LevelUpLife) { LevelUpText.gameObject.SetActive(false); return; }
+            PlaceLevelUp();
         }
 
         /// <summary>Prepare-only parts (stash, Supplies, detail, debug) are hidden during battle and results.</summary>

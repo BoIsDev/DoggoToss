@@ -19,6 +19,9 @@ namespace DoggoToss.Presentation
         readonly RectTransform[] _chips = new RectTransform[3];
         readonly GameObject[] _sold = new GameObject[3];
         Text _rerollLabel, _rerollTitle;
+        readonly float[] _cardX = new float[3];
+        float _cardW, _cardH, _flipT = FlipEnd;
+        const float FlipStagger = 0.09f, FlipTime = 0.3f, FlipEnd = 2f * FlipStagger + FlipTime;
         RectTransform _rerollChip, _rerollIcon;
 
         public Button RerollButton { get; private set; }
@@ -52,7 +55,9 @@ namespace DoggoToss.Presentation
             v.RerollButton = UiFactory.Button("Reroll", rt, "", new Color32(0xF0, 0x7A, 0x2E, 0xFF), () =>
             {
                 if (v._flow == null) return;
-                AudioPlayer.Play(v._flow.Shop.Reroll() ? Sfx.Reroll : Sfx.Invalid);
+                bool ok = v._flow.Shop.Reroll();
+                AudioPlayer.Play(ok ? Sfx.Reroll : Sfx.Invalid);
+                if (ok && !Juice.ReduceMotion) v._flipT = 0f; // M7 E5: the new offers turn over one by one
             }, out v._rerollTitle);
             UiSkin.Sliced(v.RerollButton.image, KitArt.Gui(KitGui.ButtonSecondary), 30f);
             v._rerollTitle.text = "REROLL";
@@ -90,10 +95,14 @@ namespace DoggoToss.Presentation
             float rerollW = Mathf.Min(card * 1.05f, width * 0.27f);
             float offersW = width - rerollW - LayoutMath.Spacing;
             float slot = offersW / 3f;
+            _cardW = slot - LayoutMath.Spacing;
+            _cardH = card;
+            if (_flipT < FlipEnd) { _flipT = FlipEnd; for (int i = 0; i < 3; i++) _cards[i].transform.localScale = Vector3.one; }
             float chipH = Mathf.Clamp(card * 0.24f, 30f, 56f);
             for (int i = 0; i < 3; i++)
             {
                 UiFactory.Place((RectTransform)_cards[i].transform, i * slot, 0, slot - LayoutMath.Spacing, card);
+                _cardX[i] = i * slot;
                 float iw = Mathf.Min(slot - LayoutMath.Spacing, card - chipH - 8f);
                 UiFactory.Place((RectTransform)_icons[i].transform, (slot - LayoutMath.Spacing - iw) / 2f, 0f, iw, card - chipH - 8f);
                 float cw = Mathf.Min(slot * 0.62f, chipH * 2.6f);
@@ -139,10 +148,26 @@ namespace DoggoToss.Presentation
             _rerollLabel.color = shop.RerollCost > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
         }
 
+        void Update()
+        {
+            if (_flipT >= FlipEnd) return;
+            _flipT += Time.unscaledDeltaTime;
+            for (int i = 0; i < 3; i++)
+            {
+                float u = Mathf.Clamp01((_flipT - FlipStagger * i) / FlipTime);
+                float s = _flipT >= FlipEnd ? 1f : Mathf.Abs(Mathf.Cos(Mathf.PI * u)); // edge-on at the midpoint
+                var rt = (RectTransform)_cards[i].transform;
+                rt.localScale = new Vector3(s, 1f, 1f);
+                UiFactory.Place(rt, _cardX[i] + _cardW * (1f - s) / 2f, 0, _cardW, _cardH);
+            }
+        }
+
         void Tap(int i)
         {
             if (_flow == null || _screen.Locked) return;
             var detail = _screen.Detail;
+            var card = (RectTransform)_cards[i].transform;
+            _screen.FlyFrom(i, card.TransformPoint(card.rect.center));
             if (detail.gameObject.activeSelf && detail.ShownShopCard == i) detail.Hide(); // tap again to close
             else detail.ShowShopCard(_flow.Shop, i);
         }
