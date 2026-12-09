@@ -274,8 +274,8 @@ namespace DoggoToss.Presentation
         public void SetBattleControls(bool visible, bool paused, float speed)
         {
             _pause.gameObject.SetActive(visible);
-            // Paused battles can still reach Settings (mute, Reduce Motion): "?" drops in under the pause square.
-            SettingsButton.gameObject.SetActive(!visible || paused);
+            // In battle the pause square opens Settings (it is the pause screen), so "?" is only shown while preparing.
+            SettingsButton.gameObject.SetActive(!visible);
             if (_square > 0f)
                 UiFactory.Place((RectTransform)SettingsButton.transform, _squareX,
                     visible ? _squareY + _square + 60f : _squareY, _square, _square);

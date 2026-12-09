@@ -75,7 +75,6 @@ namespace DoggoToss.Presentation
         public ResultPanel Result { get; private set; }
         public SettingsPanel Settings { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
-        public PauseModal PauseMenu { get; private set; }
         float _resultDelay;
         string _resultTitle;
         /// <summary>Name of the last enemy that leaked this battle (the Defeat cause), or null.</summary>
@@ -85,7 +84,6 @@ namespace DoggoToss.Presentation
         /// <summary>The fixed painted meadow behind everything (demo: the arena never moves between phases).</summary>
         public ArenaBackground Arena { get; private set; }
         public HudView Hud => _screen.Hud;
-        bool _pausedBeforeSettings;
         public float Speed { get; private set; } = 1f;
 
         public bool Paused
@@ -95,7 +93,7 @@ namespace DoggoToss.Presentation
             {
                 _paused = value;
                 RefreshHud();
-                UpdatePauseMenu();
+                SyncPauseSettings();
                 _screen.Hud.Heartbeat = _flow != null && _flow.Phase == RunPhase.Battle && !_paused; // no lub-dub under Pause/Settings
             }
         }
@@ -118,7 +116,7 @@ namespace DoggoToss.Presentation
             _paused = false;
             _accumulator = 0;
             _resultDelay = 0f;
-            PauseMenu?.Hide();
+            if (Settings != null && Settings.gameObject.activeSelf) Settings.HideSilently();
             Relayout();
             OnPhaseChanged();
             StartTutorialIfNeeded();
@@ -197,11 +195,7 @@ namespace DoggoToss.Presentation
             ClearBanner = BannerView.Create(stage, "WaveCleared");
             Settings = SettingsPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
             _screen.Hud.SettingsClicked = OpenSettings;
-            PauseMenu = PauseModal.Create(stage, () => Paused = false, OpenSettings, () =>
-            {
-                PauseMenu.Hide();
-                GetComponentInParent<Bootstrap>().NewRun();
-            });
+            Settings.RestartRequested += () => GetComponentInParent<Bootstrap>().NewRun();
             Tutorial = TutorialOverlay.Create(stage, _screen, this);
             Tutorial.Finished += () => { var b = Boot; if (b == null) return; b.Settings.TutorialDone = true; b.SaveSettings(); };
             Settings.ReplayTutorialRequested += () =>
@@ -210,25 +204,32 @@ namespace DoggoToss.Presentation
                 if (b != null) { b.Settings.TutorialDone = false; b.SaveSettings(); }
                 StartTutorialIfNeeded();
             };
-            _screen.Hud.PauseClicked = () => Paused = !Paused;
+            _screen.Hud.PauseClicked = () => Paused = true; // the pause screen is the Settings popup
             _screen.Hud.SpeedClicked = () => { Speed = Speed >= 4f ? 1f : Speed * 2f; RefreshHud(); };
         }
 
         void StartBattle() => _flow?.StartBattle();
 
         /// <summary>
-        /// Settings over a running battle pause it; closing restores whatever pause state it had. The pause modal
-        /// steps aside while settings are open (one dim at a time) and comes back on close.
+        /// The HUD square. Preparing: Settings with CLOSE. In battle: pausing — the Settings popup is the pause screen
+        /// (RESUME / RESTART), and closing it in any way resumes.
         /// </summary>
         void OpenSettings()
         {
             if (Settings.gameObject.activeSelf) return;
+            if (_flow != null && _flow.Phase == RunPhase.Battle) { Paused = true; return; }
+            Settings.Show(null, canReplayTutorial: _flow != null && _flow.Phase == RunPhase.Prepare);
+        }
+
+        /// <summary>Paused in battle ⇔ the Settings popup is open in battle mode.</summary>
+        void SyncPauseSettings()
+        {
+            if (Settings == null) return;
             bool battle = _flow != null && _flow.Phase == RunPhase.Battle;
-            _pausedBeforeSettings = Paused;
-            Settings.Show(() => { if (_flow != null && _flow.Phase == RunPhase.Battle) Paused = _pausedBeforeSettings; },
-                canReplayTutorial: _flow != null && _flow.Phase == RunPhase.Prepare);
-            if (battle) Paused = true;
-            else UpdatePauseMenu();
+            if (_paused && battle && !Settings.gameObject.activeSelf)
+                Settings.Show(() => { if (_flow != null && _flow.Phase == RunPhase.Battle) Paused = false; }, canReplayTutorial: false, battle: true);
+            else if ((!_paused || !battle) && Settings.gameObject.activeSelf && Settings.BattleMode)
+                Settings.HideSilently();
         }
 
         void Relayout()
@@ -268,7 +269,6 @@ namespace DoggoToss.Presentation
             // View bag: Play again sits above the bag's stats row (and the BACKPACK label under it).
             Result.Layout(size.x, size.y, l.BattleStatsY - 96f - 12f);
             Settings.Layout(size.x, size.y);
-            PauseMenu.Layout(size.x, size.y);
         }
 
         RunPhase? _lastPhase;
@@ -322,7 +322,7 @@ namespace DoggoToss.Presentation
                 _paused = false;
                 _lastLeaker = null;
                 if (_flow.Wave == 1) RunKills = RunLeaks = 0; // a new run
-                UpdatePauseMenu();
+                SyncPauseSettings();
                 _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
                 _slowMoLeft = 0f;
                 Battle.Begin(_flow.Battle);
@@ -336,7 +336,7 @@ namespace DoggoToss.Presentation
             {
                 _paused = false; // a battle that ends while paused (test stepping, last tick) leaves no stale pause
                 _screen.HideCooldowns();
-                UpdatePauseMenu();
+                SyncPauseSettings();
             }
 
             // The field stays up after the last blow so its dust can settle; the result opens a moment later.
@@ -490,14 +490,6 @@ namespace DoggoToss.Presentation
                 Battle.ClearProjectiles(); // and no toy hangs frozen mid-air
             }
             _screen.Hud.Render(_flow.Run);
-        }
-
-        void UpdatePauseMenu()
-        {
-            if (PauseMenu == null) return;
-            bool show = _paused && _flow != null && _flow.Phase == RunPhase.Battle && !Settings.gameObject.activeSelf;
-            if (show && !PauseMenu.gameObject.activeSelf) PauseMenu.Show();
-            else if (!show && PauseMenu.gameObject.activeSelf) PauseMenu.Hide();
         }
 
         void Update()
