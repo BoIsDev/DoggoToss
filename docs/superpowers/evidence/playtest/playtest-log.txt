@@ -9,10 +9,10 @@ tutorial step=PressBattle text='Ready? Press Battle!'
 screenshot docs/superpowers/evidence/playtest/03-tutorial-step3.png
 tap (992.00, 1614.00) -> Frame
 tap (1010.00, 1854.00) -> Settings
-tap (766.00, 1112.84) -> Toggle
+tap (766.00, 1088.84) -> Toggle
 settings open=True music=0
 screenshot docs/superpowers/evidence/playtest/04-settings.png
-tap (540.00, 424.50) -> Close
+tap (540.00, 448.50) -> Close
 tap (617.50, 1326.50) -> Tile(0,0)
 detail shown=True
 screenshot docs/superpowers/evidence/playtest/05-detail-tennis.png
@@ -41,9 +41,9 @@ drag (276.39, 685.61) -> (307.50, 1267.70) starting on Tile(0,0)
 tap (95.14, 1700.00) -> +Kibble
 drag (275.84, 686.16) -> (617.50, 1267.70) starting on Tile(0,0)
 tap (540.00, 1762.00) -> +Fish
-drag (276.40, 670.00) -> (307.50, 957.70) starting on Tile(0,0)
+drag (276.39, 670.00) -> (307.50, 957.70) starting on Tile(0,0)
 tap (688.29, 1700.00) -> +Jar
-drag (276.13, 685.87) -> (617.50, 957.70) starting on Tile(0,0)
+drag (276.23, 685.77) -> (617.50, 957.70) starting on Tile(0,0)
 tap (688.29, 1762.00) -> +Water
 drag (292.00, 670.00) -> (307.50, 802.70) starting on Tile(0,0)
 tap (243.43, 1700.00) -> +Mud
@@ -64,22 +64,22 @@ tap (540.00, 239.00) -> BattleButton
 wave2 started phase=Battle wave=2 hp=100000 coins=56 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
 screenshot docs/superpowers/evidence/playtest/11-wave2-t06.png
 screenshot docs/superpowers/evidence/playtest/12-wave2-t22.png
-wave2 ended after 9.4s real, sim 36.7s: phase=Prepare wave=3 hp=100000 coins=72 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
+wave2 ended after 8.8s real, sim 34.0s: phase=Prepare wave=3 hp=100000 coins=72 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
 tap (540.00, 239.00) -> BattleButton
 wave3 started phase=Battle wave=3 hp=100000 coins=72 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
 screenshot docs/superpowers/evidence/playtest/13-wave3-t06.png
 screenshot docs/superpowers/evidence/playtest/14-wave3-t22.png
-wave3 ended after 9.8s real, sim 38.7s: phase=Prepare wave=4 hp=100000 coins=90 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
+wave3 ended after 9.9s real, sim 38.7s: phase=Prepare wave=4 hp=100000 coins=90 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
 tap (540.00, 239.00) -> BattleButton
 wave4 started phase=Battle wave=4 hp=100000 coins=90 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
 screenshot docs/superpowers/evidence/playtest/15-wave4-t06.png
-screenshot docs/superpowers/evidence/playtest/16-wave4-t21.png
-wave4 ended after 14.2s real, sim 54.6s: phase=Prepare wave=5 hp=99850 coins=110 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
+screenshot docs/superpowers/evidence/playtest/16-wave4-t22.png
+wave4 ended after 14.0s real, sim 53.6s: phase=Prepare wave=5 hp=99860 coins=110 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
 tap (540.00, 239.00) -> BattleButton
-wave5 started phase=Battle wave=5 hp=99850 coins=110 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
+wave5 started phase=Battle wave=5 hp=99860 coins=110 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
 screenshot docs/superpowers/evidence/playtest/17-wave5-t06.png
 screenshot docs/superpowers/evidence/playtest/18-wave5-t22.png
-wave5 ended after 14.9s real, sim 56.9s: phase=Victory wave=5 hp=99570 coins=110 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
+wave5 ended after 14.6s real, sim 56.9s: phase=Victory wave=5 hp=99560 coins=110 bag=[treat-jarL1,fish-toyL1,frisbeeL2,kibble-bagL1,water-balloonL1,mud-ballL1] stash=[bone-biscuit]
 screenshot docs/superpowers/evidence/playtest/19-result.png
 tap (748.60, 471.25) -> ViewBag
 screenshot docs/superpowers/evidence/playtest/20-result-bag.png

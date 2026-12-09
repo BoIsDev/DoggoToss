@@ -16,3 +16,8 @@ Suites: EditMode 414/414, PlayMode 177/177, bots + gallery 3/3.
 Tests: GroupATests +5 (written first, run together; not seen RED one by one). Suites: EditMode 414/414, PlayMode 182/182, bots + gallery 3/3.
 Noted, not changed: damage numbers draw over the 1.6 s boss banner (numbers stay on top by design).
 Scenes: docs/superpowers/evidence/m12b/.
+
+## M12c — from the Windows review of evidence/m12b
+1 damage numbers / words keep below the boss banner while it shows (FloatingTextPool.Ceiling, set by BattleView.ShowBanner, cleared when the banner ends).
+2 Settings body hugs its rows (5 rows + Replay tutorial while preparing): no empty strip under Language on the pause screen.
+Tests: DamageNumbers_KeepOffTheBossBanner, PausePopup_HugsItsRows (written first, run together). PlayMode 184/184, bots + gallery 2/2. Scenes: docs/superpowers/evidence/m12c/.

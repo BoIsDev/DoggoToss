@@ -17,6 +17,9 @@ namespace DoggoToss.Presentation
         const float Gap = 8f;
         /// <summary>Labels never rise into the HUD and the DEV/speed row under it (Mac playtest 2).</summary>
         public const float MinTop = LayoutMath.HudHeight + 50f;
+        /// <summary>Extra top limit (field units, y down) while something sits in the sky — the boss banner (M12c).</summary>
+        public float Ceiling;
+
         /// <summary>How far a label rises over its life.</summary>
         const float Rise = 50f;
         /// <summary>Hit and crit number sizes (M7 A8: bigger, crits clearly bigger).</summary>
@@ -105,7 +108,7 @@ namespace DoggoToss.Presentation
             var r = ((RectTransform)transform).rect;
             float half = w / 2f + 10f;
             if (r.width > 2f * half) at.x = Mathf.Clamp(at.x, half, r.width - half);
-            float top = MinTop + Rise + h / 2f, bottom = r.height - h / 2f - 4f;
+            float top = Mathf.Max(MinTop, Ceiling) + Rise + h / 2f, bottom = r.height - h / 2f - 4f;
             at.y = bottom > top ? Mathf.Clamp(at.y, top, bottom) : top;
             return at;
         }
