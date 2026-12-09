@@ -47,11 +47,27 @@ namespace DoggoToss.Presentation
         /// <summary>M15: picks up the run the OS closed (at its wave's Prepare). False when there is none or it is unusable.</summary>
         bool TryResume()
         {
-            var flow = RunSnapshot.Restore(PlayerPrefs.GetString(RunKey, ""), BalanceFor, Settings.UnlockedLevel, out int level);
-            if (flow == null) { PlayerPrefs.DeleteKey(RunKey); return false; }
+            string data = PlayerPrefs.GetString(RunKey, "");
+            RunFlow flow = null;
+            int level = 0;
+            bool inBattle = false;
+            try { flow = RunSnapshot.Restore(data, BalanceFor, Settings.UnlockedLevel, out level, out inBattle); }
+            catch (Exception e) { Debug.LogException(e); } // a bug, not bad data: say so, then start fresh
+            if (flow == null)
+            {
+                if (data.Length > 0)
+                {
+                    Debug.LogWarning("run save ignored (unreadable or for a locked level); kept as " + RunKey + ".bad");
+                    PlayerPrefs.SetString(RunKey + ".bad", data);
+                }
+                PlayerPrefs.DeleteKey(RunKey);
+                return false;
+            }
             Level = level;
             Settings.Level = level;
             Attach(flow);
+            SaveRun(); // remembers this Prepare (marked again below when its battle restarts)
+            if (inBattle) Flow.StartBattle(); // closed mid-battle: the same battle, same bag — no undo
             return true;
         }
 
@@ -59,8 +75,12 @@ namespace DoggoToss.Presentation
         void SaveRun()
         {
             var data = RunSnapshot.Capture(Flow, Level);
-            if (data != null) PlayerPrefs.SetString(RunKey, data);
+            if (data == null) return; // battles keep the marked save of their Prepare
+            _prepareSave = data;
+            PlayerPrefs.SetString(RunKey, data);
         }
+
+        string _prepareSave;
 
         void OnApplicationPause(bool paused) { if (paused) { SaveRun(); PlayerPrefs.Save(); } }
         void OnApplicationQuit() { SaveRun(); PlayerPrefs.Save(); }
@@ -72,6 +92,11 @@ namespace DoggoToss.Presentation
         void OnPhaseChanged()
         {
             if (Flow.Phase == RunPhase.Prepare) { SaveRun(); PlayerPrefs.Save(); } // a new wave's shop: a safe point
+            if (Flow.Phase == RunPhase.Battle && _prepareSave != null)
+            {
+                PlayerPrefs.SetString(RunKey, RunSnapshot.MarkBattle(_prepareSave)); // closing now replays this battle
+                PlayerPrefs.Save();
+            }
             if (Flow.Phase == RunPhase.Victory || Flow.Phase == RunPhase.Defeat) { PlayerPrefs.DeleteKey(RunKey); PlayerPrefs.Save(); }
             if (Flow.Phase != RunPhase.Victory) return;
             // Stars and the unlock are saved together, the moment the run is won (a restart or a kill during the

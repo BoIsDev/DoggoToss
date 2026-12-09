@@ -42,7 +42,8 @@ namespace DoggoToss.Tests.Core
             string data = RunSnapshot.Capture(f, level: 2);
             Assert.That(data, Is.Not.Null.And.Not.Empty);
 
-            var back = RunSnapshot.Restore(data, ForLevel, unlockedLevel: 2, out int level);
+            var back = RunSnapshot.Restore(data, ForLevel, unlockedLevel: 2, out int level, out bool inBattle);
+            Assert.That(inBattle, Is.False);
             Assert.That(back, Is.Not.Null);
             Assert.That(level, Is.EqualTo(2));
             Assert.That(Describe(back), Is.EqualTo(Describe(f)));
@@ -63,7 +64,7 @@ namespace DoggoToss.Tests.Core
             PlayBattle(f);
             Assert.That(f.Phase, Is.EqualTo(RunPhase.Prepare), "wave 1 cleared");
             Assert.That(f.Wave, Is.EqualTo(2));
-            var back = RunSnapshot.Restore(RunSnapshot.Capture(f, 1), ForLevel, 1, out _);
+            var back = RunSnapshot.Restore(RunSnapshot.Capture(f, 1), ForLevel, 1, out _, out _);
             Assert.That(Describe(back), Is.EqualTo(Describe(f)));
 
             foreach (var run in new[] { f, back })
@@ -76,6 +77,20 @@ namespace DoggoToss.Tests.Core
             Assert.That(back.Wave, Is.EqualTo(f.Wave));
             Assert.That(back.Run.Hp, Is.EqualTo(f.Run.Hp));
             Assert.That(back.Run.Coins, Is.EqualTo(f.Run.Coins));
+        }
+
+        [Test]
+        public void BattleMark_ResumesIntoThatBattle_NotItsPrepare()
+        {
+            var f = new RunFlow(ForLevel(1), 77);
+            string prep = RunSnapshot.Capture(f, 1);
+            string marked = RunSnapshot.MarkBattle(prep);
+            Assert.That(marked, Is.Not.EqualTo(prep));
+            Assert.That(RunSnapshot.MarkBattle(marked), Is.EqualTo(marked), "marking twice changes nothing");
+            var back = RunSnapshot.Restore(marked, ForLevel, 1, out _, out bool inBattle);
+            Assert.That(back, Is.Not.Null);
+            Assert.That(inBattle, Is.True, "closing the app mid-battle is no undo: the same battle starts again");
+            Assert.That(RunSnapshot.MarkBattle(null), Is.Null);
         }
 
         [Test]
@@ -92,15 +107,15 @@ namespace DoggoToss.Tests.Core
         public void BadSaves_AreIgnored_NeverThrow()
         {
             string good = RunSnapshot.Capture(new RunFlow(ForLevel(1), 5), 1);
-            Assert.That(RunSnapshot.Restore(good, ForLevel, 1, out _), Is.Not.Null);
+            Assert.That(RunSnapshot.Restore(good, ForLevel, 1, out _, out _), Is.Not.Null);
             var bad = new[]
             {
                 null, "", "garbage", "v0" + good.Substring(2), good.Replace("tennis-ball", "laser-cannon"),
                 good.Substring(0, good.Length / 2), good + "|extra|fields",
             };
             foreach (var s in bad)
-                Assert.That(RunSnapshot.Restore(s, ForLevel, 1, out _), Is.Null, s ?? "null");
-            Assert.That(RunSnapshot.Restore(RunSnapshot.Capture(new RunFlow(ForLevel(3), 5), 3), ForLevel, unlockedLevel: 2, out _),
+                Assert.That(RunSnapshot.Restore(s, ForLevel, 1, out _, out _), Is.Null, s ?? "null");
+            Assert.That(RunSnapshot.Restore(RunSnapshot.Capture(new RunFlow(ForLevel(3), 5), 3), ForLevel, unlockedLevel: 2, out _, out _),
                 Is.Null, "a save for a level that is not open");
         }
 
@@ -114,10 +129,10 @@ namespace DoggoToss.Tests.Core
             string onBone = good.Replace($"tennis-ball,1,{f.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Invested},{a.X},{a.Y}",
                 $"tennis-ball,1,{f.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Invested},0,0");
             Assert.That(onBone, Is.Not.EqualTo(good), "the test edits the ball's place");
-            Assert.That(RunSnapshot.Restore(onBone, ForLevel, 1, out _), Is.Null);
+            Assert.That(RunSnapshot.Restore(onBone, ForLevel, 1, out _, out _), Is.Null);
             string offGrid = onBone.Replace($"tennis-ball,1,{f.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Invested},0,0",
                 $"tennis-ball,1,{f.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Invested},9,9");
-            Assert.That(RunSnapshot.Restore(offGrid, ForLevel, 1, out _), Is.Null);
+            Assert.That(RunSnapshot.Restore(offGrid, ForLevel, 1, out _, out _), Is.Null);
         }
     }
 }

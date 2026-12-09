@@ -49,8 +49,8 @@ namespace DoggoToss.Tests.PlayMode
             var flow = new RunFlow(Levels.Build(Gd, 1), 31337);
             Assert.That(flow.StartBattle(), Is.True);
             for (int i = 0; i < 60 * 180 && flow.Phase == RunPhase.Battle; i++) flow.Tick();
-            Assume.That(flow.Phase, Is.EqualTo(RunPhase.Prepare), "the starter bag clears wave 1");
-            flow.Shop.Buy(0);
+            Assert.That(flow.Phase, Is.EqualTo(RunPhase.Prepare), "the starter bag clears wave 1 (review: Assert, never a silent skip)");
+            Assert.That(flow.Shop.Buy(flow.Shop.Cards.ToList().FindIndex(c => c.Item.Price <= flow.Run.Coins)), Is.EqualTo(ShopResult.Ok));
             PlayerPrefs.SetString(Bootstrap.RunKey, RunSnapshot.Capture(flow, 1));
             yield return Launch();
             Assert.That(Boot.Flow.Wave, Is.EqualTo(2));
@@ -64,7 +64,7 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ClosedMidBattle_ComesBackToThatWavesPrepare()
+        public IEnumerator ClosedMidBattle_StartsThatSameBattleAgain_NoUndo()
         {
             yield return Launch();
             Boot.Flow.Shop.Buy(0);
@@ -72,10 +72,12 @@ namespace DoggoToss.Tests.PlayMode
             Object.FindFirstObjectByType<RunScreen>().BattleButton.onClick.Invoke();
             yield return null;
             Assert.That(Boot.Flow.Phase, Is.EqualTo(RunPhase.Battle));
-            yield return Launch(); // the OS closed the app mid-battle
-            Assert.That(Boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare));
+            var bag = string.Join(",", Boot.Flow.Run.Bag.Items.Select(i => i.Def.Id + i.Level).OrderBy(x => x));
+            yield return Launch(); // the OS (or the player) closed the app mid-battle
+            Assert.That(Boot.Flow.Phase, Is.EqualTo(RunPhase.Battle), "no rearranging: the battle starts again at once");
             Assert.That(Boot.Flow.Wave, Is.EqualTo(1));
             Assert.That(Boot.Flow.Run.Coins, Is.EqualTo(coins));
+            Assert.That(string.Join(",", Boot.Flow.Run.Bag.Items.Select(i => i.Def.Id + i.Level).OrderBy(x => x)), Is.EqualTo(bag));
         }
 
         [UnityTest]
@@ -98,7 +100,9 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(Boot.Level, Is.EqualTo(1));
             Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Does.StartWith("v1|1|1|"), "replaced by the fresh run");
             PlayerPrefs.SetString(Bootstrap.RunKey, "v1|garbage");
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("run save ignored"));
             yield return Launch();
+            Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey + ".bad", ""), Is.EqualTo("v1|garbage"), "kept for diagnosis");
             Assert.That(Boot.Flow, Is.Not.Null);
             Assert.That(Boot.Flow.Wave, Is.EqualTo(1));
         }
@@ -114,7 +118,8 @@ namespace DoggoToss.Tests.PlayMode
             run.Paused = true;
             run.Settings.RestartButton.onClick.Invoke();
             yield return null;
-            var fresh = RunSnapshot.Restore(PlayerPrefs.GetString(Bootstrap.RunKey, ""), l => Levels.Build(Gd, l), 1, out _);
+            var fresh = RunSnapshot.Restore(PlayerPrefs.GetString(Bootstrap.RunKey, ""), l => Levels.Build(Gd, l), 1, out _, out bool inBattle);
+            Assert.That(inBattle, Is.False);
             Assert.That(fresh, Is.Not.Null);
             Assert.That(fresh.Run.Coins, Is.EqualTo(Gd.Economy.StartCoins), "the new run, not the old one");
         }

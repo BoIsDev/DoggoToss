@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Collections.Generic;
 using System.Text;
 
 namespace DoggoToss.Core
@@ -10,7 +11,9 @@ namespace DoggoToss.Core
     /// a run closed mid-battle comes back to that wave's Prepare with the bag it fought with (the battle replays, same seed).
     /// Format v1: <c>v1|level|wave|hp|coins|seed|nextUid|shopWave|rerolls|shopRng|bag|stash|shop</c>, where
     /// bag = <c>uid,id,level,invested,x,y;…</c>, stash = <c>slot,uid,id,level,invested;…</c>, shop = <c>id,sold;…</c>.
-    /// Anything unexpected makes <see cref="Restore"/> return null (the game starts fresh), never throw.
+    /// A trailing <c>|B</c> (<see cref="MarkBattle"/>) means the app closed during that wave's battle: it resumes into the same
+    /// battle with the same bag — closing the app is no undo (review M15).
+    /// Bad data makes <see cref="Restore"/> return null (the game starts fresh); real bugs still throw.
     /// </summary>
     public static class RunSnapshot
     {
@@ -42,21 +45,36 @@ namespace DoggoToss.Core
             return sb.ToString();
         }
 
+        /// <summary>The Prepare save of a battle that has started (resumes into that battle). Null stays null.</summary>
+        public static string MarkBattle(string prepare) =>
+            prepare == null || prepare.EndsWith("|B", StringComparison.Ordinal) ? prepare : prepare + "|B";
+
         /// <summary>The saved run, or null for a missing, corrupt, foreign or not-yet-opened-level save.</summary>
         /// <param name="balanceFor">The balance of a level (Levels.Build).</param>
-        public static RunFlow Restore(string data, Func<int, BalanceDef> balanceFor, int unlockedLevel, out int level)
+        /// <param name="inBattle">The app closed during the battle: start it again at once.</param>
+        public static RunFlow Restore(string data, Func<int, BalanceDef> balanceFor, int unlockedLevel, out int level, out bool inBattle)
         {
             level = 0;
-            try { return Parse(data, balanceFor, unlockedLevel, out level); }
-            catch (Exception) { level = 0; return null; } // corrupt numbers, unknown ids, bad places: start fresh
+            inBattle = false;
+            try { return Parse(data, balanceFor, unlockedLevel, out level, out inBattle); }
+            catch (Exception e) when (e is FormatException || e is OverflowException || e is KeyNotFoundException
+                                      || e is ArgumentException || e is InvalidOperationException)
+            {
+                level = 0; // corrupt numbers, unknown ids, bad places: start fresh
+                inBattle = false;
+                return null;
+            }
         }
 
-        static RunFlow Parse(string data, Func<int, BalanceDef> balanceFor, int unlockedLevel, out int level)
+        static RunFlow Parse(string data, Func<int, BalanceDef> balanceFor, int unlockedLevel, out int level, out bool inBattle)
         {
             level = 0;
+            inBattle = false;
             if (string.IsNullOrEmpty(data)) return null;
             var f = data.Split('|');
-            if (f.Length != 13 || f[0] != Version) return null;
+            if (f.Length == 14 && f[13] == "B") inBattle = true;
+            else if (f.Length != 13) return null;
+            if (f[0] != Version) return null;
             int lv = int.Parse(f[1], Inv);
             if (lv < 1 || lv > Levels.Count || lv > unlockedLevel) return null;
             var b = balanceFor(lv);
