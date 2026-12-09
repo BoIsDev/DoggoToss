@@ -34,6 +34,11 @@ namespace DoggoToss.Presentation
         public Action DevClicked;
         public Action SpeedClicked;
         public Action SettingsClicked;
+        /// <summary>M14: the "LEVEL n" chip under the wave pill; opens the level map while preparing.</summary>
+        public Button LevelButton { get; private set; }
+        public Action LevelClicked;
+        Text _levelLabel;
+        public string LevelLabel => _levelLabel.text;
         public Button DevButton { get; private set; }
         public Button SettingsButton { get; private set; }
 
@@ -102,6 +107,14 @@ namespace DoggoToss.Presentation
             v.DevButton = UiFactory.Button("Dev", rt, "DEV", ItemPalette.Panel, () => v.DevClicked?.Invoke(), out _);
             v.DevButton.gameObject.SetActive(Debug.isDebugBuild);
             UiSkin.Plaque(v._speed);
+            v.LevelButton = UiFactory.Button("Level", rt, "LEVEL 1", ItemPalette.Panel, () => v.LevelClicked?.Invoke(), out v._levelLabel);
+            v._levelLabel.fontSize = 28;
+            v._levelLabel.fontStyle = FontStyle.Bold;
+            v._levelLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiSkin.Plaque(v.LevelButton);
+            var lc = v.LevelButton.colors;
+            lc.disabledColor = lc.normalColor; // mid-battle it only names the level: not a greyed-out "broken" button
+            v.LevelButton.colors = lc;
             UiSkin.Plaque(v.DevButton);
             v.SetBattleControls(false, false, 1f);
             return v;
@@ -118,6 +131,8 @@ namespace DoggoToss.Presentation
             _hpPillBase = _hpPill.anchoredPosition;
             UiFactory.Place(_wavePill, m + hpW + gap, y - 4f, waveW, PillH + 8f);
             UiFactory.Place(_walletPill, m + hpW + waveW + 2 * gap, y + 6f, walletW, PillH - 12f);
+            float chipW = Mathf.Min(waveW, 190f);
+            UiFactory.Place((RectTransform)LevelButton.transform, m + hpW + gap + (waveW - chipW) / 2f, y + PillH + 8f, chipW, 44f);
             float coin = PillH;
             UiFactory.Place((RectTransform)_coinIcon.transform, -coin * 0.12f, -12f, coin, coin);
             UiFactory.Place((RectTransform)_coins.transform, coin * 0.9f, 0f, walletW - coin * 0.9f - 22f, PillH - 12f);
@@ -269,6 +284,14 @@ namespace DoggoToss.Presentation
         public bool LowHpGlowing => _fillImage != null && _fillImage.color != _fillBase;
 
         public void SetWave(int wave, int count) => _wave.text = $"WAVE {wave}/{count}";
+
+        /// <summary>M14: names the level; the chip opens the level map only while preparing.</summary>
+        public void SetLevel(int level, bool canOpen)
+        {
+            string text = level == 1 ? "LEVEL 1" : level == 2 ? "LEVEL 2" : level == 3 ? "LEVEL 3" : level == 4 ? "LEVEL 4" : level == 5 ? "LEVEL 5" : "LEVEL " + level;
+            if (_levelLabel.text != text) _levelLabel.text = text;
+            if (LevelButton.interactable != canOpen) LevelButton.interactable = canOpen;
+        }
 
         /// <summary>Battle shows pause (and dev speed) in the square; preparing shows "?" (Settings) there.</summary>
         public void SetBattleControls(bool visible, bool paused, float speed)

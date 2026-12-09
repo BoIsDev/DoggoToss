@@ -12,6 +12,10 @@ namespace DoggoToss.Presentation
         public int Wave, WaveCount, Stars, Coins, Kills, Leaks;
         /// <summary>GD 2: on a Defeat, what got through last ("Slime got through").</summary>
         public string Cause;
+        /// <summary>M14: a win with a level after this one — the main button plays it.</summary>
+        public bool NextLevel;
+        /// <summary>M14: the level this win just opened (0 = none).</summary>
+        public int Unlocked;
     }
 
     /// <summary>
@@ -36,6 +40,7 @@ namespace DoggoToss.Presentation
         public float BodyHeight => _bodyH;
         float _bodyH = 830f;
         Text _wave, _cause, _rewardLabel, _footer, _playLabel, _bagLabel;
+        Color _footerInk;
         Confetti _confetti;
         ResultInfo _info;
         string _title = "";
@@ -53,6 +58,7 @@ namespace DoggoToss.Presentation
         public string[] RewardTexts { get; private set; } = new string[0];
         /// <summary>GD 2: "Play again" after Victory, "Try again" after Defeat.</summary>
         public string PlayAgainLabel => _playLabel.text;
+        public string FooterText => _footer.text;
         public bool BoxShown => _panel.gameObject.activeSelf;
         public bool Celebrating => _confetti.Playing;
         public bool HeaderShown => _header.gameObject.activeSelf;
@@ -90,6 +96,7 @@ namespace DoggoToss.Presentation
                 p._rewardCaptions[i] = Label(p._rewardBox, "RewardCaption" + i, 22);
             }
             p._footer = Label(p._content, "Footer", 34);
+            p._footerInk = p._footer.color;
 
             // The header goes over the body's top band: dog, ribbon title, bone label.
             p._header = UiFactory.Image("Header", p._panel, Color.white);
@@ -274,7 +281,8 @@ namespace DoggoToss.Presentation
             _cause.gameObject.SetActive(!info.Won);
             _divider.gameObject.SetActive(!info.Won);
             _rewardLabel.text = info.Won ? "REWARDS:" : "REWARD EARNED:";
-            _footer.text = info.Won ? (info.Leaks == 0 ? "PERFECT DEFENCE!" : $"{info.Leaks} GOT THROUGH") : "BETTER LUCK NEXT TIME!";
+            _footer.color = info.Won && info.Unlocked > 0 ? new Color32(0x2E, 0x8B, 0x2E, 0xFF) : _footerInk;
+            _footer.text = info.Won && info.Unlocked > 0 ? $"LEVEL {info.Unlocked} UNLOCKED!" : info.Won ? (info.Leaks == 0 ? "PERFECT DEFENCE!" : $"{info.Leaks} GOT THROUGH") : "BETTER LUCK NEXT TIME!";
             RewardTexts = info.Won ? new[] { "+" + info.Coins, info.Kills.ToString(), "+1" } : new[] { "+" + info.Coins };
             RewardCaptions = info.Won ? new[] { "COINS", "DEFEATED", "WIN" } : new[] { "COINS" };
             string[] icons = { "reward-coins", null, "reward-trophy" }; // defeated: an enemy face, not a bone
@@ -290,7 +298,7 @@ namespace DoggoToss.Presentation
                 _rewardIcons[i].enabled = _rewardIcons[i].sprite != null;
                 _rewardValues[i].text = RewardTexts[i];
             }
-            _playLabel.text = info.Won ? "PLAY AGAIN" : "TRY AGAIN";
+            _playLabel.text = info.Won ? (info.NextLevel ? "NEXT LEVEL" : "PLAY AGAIN") : "TRY AGAIN";
 
             _panel.gameObject.SetActive(true);
             ViewBag.gameObject.SetActive(true);

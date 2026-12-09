@@ -70,6 +70,10 @@ namespace DoggoToss.Presentation
         public BattleView Battle { get; private set; }
         public ResultPanel Result { get; private set; }
         public SettingsPanel Settings { get; private set; }
+        /// <summary>M14: the five level cards (HUD level chip while preparing).</summary>
+        public LevelMapPanel LevelMap { get; private set; }
+        /// <summary>M14: "LEVEL n · name" when a run starts.</summary>
+        public BannerView LevelBanner { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
         float _resultDelay;
         string _resultTitle;
@@ -113,14 +117,26 @@ namespace DoggoToss.Presentation
             _accumulator = 0;
             _resultDelay = 0f;
             if (Settings != null && Settings.gameObject.activeSelf) Settings.HideSilently();
+            if (LevelMap != null) LevelMap.Hide();
             Relayout();
             OnPhaseChanged();
             StartTutorialIfNeeded();
+            ShowLevelBanner();
             // While big, the wave preview draws over the tutorial bubble; once it folds into its badge the bubble shows.
             if (WavePanel.Expanded) WavePanel.transform.SetAsLastSibling();
         }
 
         Bootstrap Boot => GetComponentInParent<Bootstrap>();
+
+        /// <summary>M14: a new run names its level ("LEVEL 3" over "Shell Shock") for a moment.</summary>
+        void ShowLevelBanner()
+        {
+            var boot = Boot;
+            int level = boot != null ? boot.Level : 1;
+            ClearBanner.Hide();
+            LevelBanner.transform.SetAsLastSibling(); // above the bag and the preview (it takes no taps)
+            LevelBanner.Show($"<size=40>LEVEL {level}</size>\n<size=58>{Levels.Name(level).ToUpperInvariant()}</size>", 2.2f);
+        }
 
         /// <summary>First run only (or after "Replay tutorial"), and only while preparing.</summary>
         void StartTutorialIfNeeded()
@@ -167,13 +183,17 @@ namespace DoggoToss.Presentation
             // Behind everything and outside the safe-area stage, so notch and home-indicator bands show meadow too.
             Arena = ArenaBackground.Create(stage.GetComponentInParent<Canvas>().rootCanvas.transform, KitArt.Meadow);
             Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
-            Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().NewRun());
+            Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().PlayAgain());
             StatsBar = BagStatsBar.Create(_screen.Backpack.transform);
             _screen.LaidOut += Relayout;
             Coins = CoinFly.Create(stage);
             ClearBanner = BannerView.Create(stage, "WaveCleared");
+            LevelBanner = BannerView.Create(stage, "LevelBanner");
             Settings = SettingsPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
             _screen.Hud.SettingsClicked = OpenSettings;
+            LevelMap = LevelMapPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
+            LevelMap.LevelChosen += level => GetComponentInParent<Bootstrap>().PlayLevel(level);
+            _screen.Hud.LevelClicked = () => { if (_flow != null && _flow.Phase == RunPhase.Prepare) LevelMap.Show(); };
             Settings.RestartRequested += () => GetComponentInParent<Bootstrap>().NewRun();
             Tutorial = TutorialOverlay.Create(stage, _screen, this);
             Tutorial.Finished += () => { var b = Boot; if (b == null) return; b.Settings.TutorialDone = true; b.SaveSettings(); };
@@ -241,6 +261,8 @@ namespace DoggoToss.Presentation
             // View bag: Play again sits above the bag's stats row (and the BACKPACK label under it).
             Result.Layout(size.x, size.y, l.BattleStatsY - 96f - 12f);
             Settings.Layout(size.x, size.y);
+            LevelMap.Layout(size.x, size.y);
+            LevelBanner.Place(size.x / 2f, size.y * 0.42f, Mathf.Min(size.x * 0.84f, 700f), 172f); // over the bag: the field is hidden while preparing
         }
 
         RunPhase? _lastPhase;
@@ -383,6 +405,8 @@ namespace DoggoToss.Presentation
             if (_flow == null) return;
             var hud = _screen.Hud;
             hud.SetWave(_flow.Wave, _flow.WaveCount);
+            var lb = Boot;
+            hud.SetLevel(lb != null ? lb.Level : 1, _flow.Phase == RunPhase.Prepare);
             hud.SetBattleControls(_flow.Phase == RunPhase.Battle, _paused, Speed);
             hud.Render(_flow.Run);
         }
@@ -474,13 +498,20 @@ namespace DoggoToss.Presentation
                 if (_resultDelay <= 0f)
                 {
                     bool defeat = _flow != null && _flow.Phase == RunPhase.Defeat;
+                    var boot = Boot;
+                    int level = boot != null ? boot.Level : 1;
+                    int stars = defeat || _flow == null ? 0 : StarsFor(_flow.Run.Hp, _flow.Run.MaxHp);
+                    if (boot != null && !defeat) { boot.Settings.RecordStars(level, stars); boot.SaveSettings(); }
+                    bool next = !defeat && level < Levels.Count;
                     Result.Show(new ResultInfo
                     {
                         Won = !defeat,
                         Title = _resultTitle,
                         Wave = _flow?.Wave ?? 1,
                         WaveCount = _flow?.WaveCount ?? 5,
-                        Stars = defeat || _flow == null ? 0 : StarsFor(_flow.Run.Hp, _flow.Run.MaxHp),
+                        Stars = stars,
+                        NextLevel = next,
+                        Unlocked = boot != null ? boot.JustUnlocked : 0,
                         Coins = _flow?.Run.Coins ?? 0,
                         Kills = RunKills,
                         Leaks = RunLeaks,

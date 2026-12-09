@@ -12,6 +12,10 @@ namespace DoggoToss.Presentation
         [SerializeField] PrepareScreen screen;
 
         public BalanceDef Balance { get; private set; }
+        /// <summary>M14: the level this run plays (1 = the GD run).</summary>
+        public int Level { get; private set; } = 1;
+        BalanceDef _gd;
+        readonly System.Collections.Generic.Dictionary<int, BalanceDef> _levels = new System.Collections.Generic.Dictionary<int, BalanceDef>();
         public RunFlow Flow { get; private set; }
         public RunState Run => Flow.Run;
         public InventoryService Service => Flow.Inventory;
@@ -26,6 +30,39 @@ namespace DoggoToss.Presentation
             Application.targetFrameRate = 60;
             Settings = GameSettings.Load(Store);
             ApplySettings();
+            NewRun();
+        }
+
+        /// <summary>M14: the level the last win opened for the first time (0 = none).</summary>
+        public int JustUnlocked { get; private set; }
+
+        /// <summary>M14: a win opens the next level (remembered at once).</summary>
+        void OnPhaseChanged()
+        {
+            if (Flow.Phase != RunPhase.Victory || Level >= Levels.Count) return;
+            int before = Settings.UnlockedLevel;
+            Settings.Unlock(Level + 1);
+            if (Settings.UnlockedLevel > before) JustUnlocked = Settings.UnlockedLevel;
+            SaveSettings();
+        }
+
+        /// <summary>Result button: after a win the next level (if any), otherwise the same level again.</summary>
+        public void PlayAgain()
+        {
+            if (Flow.Phase == RunPhase.Victory && Level < Levels.Count)
+            {
+                Settings.Level = Level + 1;
+                SaveSettings();
+            }
+            NewRun();
+        }
+
+        /// <summary>Level map: start a run at an opened level (a locked one is ignored).</summary>
+        public void PlayLevel(int level)
+        {
+            if (level < 1 || level > Settings.UnlockedLevel) return;
+            Settings.Level = level;
+            SaveSettings();
             NewRun();
         }
 
@@ -47,8 +84,14 @@ namespace DoggoToss.Presentation
 
         public void NewRun()
         {
-            Balance ??= config.ToDef();
+            _gd ??= config.ToDef();
+            JustUnlocked = 0;
+            Level = Settings.Level;
+            if (!_levels.TryGetValue(Level, out var balance)) _levels[Level] = balance = Levels.Build(_gd, Level);
+            Balance = balance;
+            if (Flow != null) Flow.PhaseChanged -= OnPhaseChanged;
             Flow = new RunFlow(Balance, unchecked((uint)Environment.TickCount));
+            Flow.PhaseChanged += OnPhaseChanged;
             screen.Bind(Flow.Inventory, Flow.Run);
             screen.GetComponent<RunScreen>()?.Bind(Flow);
         }
