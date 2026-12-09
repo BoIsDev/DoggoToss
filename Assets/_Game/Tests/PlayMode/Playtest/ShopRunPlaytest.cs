@@ -138,12 +138,9 @@ namespace DoggoToss.Tests.PlayMode
                     break;
                 }
                 int coins = Flow.Run.Coins;
-                _bot.Tap(_bot.ScreenOf((RectTransform)_run.Shop.CardButton(card).transform));
+                _bot.Tap(_bot.ScreenOf((RectTransform)_run.Shop.CardButton(card).transform)); // a tap buys (M7c)
                 yield return null;
-                _bot.Tap(_bot.ScreenOf((RectTransform)_screen.Detail.BuyButton.transform));
-                yield return null;
-                _bot.Note($"bought card {card} ({Flow.Shop.Cards[card].Item.Id}) coins {coins}->{Flow.Run.Coins} err='{_screen.Detail.ErrorText}'");
-                _bot.Tap(_bot.ScreenOf((RectTransform)_screen.Detail.CloseButton.transform));
+                _bot.Note($"bought card {card} ({Flow.Shop.Cards[card].Item.Id}) coins {coins}->{Flow.Run.Coins} msg='{_run.Shop.Message}'");
                 yield return null;
             }
             yield return Tidy();

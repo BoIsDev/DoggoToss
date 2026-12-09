@@ -324,6 +324,43 @@ namespace DoggoToss.Presentation
             return c.ToSprite("spark");
         });
 
+        static readonly Sprite[] _statIcons = new Sprite[4];
+
+        /// <summary>
+        /// M7c bag-stat icons: 0 damage (paw-pommel sword), 1 speed (lightning), 2 crit (gold star), 3 anti-air (up arrow).
+        /// Dark rim under a bright fill so they read on the wooden stats bar.
+        /// </summary>
+        public static Sprite StatIcon(int kind) =>
+            _statIcons[kind] != null ? _statIcons[kind] : _statIcons[kind] = Cached("stat" + kind, () =>
+            {
+                var c = new Canvas32(64, 64);
+                var rim = new Color(0.22f, 0.12f, 0.05f, 1f);
+                switch (kind)
+                {
+                    case 0: // sword, blade up-right
+                        c.Polygon(rim, new Vector2(52, 4), new Vector2(60, 12), new Vector2(26, 46), new Vector2(18, 38));
+                        c.Polygon(new Color(0.88f, 0.92f, 0.98f, 1f), new Vector2(52, 8), new Vector2(56, 12), new Vector2(26, 42), new Vector2(22, 38));
+                        c.Polygon(rim, new Vector2(10, 34), new Vector2(30, 54), new Vector2(26, 58), new Vector2(6, 38));
+                        c.Polygon(new Color(0.95f, 0.7f, 0.2f, 1f), new Vector2(11, 37), new Vector2(27, 53), new Vector2(26, 55), new Vector2(9, 38));
+                        c.Circle(10, 54, 7, rim);
+                        c.Circle(10, 54, 4.5f, new Color(0.95f, 0.7f, 0.2f, 1f));
+                        break;
+                    case 1: // lightning
+                        c.Polygon(rim, new Vector2(38, 2), new Vector2(12, 36), new Vector2(30, 36), new Vector2(22, 62), new Vector2(54, 24), new Vector2(35, 24), new Vector2(46, 2));
+                        c.Polygon(new Color(1f, 0.85f, 0.2f, 1f), new Vector2(38, 6), new Vector2(17, 33), new Vector2(34, 33), new Vector2(27, 54), new Vector2(49, 27), new Vector2(31, 27), new Vector2(41, 6));
+                        break;
+                    case 2: // crit star
+                        c.Polygon(rim, new Vector2(32, 0), new Vector2(41, 22), new Vector2(64, 24), new Vector2(46, 39), new Vector2(52, 63), new Vector2(32, 50), new Vector2(12, 63), new Vector2(18, 39), new Vector2(0, 24), new Vector2(23, 22));
+                        c.Polygon(new Color(1f, 0.62f, 0.15f, 1f), new Vector2(32, 6), new Vector2(39, 25), new Vector2(58, 27), new Vector2(43, 39), new Vector2(48, 57), new Vector2(32, 46), new Vector2(16, 57), new Vector2(21, 39), new Vector2(6, 27), new Vector2(25, 25));
+                        break;
+                    default: // anti-air: up arrow with a wing stroke
+                        c.Polygon(rim, new Vector2(32, 2), new Vector2(58, 30), new Vector2(42, 30), new Vector2(42, 62), new Vector2(22, 62), new Vector2(22, 30), new Vector2(6, 30));
+                        c.Polygon(new Color(0.45f, 0.78f, 1f, 1f), new Vector2(32, 7), new Vector2(52, 27), new Vector2(38, 27), new Vector2(38, 58), new Vector2(26, 58), new Vector2(26, 27), new Vector2(12, 27));
+                        break;
+                }
+                return c.ToSprite("stat" + kind);
+            });
+
         static Sprite _statusStrip;
         static readonly Sprite[] _status = new Sprite[5];
 

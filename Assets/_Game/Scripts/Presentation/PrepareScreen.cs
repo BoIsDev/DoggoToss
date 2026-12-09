@@ -59,7 +59,7 @@ namespace DoggoToss.Presentation
         public Text LevelUpText { get; private set; }
 
         /// <summary>M7 E1: the shop card whose detail is open; a toy bought from it flies from there into the stash.</summary>
-        public void FlyFrom(int card, Vector3 world) { _flyCard = card; _flyFrom = world; }
+        public void FlyFrom(int card, Vector3 world) { _flyCard = card; _flyFrom = world; } // card -1 clears
 
         /// <summary>Merge sparkles on the item layer.</summary>
         public ParticleBurst Particles { get; private set; }
@@ -168,7 +168,7 @@ namespace DoggoToss.Presentation
         {
             var t = Tweens;
             if (t == null) return;
-            bool bought = _flyCard >= 0 && Detail.gameObject.activeSelf && Detail.ShownShopCard == _flyCard;
+            bool bought = _flyCard >= 0; // set by ShopView only around its Buy call
             foreach (var v in _popped)
             {
                 if (!v.gameObject.activeSelf) continue;

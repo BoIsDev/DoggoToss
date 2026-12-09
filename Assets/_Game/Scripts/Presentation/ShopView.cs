@@ -1,5 +1,6 @@
 using DoggoToss.Core;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace DoggoToss.Presentation
@@ -25,6 +26,15 @@ namespace DoggoToss.Presentation
         RectTransform _rerollChip, _rerollIcon;
 
         public Button RerollButton { get; private set; }
+        /// <summary>M7c: holding a card this long shows its info (touch has no hover) and that press never buys.</summary>
+        public const float HoldSeconds = 0.4f;
+        const float MessageLife = 1.4f;
+        Text _message;
+        float _messageAge = MessageLife;
+        readonly float[] _held = { -1f, -1f, -1f };
+        readonly bool[] _peeked = new bool[3];
+        public string Message => _message.text;
+        public bool MessageVisible => _message.gameObject.activeSelf;
         public string RerollLabel => _rerollLabel.text;
         public Button CardButton(int i) => _cards[i];
         public bool IsShownSold(int i) => _sold[i].activeSelf;
@@ -51,7 +61,19 @@ namespace DoggoToss.Presentation
                 soldText.fontStyle = FontStyle.Bold;
                 UiFactory.Stretch((RectTransform)soldText.transform);
                 v._sold[i] = sold.gameObject;
+                var relay = v._cards[i].gameObject.AddComponent<PointerRelay>();
+                relay.Enter = touch => v.PointerEnter(index, touch);
+                relay.Exit = touch => { if (!touch) v.Hover(index, false); };
+                relay.Down = () => { v._held[index] = 0f; v._peeked[index] = false; }; // a new press starts clean
+                relay.Up = () => v.Release(index);
             }
+            v._message = UiFactory.Text("Message", rt, "", 30, TextAnchor.MiddleCenter, new Color32(0xFF, 0xE8, 0xD8, 0xFF));
+            v._message.fontStyle = FontStyle.Bold;
+            v._message.raycastTarget = false;
+            var mo = v._message.gameObject.AddComponent<Outline>();
+            mo.effectColor = new Color32(0x7A, 0x1E, 0x10, 0xFF);
+            mo.effectDistance = new Vector2(2.5f, -2.5f);
+            v._message.gameObject.SetActive(false);
             v.RerollButton = UiFactory.Button("Reroll", rt, "", new Color32(0xF0, 0x7A, 0x2E, 0xFF), () =>
             {
                 if (v._flow == null) return;
@@ -111,6 +133,7 @@ namespace DoggoToss.Presentation
             }
             var rr = (RectTransform)RerollButton.transform;
             UiFactory.Place(rr, width - rerollW, 0, rerollW, card);
+            UiFactory.Place((RectTransform)_message.transform, 0, -card * 0.55f, offersW, 44f); // over the offers
             UiFactory.Place(_rerollIcon, rerollW * 0.08f, card * 0.08f, rerollW * 0.34f, rerollW * 0.34f);
             var title = (RectTransform)_rerollTitle.transform;
             // Right inset clears the button's painted rim (it was 5%: the word touched the edge).
@@ -120,6 +143,8 @@ namespace DoggoToss.Presentation
             _rerollTitle.horizontalOverflow = HorizontalWrapMode.Overflow; // one word, never wrapped
             float room = rerollW * 0.60f - inset; // "REROLL" in bold is about 4.6 em wide
             _rerollTitle.fontSize = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(rerollW * 0.105f, room / 4.6f)), 10, 28);
+            // Too narrow for the word (short screens leave a slim Supplies bar): the reroll icon and cost say it.
+            _rerollTitle.text = room / 4.6f >= 12f ? "REROLL" : "";
             float rcw = rerollW * 0.6f, rch = Mathf.Min(chipH, card * 0.3f);
             UiSkin.PlaceChip(_rerollChip, (rerollW - rcw) / 2f + rch * 0.3f, card * 0.56f, rcw, rch);
         }
@@ -162,10 +187,28 @@ namespace DoggoToss.Presentation
             }
         }
 
-        void OnDisable() => EndFlip();
+        void OnDisable()
+        {
+            EndFlip();
+            for (int i = 0; i < 3; i++) { _held[i] = -1f; _peeked[i] = false; } // a press cut off by Battle starting
+        }
 
         void Update()
         {
+            float dt = Time.unscaledDeltaTime;
+            for (int i = 0; i < 3; i++)
+            {
+                if (_held[i] < 0f) continue;
+                bool was = _held[i] >= HoldSeconds;
+                _held[i] += dt;
+                if (!was && _held[i] >= HoldSeconds) Hover(i, true);
+            }
+            if (_messageAge < MessageLife)
+            {
+                _messageAge += dt;
+                var c = _message.color; c.a = Mathf.Clamp01((MessageLife - _messageAge) / 0.4f); _message.color = c;
+                if (_messageAge >= MessageLife) _message.gameObject.SetActive(false);
+            }
             if (_flipT >= FlipEnd) return;
             _flipT += Time.unscaledDeltaTime;
             for (int i = 0; i < 3; i++)
@@ -178,14 +221,53 @@ namespace DoggoToss.Presentation
             }
         }
 
+        /// <summary>M7c: a tap buys at once (no second Buy press); the reason shows over the offers when it can't.</summary>
         void Tap(int i)
         {
             if (_flow == null || _screen.Locked) return;
-            var detail = _screen.Detail;
+            if (_peeked[i]) { _peeked[i] = false; return; } // the click ending a long press only peeked
+            if (_screen.Detail.gameObject.activeSelf && _screen.Detail.ShownShopCard == i) _screen.Detail.Hide();
             var card = (RectTransform)_cards[i].transform;
-            _screen.FlyFrom(i, card.TransformPoint(card.rect.center));
-            if (detail.gameObject.activeSelf && detail.ShownShopCard == i) detail.Hide(); // tap again to close
-            else detail.ShowShopCard(_flow.Shop, i);
+            _screen.FlyFrom(i, card.TransformPoint(card.rect.center)); // the bought toy flies from here (E1)
+            var result = _flow.Shop.Buy(i);
+            _screen.FlyFrom(-1, default); // consumed by the refresh inside Buy, or not needed
+            AudioPlayer.Play(result == ShopResult.Ok ? Sfx.Buy : Sfx.Invalid);
+            if (result == ShopResult.Ok) return;
+            ShowMessage(result switch
+            {
+                ShopResult.NotEnoughCoins => "Not enough coins",
+                ShopResult.StashFull => "Stash full",
+                ShopResult.AlreadySold => "Sold",
+                _ => "",
+            });
+            var tweens = GetComponentInParent<Tweener>();
+            if (tweens != null) tweens.Scale(card, 0.9f, 1f, 0.2f, Ease.OutBack, centered: true);
+        }
+
+        void ShowMessage(string text)
+        {
+            _message.text = text;
+            _message.gameObject.SetActive(true);
+            _message.transform.SetAsLastSibling();
+            _messageAge = 0f;
+        }
+
+        /// <summary>Hover (mouse) or a long press (touch) shows what a card does, without a Buy button.</summary>
+        public void Hover(int i, bool on)
+        {
+            if (_flow == null) return;
+            var detail = _screen.Detail;
+            if (on) { if (!_screen.Locked) detail.ShowShopCard(_flow.Shop, i); }
+            else if (detail.gameObject.activeSelf && detail.ShownShopCard == i) detail.Hide();
+        }
+
+        /// <summary>Mouse hover shows the info; a finger's touch-down is not a hover (it waits for the long press).</summary>
+        public void PointerEnter(int i, bool touch) { if (!touch) Hover(i, true); }
+
+        void Release(int i)
+        {
+            if (_held[i] >= HoldSeconds) { _peeked[i] = true; Hover(i, false); }
+            _held[i] = -1f;
         }
     }
 }

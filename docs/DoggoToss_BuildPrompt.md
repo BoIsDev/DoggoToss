@@ -12,7 +12,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **M7 Game feel xong, đã merge `main`** (A1–A11, B, C1–C5, D1/D3, E1–E5; test trên Mac) → tiếp: **art AI còn thiếu** (Chicken/Rope/Mud/Kibble/Jar + bộ quái mới — `tools/kit/gen/run.sh`, assisted, chờ quota ChatGPT), các minor M7 trong `docs/superpowers/evidence/m7-execution-ledger.md`, rồi **M5b — trên máy thật** (tạm hoãn) |
+| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`): bước 1 xong; đang ở **bước 2 — vertical slice 5 level, chốt UI/visual**. M7c (shop chạm-là-mua, thanh chỉ số ba lô, dải quảng cáo) đã merge. **Chờ người dùng chốt định nghĩa "level"** (đề xuất: 1 level = 1 run 5 wave; L1 = GD, L2–5 soạn tay theo chủ đề). 20 level + tuner tự cân bằng đã làm sớm → cất ở branch `m8/levels` (thuộc bước 7–8) |
 | Milestone | M1–M4d + M5a + M6 + M6b + **M7** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-09** — Người dùng đưa quy trình 11 bước (prototype → vertical slice 5 level → hệ thống/save → UI/UX → game feel → tutorial/kinh tế/monetization → công cụ level → cân bằng → sản xuất hàng loạt → QA → release). Kiểm điểm: bước 1 xong; game feel (bước 5) và tối ưu (bước 10) làm sớm; 20 level + tuner (bước 7–8) làm sớm → dừng, cất ở `m8/levels`. M7c theo yêu cầu: chạm thẻ shop là mua (rê chuột / giữ để xem), thanh chỉ số ba lô có icon (sát thương, tốc độ ném, chí mạng, anti-air), cụm chuẩn bị đẩy lên chừa dải banner quảng cáo; review opus 4 Important đã sửa (ledger `m7c-execution-ledger.md`). Thêm `BuildTool.MacDev` (Builds/Mac/DoggoToss.app). Test: EditMode 411/411, PlayMode 159/159, GC 4/4.
 
 - **2026-12-09** — M7 Game feel xong (Mac kiểm lại toàn bộ commit Windows: EditMode 406/406, PlayMode 136/136, GC 3/3), merge vào `main`. Làm nốt: C3 khỉ được gọi có khói + "!" trên vua, slime tím tách nổ goo; D3 trống khi boss trên sân; E1 mua → món bay từ thẻ vào stash; E2 "Lv N!" khi ghép; E3 kéo món hỗ trợ sáng các món sẽ được buff; E4 nút BATTLE thở khi sẵn sàng; E5 reroll lật 3 thẻ lần lượt; A4 vua chết → chậm 0,3× trong 0,4 s (review phát hiện chưa làm). Sửa theo ảnh chơi thử: pháo giấy không che HUD; số/chữ trong đám đông không dính và không leo lên HUD/hàng DEV. Test tắt tiếng (`MuteDuringTests`). Cổng 0 GC chạy 2 bộ đồ (thêm dây/gà/chuối, ép vua gọi khỉ), tạo sẵn glyph chữ. Test: EditMode 407/407, PlayMode 148/148, player GC 4/4, 2 bot chạy hết run. Final review (opus): 0 Critical, 2 Important đã sửa; 10 minor ghi trong ledger.
 

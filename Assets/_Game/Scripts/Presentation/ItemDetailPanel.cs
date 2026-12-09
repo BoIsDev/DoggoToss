@@ -73,8 +73,7 @@ namespace DoggoToss.Presentation
             var item = shop.Cards[card].Item;
             _text.text = Describe(item, 1, null, null);
             _error.text = "";
-            BuyButton.gameObject.SetActive(true);
-            RefreshBuy();
+            BuyButton.gameObject.SetActive(false); // M7c: info only — tapping the card buys
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
         }

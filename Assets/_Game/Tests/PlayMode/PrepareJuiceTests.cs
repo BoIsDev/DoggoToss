@@ -138,7 +138,6 @@ namespace DoggoToss.Tests.PlayMode
         public IEnumerator Buy_FlipsCardToSold()
         {
             _run.Shop.CardButton(0).onClick.Invoke();
-            _screen.Detail.BuyButton.onClick.Invoke();
             yield return null;
             var card = (RectTransform)_run.Shop.CardButton(0).transform;
             Assert.That(_run.Shop.IsShownSold(0), Is.True);

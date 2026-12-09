@@ -5,7 +5,7 @@ namespace DoggoToss.Presentation
 {
     /// <summary>
     /// Pure layout numbers for the Prepare screen, in canvas units (reference 1080×1920), y measured downward.
-    /// Bottom stack (top→bottom): backpack 4×4, stash row of 5, Supplies bar.
+    /// Bottom stack (top→bottom): stats row, backpack 4×4, stash row of 5, Supplies bar, Battle — above a banner-ad band.
     /// </summary>
     public static class LayoutMath
     {
@@ -28,6 +28,13 @@ namespace DoggoToss.Presentation
         public const float SummaryHeight = 40f;
         public const float PreviewHeight = 64f;
         public const float ThreatHeight = 56f;
+        /// <summary>M7c: the bag's power row (damage, speed, crit, anti-air) right above the backpack panel.</summary>
+        public const float StatsHeight = 46f;
+        /// <summary>Air between the stats row and the backpack's top label.</summary>
+        public const float StatsGap = 6f;
+
+        /// <summary>M7c: bottom band kept free for a banner ad (~7% of the height, 110–160 units).</summary>
+        public static float AdBand(float height) => Mathf.Round(Mathf.Clamp(height * 0.07f, 110f, 160f));
 
         public static float CellSize(float availableWidth, int columns, float spacing) =>
             (availableWidth - spacing * (columns - 1)) / columns;
@@ -53,6 +60,8 @@ namespace DoggoToss.Presentation
             float u = Unit(width, height);
             float suppliesH = Mathf.Round(0.22f * u), battleH = Mathf.Round(0.15f * u);
             float pad = PanelPad, sp = Spacing, half = LabelHeight / 2f;
+            float ad = AdBand(height), bottom = height - ad; // everything sits above the ad band
+            float stats = StatsHeight + StatsGap;
 
             // Dock height is linear in the cell size s: evaluate at s = 0 and s = 1.
             float Dock(float s)
@@ -60,21 +69,22 @@ namespace DoggoToss.Presentation
                 float bagPanel = half + 2 * pad + GridSize(4, s, sp);
                 float stashCell = (GridSize(4, s, sp) - 4 * sp) / 5f;
                 float stashPanel = half + 2 * pad + stashCell;
-                return bagPanel + stashPanel - StashOverlap + Gap + suppliesH + Gap + battleH;
+                return stats + bagPanel + stashPanel - StashOverlap + Gap + suppliesH + Gap + battleH;
             }
             float d0 = Dock(0f), slope = Dock(1f) - d0;
             float byWidth = CellSize(width - 2 * Margin - 2 * pad, 5, sp);
-            float byHeight = (height - Margin - HudHeight - DetailMinHeight - Gap - d0) / slope;
+            float byHeight = (bottom - Margin - HudHeight - DetailMinHeight - Gap - d0) / slope;
             float cell = Mathf.Max(44f, Mathf.Min(byWidth, byHeight));
 
             float grid = GridSize(4, cell, sp);
             float stash = (grid - 4 * sp) / 5f;
             float panelW = grid + 2 * pad;
-            float dockTop = height - Margin - Dock(cell);
+            float dockTop = bottom - Margin - Dock(cell);
 
-            var l = new PrepareLayout { Cell = cell, StashCell = stash };
+            var l = new PrepareLayout { Cell = cell, StashCell = stash, AdY = bottom, AdH = ad };
             l.BagX = (width - grid) / 2f;
-            l.BagY = dockTop + half + pad;
+            l.StatsY = dockTop;
+            l.BagY = dockTop + stats + half + pad;
             l.StashX = l.BagX;
             float stashPanelY = l.BagY + grid + pad - StashOverlap;
             l.StashY = stashPanelY + half + pad;
@@ -104,7 +114,8 @@ namespace DoggoToss.Presentation
             l.DebugY = HudHeight;
 
             // Combat: bag panel at the bottom; arena from the top to just under its frame.
-            l.BattleBagY = height - Margin - pad - grid;
+            l.BattleBagY = bottom - Margin - pad - grid;
+            l.BattleStatsY = l.BattleBagY - pad - half - stats;
             l.ArenaHeight = l.BattleBagY - pad + ArenaOverlap;
             return l;
         }
@@ -122,5 +133,9 @@ namespace DoggoToss.Presentation
         public float BattleX, BattleY, BattleW, BattleH;
         public float SummaryY, PreviewY, ThreatY, DetailY, DetailHeight, DebugY;
         public float ArenaHeight;
+        /// <summary>Top of the bag's stats row while preparing / in combat (always the same distance above the grid).</summary>
+        public float StatsY, BattleStatsY;
+        /// <summary>Banner-ad band at the bottom (kept free).</summary>
+        public float AdY, AdH;
     }
 }
