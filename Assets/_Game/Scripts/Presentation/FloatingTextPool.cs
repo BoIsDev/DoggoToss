@@ -15,6 +15,8 @@ namespace DoggoToss.Presentation
         const float MergeWindow = 0.3f;
         /// <summary>Air between stacked labels: crits pop to 1.45× for a moment, so touching boxes still read as one blob.</summary>
         const float Gap = 8f;
+        /// <summary>Labels never rise into the HUD and the DEV/speed row under it (Mac playtest 2).</summary>
+        public const float MinTop = LayoutMath.HudHeight + 50f;
         /// <summary>Hit and crit number sizes (M7 A8: bigger, crits clearly bigger).</summary>
         public const int HitSize = 36, CritSize = 48;
         readonly bool[] _pop = new bool[Size];
@@ -72,24 +74,35 @@ namespace DoggoToss.Presentation
         /// <summary>Rough rendered width of a bold number: no text layout (it allocates) on the battle hot path.</summary>
         static float Width(string text, int size) => text.Length * size * 0.62f;
 
-        /// <summary>Where a number of size (w, h) placed at <paramref name="at"/> overlaps no live hit number.</summary>
+        /// <summary>
+        /// Where a label of size (w, h) wanted at <paramref name="at"/> overlaps no live label: the spot itself, then
+        /// a row up at a time (never into the HUD), then a row down, then a column either side.
+        /// </summary>
         Vector2 ClearSpot(int self, Vector2 at, float w, float h)
         {
-            for (int tries = 0; tries < 10; tries++)
+            float minY = MinTop + h / 2f, step = h + Gap;
+            if (at.y < minY) at.y = minY;
+            for (int k = 0; k < 13; k++)
             {
-                bool moved = false;
-                for (int j = 0; j < Size; j++) // words (SQUEAK!, DODGE) too, not only numbers
-                {
-                    if (j == self || _age[j] >= Life) continue;
-                    var b = Box(j);
-                    if (_texts[j].text.Length == 0) continue;
-                    if (Mathf.Abs(b.center.x - at.x) * 2f >= b.width + w + 2f * Gap || Mathf.Abs(b.center.y - at.y) * 2f >= b.height + h + 2f * Gap) continue;
-                    at.y = b.center.y - (b.height + h) / 2f - Gap; // just above it, with air between (y grows downwards)
-                    moved = true;
-                }
-                if (!moved) break;
+                Vector2 c = at;
+                if (k >= 1 && k <= 4) { c.y = at.y - k * step; if (c.y < minY) continue; }
+                else if (k >= 5 && k <= 8) c.y = at.y + (k - 4) * step;
+                else if (k >= 9) c.x = at.x + ((k & 1) == 1 ? 1f : -1f) * (w + Gap) * ((k - 7) / 2);
+                if (Free(self, c, w, h)) return c;
             }
             return at;
+        }
+
+        bool Free(int self, Vector2 at, float w, float h)
+        {
+            for (int j = 0; j < Size; j++) // words (SQUEAK!, DODGE) too, not only numbers
+            {
+                if (j == self || _age[j] >= Life || _texts[j].text.Length == 0) continue;
+                var b = Box(j);
+                if (Mathf.Abs(b.center.x - at.x) * 2f < b.width + w + 2f * Gap && Mathf.Abs(b.center.y - at.y) * 2f < b.height + h + 2f * Gap)
+                    return false;
+            }
+            return true;
         }
 
         /// <summary>Where hit number <paramref name="i"/> is drawn now: centre and the text's rough size.</summary>
@@ -119,7 +132,7 @@ namespace DoggoToss.Presentation
             float fieldW = ((RectTransform)transform).rect.width;
             float half = Width(text, fontSize) * (pops ? 1.45f : 1f) / 2f + 10f;
             if (fieldW > 2f * half) at.x = Mathf.Clamp(at.x, half, fieldW - half);
-            at.y = Mathf.Max(at.y, fontSize);
+            at.y = Mathf.Max(at.y, MinTop + fontSize * (pops ? 1.45f : 1f) / 2f); // under the HUD and its DEV row
             return at;
         }
 

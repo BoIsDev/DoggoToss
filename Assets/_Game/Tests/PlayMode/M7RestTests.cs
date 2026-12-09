@@ -86,6 +86,31 @@ namespace DoggoToss.Tests.PlayMode
                     Assert.That(boxes[i].rect.Overlaps(boxes[j].rect), Is.False, $"'{boxes[i].text}' overlaps '{boxes[j].text}'");
         }
 
+        // ---- Mac playtest 2: in a crowd, labels were pushed up into the HUD / DEV row.
+        [UnityTest]
+        public IEnumerator Labels_InACrowd_StayBelowTheHud_AndApart()
+        {
+            yield return StartPaused();
+            var pool = _run.Battle.GetComponentInChildren<FloatingTextPool>();
+            for (int i = 0; i < 6; i++) pool.ShowHit(2000 + i * 5, 80 + i, true, new Vector2(700f, 330f));
+            yield return null;
+            var live = pool.GetComponentsInChildren<Text>().Where(t => t.text.Length > 0).ToList();
+            Assert.That(live.Count, Is.EqualTo(6));
+            var boxes = live.Select(t =>
+            {
+                var c = (Vector2)pool.transform.InverseTransformPoint(t.rectTransform.position);
+                float w = t.preferredWidth * t.rectTransform.localScale.x, h = t.fontSize * t.rectTransform.localScale.y;
+                return (t.text, rect: new Rect(c.x - w / 2f, c.y - h / 2f, w, h));
+            }).ToList();
+            // UI space here is y-up: the label's top is rect.yMax; the HUD and its DEV row end FloatingTextPool.MinTop below the top.
+            float top = ((RectTransform)pool.transform).rect.yMax;
+            foreach (var b in boxes)
+                Assert.That(top - b.rect.yMax, Is.GreaterThanOrEqualTo(FloatingTextPool.MinTop - 1f), $"'{b.text}' climbed into the HUD");
+            for (int i = 0; i < boxes.Count; i++)
+                for (int j = i + 1; j < boxes.Count; j++)
+                    Assert.That(boxes[i].rect.Overlaps(boxes[j].rect), Is.False, $"'{boxes[i].text}' overlaps '{boxes[j].text}'");
+        }
+
         // ---- Mac playtest: confetti covered the HUD (HP unreadable).
         [UnityTest]
         public IEnumerator Confetti_StaysBelowTheHud()
