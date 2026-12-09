@@ -104,9 +104,8 @@ namespace DoggoToss.Core
         {
             int slot = FreeSlot();
             if (slot < 0) { ReportOverflow(); return -1; }
-            int hp = def.FixedHp > 0
-                ? def.FixedHp
-                : (int)Math.Round(BalanceDef.WaveHp(_wave.Number) * def.HpFactor, MidpointRounding.AwayFromZero);
+            float baseHp = def.FixedHp > 0 ? def.FixedHp : BalanceDef.WaveHp(_wave.Number) * def.HpFactor;
+            int hp = Math.Max(1, (int)Math.Round(baseHp * _wave.HpScale, MidpointRounding.AwayFromZero)); // M14: level HP scale
             _enemies[slot] = new EnemyState
             {
                 Id = _nextEnemyId++,
