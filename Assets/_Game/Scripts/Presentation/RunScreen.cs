@@ -225,6 +225,7 @@ namespace DoggoToss.Presentation
             float ps = l.BattleH * 0.46f;
             UiFactory.Place((RectTransform)BattleButton.transform.Find("PlayIcon"), l.BattleW / 2f + l.BattleH * 0.55f, (l.BattleH - ps) / 2f - 4f, ps, ps);
             WavePanel.Layout(m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight);
+            if (_flow.Phase == RunPhase.Prepare) ShowPreviewIcons(); // a new width can fit a different number of slots
             UiFactory.Place((RectTransform)ThreatText.transform, m, l.ThreatY, size.x - 2 * m, LayoutMath.ThreatHeight);
             UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
             Shop.Layout(l.ShopX, l.ShopY, l.ShopW, l.ShopCardSize);
@@ -400,7 +401,8 @@ namespace DoggoToss.Presentation
         void ShowPreviewIcons()
         {
             float w = _screen.Stage.rect.width - 2 * LayoutMath.Margin;
-            var row = PreviewRow(_flow, WavePreviewPanel.Fits(w, LayoutMath.PreviewHeight));
+            int kinds = _flow.CurrentWave.SpawnCodes.Distinct().Count();
+            var row = PreviewRow(_flow, WavePreviewPanel.Fits(w, LayoutMath.PreviewHeight, kinds));
             var fresh = new System.Collections.Generic.HashSet<char>();
             foreach (var e in _flow.NewThreats) fresh.Add(e.Code);
             WavePanel.Show(_flow.Wave, row.Codes, row.Counts, row.Hidden, fresh.Contains);

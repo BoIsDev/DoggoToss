@@ -12,7 +12,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`): bước 1 xong; đang ở **bước 2 — vertical slice 5 level, chốt UI/visual**. Đã merge: M7c (shop chạm-là-mua, thanh chỉ số ba lô, dải quảng cáo), M9 (popup Thắng/Thua/Settings theo Google Flow). **Đã chốt: 1 level = 1 run 5 wave** (L1 = GD). Việc tiếp: soạn tay L2–5 theo chủ đề + tiến trình mở level (bước 2–3); art còn thiếu (Chicken/Rope/Mud/Kibble/Jar). Bộ sinh 20 level + tuner cất ở branch `m8/levels` (bước 7–8, chưa dùng) |
+| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`): bước 1 xong; đang ở **bước 2 — vertical slice 5 level, chốt UI/visual**. Đã merge: M7c (shop chạm-là-mua, thanh chỉ số, dải quảng cáo), M9/M9b/M9c (popup Thắng/Thua/Settings theo Google Flow; pause = Settings có RESUME/RESTART), M10 (xem trước wave 2B, bóng NEW). **1 level = 1 run 5 wave** (L1 = GD). Việc tiếp: soạn tay L2–5 + tiến trình mở level (bước 2–3); art còn thiếu (Chicken/Rope/Mud/Kibble/Jar; Flow Nano Banana 3 hết lượt tới ~09:00 10/12); điều tra bài đo GC thất thường (chip đã tạo). Bộ sinh 20 level + tuner ở branch `m8/levels` (bước 7–8) |
 | Milestone | M1–M4d + M5a + M6 + M6b + **M7** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-09** — M10 (bước 2: chốt UI): thanh chỉ số to hơn (60); bảng thông tin vũ khí nằm sát trên thanh chỉ số; khung xem trước wave theo thiết kế Google Flow "Option 2B" người dùng chọn (bảng WAVE n + chó Shiba + tag PREVIEW, ô quái có chip số lượng, quái lần đầu = bóng đen + NEW!, luôn giữ ô cho quái mới và boss khi phải gộp "+k"). Flow chỉ còn 1 lượt Nano Banana 3 (hồi sau ~20 giờ) — đã dùng để tạo tấm mảnh 2B. Review opus: 3 Important đã sửa. Bài đo GC đỏ thất thường 3 lần trong ngày → đã tách nhiệm vụ điều tra. Test: EditMode 412/412, PlayMode 171/171. Ledger `m10-execution-ledger.md`.
 
 - **2026-12-09** — M9b theo yêu cầu: bỏ bảng Pause; bấm pause trong trận (hoặc mất focus) mở popup Settings với RESUME + RESTART (RESTART hỏi lại "SURE?" một lần); màn chuẩn bị giữ CLOSE; bỏ nút "?" thừa trong trận. Review opus: 0 Critical/Important. Bài đo GC có 2 lần đỏ không tái hiện được trong ngày → đã tách nhiệm vụ điều tra riêng. Test: EditMode 411/411, PlayMode 165/165.
 

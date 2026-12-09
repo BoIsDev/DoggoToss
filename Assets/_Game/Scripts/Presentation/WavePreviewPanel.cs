@@ -35,6 +35,7 @@ namespace DoggoToss.Presentation
         public RectTransform IconRect(int i) => (RectTransform)_icons[i].rectTransform.parent;
         public RectTransform ChipRect(int i) => (RectTransform)_counts[i].transform;
         public string MoreText => _more.text;
+        public RectTransform MoreRect => (RectTransform)_more.transform;
 
         public static WavePreviewPanel Create(Transform parent)
         {
@@ -90,10 +91,21 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>How many slots fit a panel this wide (frame rims, slot width and gaps).</summary>
-        public static int Fits(float width, float height) =>
-            Mathf.Clamp(Mathf.FloorToInt((width - 2 * Rim + Gap) / (SlotW(height) + Gap)), 1, MaxSlots);
+        /// <summary>
+        /// Slots that fit inside the rim for a wave with <paramref name="kinds"/> enemy kinds; when they don't all fit,
+        /// room is kept for the "+k" label after the last slot.
+        /// </summary>
+        public static int Fits(float width, float height, int kinds)
+        {
+            float inner = width - 2 * Rim, step = SlotW(height) + Gap;
+            int all = Mathf.FloorToInt((inner + Gap) / step);
+            if (kinds <= all) return Mathf.Clamp(all, 1, MaxSlots);
+            return Mathf.Clamp(Mathf.FloorToInt((inner - MoreW) / step), 1, MaxSlots); // n·step + MoreW ≤ inner
+        }
 
-        const float Rim = 34f, Gap = 14f, PlaqueH = 76f, FrameTop = 36f;
+        /// <summary>Inner edge of the painted wooden rim: slots and "+k" stay inside it.</summary>
+        public const float Rim = 34f;
+        const float Gap = 14f, PlaqueH = 76f, FrameTop = 36f, MoreW = 70f;
         static float SlotH(float h) => h - FrameTop - 2 * 18f - 12f;
         static float SlotW(float h) => SlotH(h) * 1.09f;
 
@@ -113,8 +125,8 @@ namespace DoggoToss.Presentation
         void PlaceSlots()
         {
             if (_w <= 0f) return;
-            float sh = SlotH(_h), sw = SlotW(_h), more = _more.text.Length > 0 ? 70f : 0f;
-            float row = SlotCount * sw + Mathf.Max(0, SlotCount - 1) * Gap + more;
+            float sh = SlotH(_h), sw = SlotW(_h), more = _more.text.Length > 0 ? MoreW : 0f;
+            float row = SlotCount * sw + Mathf.Max(0, SlotCount - 1) * Gap + (more > 0f ? Gap + more : 0f);
             float x0 = (_w - row) / 2f, y0 = FrameTop + 18f + 10f;
             for (int i = 0; i < MaxSlots; i++)
             {
@@ -138,9 +150,10 @@ namespace DoggoToss.Presentation
                 _slots[i].gameObject.SetActive(on);
                 if (!on) { _isNew[i] = false; continue; }
                 char c = codes[i];
-                _icons[i].sprite = GameArt.Enemy(c);
-                _icons[i].rectTransform.localScale = new Vector3(EnemyLook.Mirror(c) ? -1f : 1f, 1f, 1f);
                 _isNew[i] = isNew(c);
+                // New: a flat dark silhouette (the white hit-flash silhouette, tinted), not a darkened portrait.
+                _icons[i].sprite = _isNew[i] ? GameArt.EnemyFlash(c) ?? GameArt.Enemy(c) : GameArt.Enemy(c);
+                _icons[i].rectTransform.localScale = new Vector3(EnemyLook.Mirror(c) ? -1f : 1f, 1f, 1f);
                 _icons[i].color = _isNew[i] ? Silhouette : Color.white;
                 _newTags[i].gameObject.SetActive(_isNew[i]);
                 _counts[i].text = "x" + counts[i];

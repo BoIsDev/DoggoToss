@@ -103,5 +103,44 @@ namespace DoggoToss.Tests.PlayMode
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.That(_run.WavePanel.gameObject.activeInHierarchy, Is.False);
         }
+
+        [UnityTest]
+        public IEnumerator TenKinds_TrimmedRowAndPlusK_StayInsideTheFrame()
+        {
+            yield return null;
+            var p = _run.WavePanel;
+            var codes = "BRMCQATOFI".ToCharArray(); // a late wave: ten kinds
+            p.Layout(24f, 200f, 1032f, LayoutMath.PreviewHeight); // a 1080-wide phone: where the row overflowed
+            int fit = WavePreviewPanel.Fits(1032f, LayoutMath.PreviewHeight, codes.Length);
+            var shown = codes.Take(fit).ToArray();
+            p.Show(5, shown, shown.Select(_ => 2).ToArray(), codes.Length - fit, c => false);
+            yield return null;
+            var panel = World((RectTransform)p.transform);
+            float unit = panel.width / ((RectTransform)p.transform).rect.width;
+            float left = panel.xMin + WavePreviewPanel.Rim * unit, right = panel.xMax - WavePreviewPanel.Rim * unit;
+            for (int i = 0; i < p.SlotCount; i++)
+            {
+                var s = World(p.SlotRect(i));
+                Assert.That(s.xMin >= left - 0.01f && s.xMax <= right + 0.01f, Is.True, $"slot {i} inside the wooden rim");
+            }
+            Assert.That(p.MoreText, Is.EqualTo("+" + (codes.Length - fit)));
+            var more = World(p.MoreRect);
+            Assert.That(more.xMax, Is.LessThanOrEqualTo(right + 0.01f), "+k inside the rim");
+        }
+
+        [UnityTest]
+        public IEnumerator FirstRunTutorial_LeavesTheWavePreviewVisible()
+        {
+            SettingsTests.ResetPrefs(tutorialDone: false);
+            SceneManager.LoadScene("Prepare");
+            yield return null;
+            yield return null;
+            _run = Object.FindFirstObjectByType<RunScreen>();
+            Assert.That(_run.Tutorial.IsShown, Is.True);
+            yield return null;
+            var bubble = World((RectTransform)_run.Tutorial.transform.Find("Bubble"));
+            for (int i = 0; i < _run.WavePanel.SlotCount; i++)
+                Assert.That(bubble.Overlaps(World(_run.WavePanel.SlotRect(i))), Is.False, $"slot {i} (NEW!) visible during the tutorial");
+        }
     }
 }
