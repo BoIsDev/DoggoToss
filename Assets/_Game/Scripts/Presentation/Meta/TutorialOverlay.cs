@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using DoggoToss.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -85,7 +86,8 @@ namespace DoggoToss.Presentation
             // Water already gone (sold/merged away) counts as done: never show a hint that cannot be followed.
             _flow.Notify(
                 bagHasWater: Find(run.Bag.Items) != null || Find(run.Stash.Items) == null,
-                shopDetailOpen: detail.gameObject.activeSelf && detail.BuyButton.gameObject.activeSelf,
+                // Step 2 is done by looking at a card (hover / long press) or simply buying one with a tap (M7c).
+                shopDetailOpen: detail.gameObject.activeSelf && detail.ShownShopCard >= 0 || _run.Flow != null && _run.Flow.Shop.Cards.Any(c => c.Sold),
                 battleStarted: _phase() != RunPhase.Prepare);
             if (_flow == null || _flow.IsDone) return;
 
@@ -98,7 +100,7 @@ namespace DoggoToss.Presentation
                     target = water != null ? _screen.ViewOf(water.Uid)?.Rect : _screen.StashRow.Rect;
                     break;
                 case TutorialStep.OpenShopCard:
-                    _text.text = "Tap a shop card to see what it does";
+                    _text.text = "Tap a shop card to buy it — hold to see what it does";
                     target = (RectTransform)_run.Shop.transform;
                     break;
                 default:

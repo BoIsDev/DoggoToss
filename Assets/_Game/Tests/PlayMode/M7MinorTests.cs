@@ -68,7 +68,6 @@ namespace DoggoToss.Tests.PlayMode
             _run.Shop.RerollButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.25f); // the SOLD pop (0.3 s) ends after the flip (0.48 s)
             _run.Shop.CardButton(0).onClick.Invoke();
-            _screen.Detail.BuyButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(1f);
             Assert.That(card.localScale.x, Is.EqualTo(1f).Within(1e-4f));
             Assert.That(card.anchoredPosition.x, Is.EqualTo(rest.x).Within(0.5f), "the SOLD pop must not keep a mid-flip offset");

@@ -39,6 +39,9 @@ namespace DoggoToss.Presentation
         }
 
         public Button BattleButton { get; private set; }
+        /// <summary>M7c: the bag's damage / speed / crit / anti-air over the backpack.</summary>
+        public BagStatsBar StatsBar { get; private set; }
+        public RunFlow Flow => _flow;
         public Image BattleGlow { get; private set; }
         public Text PreviewText { get; private set; }
         public ShopView Shop { get; private set; }
@@ -188,6 +191,7 @@ namespace DoggoToss.Presentation
             Arena = ArenaBackground.Create(stage.GetComponentInParent<Canvas>().rootCanvas.transform, KitArt.Meadow);
             Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
             Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().NewRun());
+            StatsBar = BagStatsBar.Create(_screen.Backpack.transform);
             _screen.LaidOut += Relayout;
             Coins = CoinFly.Create(stage);
             ClearBanner = BannerView.Create(stage, "WaveCleared");
@@ -234,6 +238,7 @@ namespace DoggoToss.Presentation
             var size = _screen.Stage.rect.size;
             float m = LayoutMath.Margin;
             UiFactory.Place((RectTransform)BattleButton.transform, l.BattleX, l.BattleY, l.BattleW, l.BattleH);
+            StatsBar.Layout(LayoutMath.GridSize(4, l.Cell, LayoutMath.Spacing), l.BagY - l.StatsY);
             // Label left of centre, ▶ icon to its right (demo "BATTLE ▶").
             var bl = (RectTransform)_battleLabel.transform;
             bl.offsetMin = new Vector2(0f, 0f);
@@ -387,6 +392,7 @@ namespace DoggoToss.Presentation
             if (_flow == null) return;
             BattleButton.interactable = _flow.CanStartBattle;
             _screen.Hud.Render(_flow.Run); // rerolls change coins without touching the inventory
+            StatsBar.Render(BagStats.Of(_flow.Run.Bag, _flow.Balance)); // bag edits only happen while preparing
             if (_flow.Phase != RunPhase.Prepare) return;
             PreviewSummary = Preview(_flow);
             PreviewText.text = $"Wave {_flow.Wave}";

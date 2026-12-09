@@ -85,7 +85,7 @@ namespace DoggoToss.Tests.PlayMode
             var bagTop = WorldRect(_screen.Backpack.Rect).yMax + LayoutMath.PanelPad * WorldRect(_screen.Backpack.Rect).height / _screen.Backpack.Rect.rect.height;
             var bubble = WorldRect((RectTransform)_run.Tutorial.transform.Find("Bubble"));
             Assert.That(bubble.yMin, Is.GreaterThanOrEqualTo(bagTop - 0.01f), "tutorial bubble above the backpack");
-            _run.Shop.CardButton(0).onClick.Invoke();
+            _run.Shop.Hover(0, true); // shop info shows on hover / long press
             yield return null;
             var detail = WorldRect((RectTransform)_screen.Detail.transform);
             Assert.That(detail.yMin, Is.GreaterThanOrEqualTo(bagTop - 0.01f), "detail never covers the backpack");

@@ -42,7 +42,12 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(l.StashY - pad - label / 2f, Is.GreaterThanOrEqualTo(l.BagY + grid - Eps), "stash panel below the bag grid");
             Assert.That(l.SuppliesY, Is.GreaterThanOrEqualTo(l.StashY + l.StashCell + pad - Eps), "supplies below stash");
             Assert.That(l.BattleY, Is.GreaterThanOrEqualTo(l.SuppliesY + l.SuppliesH - Eps), "battle below supplies");
-            Assert.That(l.BattleY + l.BattleH, Is.LessThanOrEqualTo(h - m + Eps), "battle button on screen");
+            Assert.That(l.BattleY + l.BattleH, Is.LessThanOrEqualTo(l.AdY - m + Eps), "battle button above the ad band");
+            // M7c: a banner-ad band stays free at the bottom; the bag's stats row sits right above its panel.
+            Assert.That(l.AdH, Is.InRange(110f, 160f));
+            Assert.That(l.AdY + l.AdH, Is.EqualTo(h).Within(Eps));
+            Assert.That(l.StatsY + LayoutMath.StatsHeight, Is.LessThanOrEqualTo(bagTop + Eps), "stats above the bag panel");
+            Assert.That(l.StatsY, Is.GreaterThanOrEqualTo(l.DetailY + l.DetailHeight - Eps), "stats below the info strip");
             Assert.That(l.BattleW, Is.GreaterThanOrEqualTo(200f), "Battle is a big touch target");
 
             // Shop lives inside Supplies.
@@ -61,17 +66,19 @@ namespace DoggoToss.Tests.Presentation
         {
             var l = LayoutMath.Compute(w, h, true);
             float grid = LayoutMath.GridSize(4, l.Cell, LayoutMath.Spacing);
-            Assert.That(l.BattleBagY + grid + LayoutMath.PanelPad + LayoutMath.Margin, Is.EqualTo(h).Within(Eps), "bag panel at the bottom");
+            Assert.That(l.BattleBagY + grid + LayoutMath.PanelPad + LayoutMath.Margin, Is.EqualTo(l.AdY).Within(Eps), "bag panel just above the ad band");
+            Assert.That(l.BattleStatsY + LayoutMath.StatsHeight, Is.LessThanOrEqualTo(l.BattleBagY - LayoutMath.PanelPad - LayoutMath.LabelHeight / 2f + Eps), "stats above the combat bag");
             float frameTop = l.BattleBagY - LayoutMath.PanelPad;
             Assert.That(l.ArenaHeight, Is.EqualTo(frameTop + LayoutMath.ArenaOverlap).Within(Eps), "arena runs to the bag (demo +20)");
             Assert.That(l.BagY, Is.LessThan(l.BattleBagY), "prepare lifts the bag");
         }
 
         [Test]
-        public void Compute_1080x1920_CellMatchesDemoFiveColumnScale()
+        public void Compute_1080x1920_CellNearTheDemoFiveColumnScale()
         {
             float cap = LayoutMath.CellSize(1080f - 2 * LayoutMath.Margin - 2 * LayoutMath.PanelPad, 5, LayoutMath.Spacing);
-            Assert.That(LayoutMath.Compute(1080f, 1920f, true).Cell, Is.EqualTo(cap).Within(Eps));
+            // M7c: the ad band and the stats row take height, so a 9:16 screen is height-bound now (≈80% of the cap).
+            Assert.That(LayoutMath.Compute(1080f, 1920f, true).Cell, Is.InRange(cap * 0.75f, cap + Eps));
         }
     }
 }

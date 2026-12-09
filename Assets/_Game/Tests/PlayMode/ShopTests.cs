@@ -4,6 +4,7 @@ using DoggoToss.Core;
 using DoggoToss.Presentation;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -31,53 +32,65 @@ namespace DoggoToss.Tests.PlayMode
         RunFlow Flow => _boot.Flow;
 
         [UnityTest]
-        public IEnumerator TapCard_ShowsDetailWithBuy()
+        public IEnumerator TapCard_BuysAtOnce_NoDetail()
         {
             _run.Shop.CardButton(0).onClick.Invoke();
-            yield return null;
-            Assert.That(_screen.Detail.gameObject.activeSelf, Is.True);
-            Assert.That(_screen.Detail.BuyButton.gameObject.activeSelf, Is.True);
-            Assert.That(_screen.Detail.BuyLabel, Does.Contain("Buy 6"));
-        }
-
-        [UnityTest]
-        public IEnumerator TapSameCardAgain_ClosesDetail()
-        {
-            _run.Shop.CardButton(1).onClick.Invoke();
-            _run.Shop.CardButton(1).onClick.Invoke();
-            yield return null;
-            Assert.That(_screen.Detail.gameObject.activeSelf, Is.False);
-        }
-
-        [UnityTest]
-        public IEnumerator CloseButton_HidesDetail()
-        {
-            _run.Shop.CardButton(0).onClick.Invoke();
-            _screen.Detail.CloseButton.onClick.Invoke();
-            yield return null;
-            Assert.That(_screen.Detail.gameObject.activeSelf, Is.False);
-        }
-
-        [UnityTest]
-        public IEnumerator Buy_PutsItemInStash_CardSold_CoinsDrop()
-        {
-            _run.Shop.CardButton(0).onClick.Invoke();
-            _screen.Detail.BuyButton.onClick.Invoke();
             yield return null;
             Assert.That(Flow.Run.Coins, Is.EqualTo(12));
             Assert.That(Flow.Run.Stash.Items.Count(i => i.Def.Id == "tennis-ball"), Is.EqualTo(1));
             Assert.That(_run.Shop.IsShownSold(0), Is.True);
+            Assert.That(_screen.Detail.gameObject.activeSelf, Is.False, "a tap buys; it does not open the detail");
         }
 
         [UnityTest]
-        public IEnumerator DoubleBuy_ChargesOnce()
+        public IEnumerator TapSoldCard_ChargesOnce_SaysSold()
         {
             _run.Shop.CardButton(0).onClick.Invoke();
-            _screen.Detail.BuyButton.onClick.Invoke();
-            _screen.Detail.BuyButton.onClick.Invoke();
+            _run.Shop.CardButton(0).onClick.Invoke();
             yield return null;
             Assert.That(Flow.Run.Coins, Is.EqualTo(12));
-            Assert.That(_screen.Detail.ErrorText, Does.Contain("Sold"));
+            Assert.That(_run.Shop.Message, Is.EqualTo("Sold"));
+        }
+
+        [UnityTest]
+        public IEnumerator TapWithoutCoins_BuysNothing_SaysWhy()
+        {
+            Flow.Run.Coins = 2;
+            _run.Shop.CardButton(0).onClick.Invoke();
+            yield return null;
+            Assert.That(Flow.Run.Coins, Is.EqualTo(2));
+            Assert.That(Flow.Run.Stash.Items.Any(i => i.Def.Id == "tennis-ball"), Is.False);
+            Assert.That(_run.Shop.Message, Is.EqualTo("Not enough coins"));
+            Assert.That(_run.Shop.MessageVisible, Is.True);
+            yield return new WaitForSecondsRealtime(1.8f);
+            Assert.That(_run.Shop.MessageVisible, Is.False, "the reason fades");
+        }
+
+        [UnityTest]
+        public IEnumerator Hover_ShowsInfoWithoutBuy_ExitHides()
+        {
+            _run.Shop.Hover(1, true);
+            yield return null;
+            Assert.That(_screen.Detail.gameObject.activeSelf, Is.True);
+            Assert.That(_screen.Detail.ShownShopCard, Is.EqualTo(1));
+            Assert.That(_screen.Detail.BuyButton.gameObject.activeSelf, Is.False, "info only: a tap buys");
+            _run.Shop.Hover(1, false);
+            yield return null;
+            Assert.That(_screen.Detail.gameObject.activeSelf, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator LongPress_ShowsInfo_AndDoesNotBuy()
+        {
+            var card = _run.Shop.CardButton(2).gameObject;
+            var data = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            ExecuteEvents.Execute(card, data, ExecuteEvents.pointerDownHandler);
+            yield return new WaitForSecondsRealtime(ShopView.HoldSeconds + 0.15f);
+            Assert.That(_screen.Detail.gameObject.activeSelf, Is.True, "holding shows what it does");
+            ExecuteEvents.Execute(card, data, ExecuteEvents.pointerUpHandler);
+            _run.Shop.CardButton(2).onClick.Invoke(); // the click that follows a long press
+            yield return null;
+            Assert.That(Flow.Run.Coins, Is.EqualTo(18), "a long press never buys");
         }
 
         [UnityTest]

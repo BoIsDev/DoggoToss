@@ -210,7 +210,6 @@ namespace DoggoToss.Tests.PlayMode
             var card = (RectTransform)_run.Shop.CardButton(0).transform;
             var cardAt = WorldCenter(card);
             _run.Shop.CardButton(0).onClick.Invoke();
-            _screen.Detail.BuyButton.onClick.Invoke();
             yield return null;
             var bought = Flow.Run.Stash.Items.First(i => !before.Contains(i.Uid));
             var view = _screen.ViewOf(bought.Uid);
