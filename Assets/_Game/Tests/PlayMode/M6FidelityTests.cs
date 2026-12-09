@@ -126,7 +126,7 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Pause_IsTheSettingsPopup_ResumeContinues_RestartConfirms()
+        public IEnumerator Pause_IsTheSettingsPopup_ResumeContinues_RestartIsImmediate()
         {
             _run.BattleButton.onClick.Invoke();
             yield return null;
@@ -143,11 +143,7 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.Paused, Is.False);
             Assert.That(s.gameObject.activeSelf, Is.False);
             _screen.Hud.PauseButton.onClick.Invoke();
-            s.RestartButton.onClick.Invoke();
-            Assert.That(s.ConfirmShown, Is.True, "GD 9.2: restart asks first");
-            Assert.That(s.RestartLabel, Is.EqualTo("SURE?"));
-            Assert.That(Flow.Phase, Is.EqualTo(RunPhase.Battle));
-            s.RestartButton.onClick.Invoke();
+            s.RestartButton.onClick.Invoke(); // one tap: the run starts over (user's call, no confirm)
             yield return null;
             Assert.That(_boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare));
             Assert.That(_boot.Flow.Wave, Is.EqualTo(1));
