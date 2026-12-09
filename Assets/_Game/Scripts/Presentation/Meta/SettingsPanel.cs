@@ -14,7 +14,8 @@ namespace DoggoToss.Presentation
     public sealed class SettingsPanel : MonoBehaviour
     {
         static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
-        const float BoxW = 720f, RowH = 96f, BodyH = 960f, ButtonH = 100f, Edge = 150f, Wood = Edge * 140f / 176f;
+        const float BoxW = 720f, RowH = 96f, ButtonH = 100f, Edge = 150f, Wood = Edge * 140f / 176f;
+        public const float RowHeight = RowH, EdgeBand = Edge;
 
         RectTransform _panel, _content;
         Image _header, _body;
@@ -144,7 +145,8 @@ namespace DoggoToss.Presentation
 
         float _lw, _lh;
         /// <summary>Body height: shorter on the pause screen, where Replay tutorial is hidden.</summary>
-        public float BodyHeight => BattleMode ? BodyH - (ButtonH * 0.9f + 14f) : BodyH;
+        /// <summary>Body height hugging its rows: 5 rows (+ Replay tutorial while preparing) inside the wooden bands (M12c).</summary>
+        public float BodyHeight => 2 * Edge + 20f + 5 * RowH + (BattleMode ? 0f : 14f + ButtonH * 0.9f) + 8f;
 
         public void Layout(float width, float height)
         {

@@ -232,6 +232,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
 ## 14. Nhật ký (append, mới nhất ở trên)
 
+- **2026-12-10** — M12c: số sát thương không còn đè banner boss (đẩy xuống dưới banner khi banner hiện); popup Pause ôm sát các hàng. Ảnh `docs/superpowers/evidence/m12c/`. PlayMode 184/184.
+
 - **2026-12-10** — M12b (6 lỗi UI từ ảnh m12, phiên Windows gửi sang): PREVIEW không che số wave; bỏ vết chữ lòi dưới khung xem trước; tên món nằm trong thẻ shop; popup pause / Defeat co theo nội dung; thanh máu boss có khung, banner boss cách xuống; phần thưởng có chú thích COINS / DEFEATED / WIN. Ảnh `docs/superpowers/evidence/m12b/`. Test: EditMode 414/414, PlayMode 182/182. Art Google Flow vẫn chờ xác nhận trực tiếp trong phiên Mac.
 
 - **2026-12-10** — M12 (yêu cầu chuyển từ phiên Windows): Music/Sound bật lại về mức cũ; Reduce Motion có icon riêng; ẩn Replay tutorial trên màn pause; tag PREVIEW nằm trong khung. Ảnh các scene ở `docs/superpowers/evidence/m12/`. **Chưa làm: art Google Flow** (5 món × 4 cấp + tấm 6 quái) — cần người dùng xác nhận trực tiếp trong phiên Mac (chỉ dùng Google Flow, không ChatGPT). Test: EditMode 414/414, PlayMode 177/177.

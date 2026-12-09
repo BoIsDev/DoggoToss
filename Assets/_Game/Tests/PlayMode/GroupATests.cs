@@ -236,5 +236,34 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.Battle.BossBarSprite, Is.Not.Null, "framed like the HUD's HP pill");
             Assert.That(BattleView.BannerCenterY - 55f, Is.GreaterThanOrEqualTo(BattleView.BossBarTop + 34f + 24f), "banner leaves air under the boss bar");
         }
+
+        // ---- M12c
+        [UnityTest]
+        public IEnumerator DamageNumbers_KeepOffTheBossBanner()
+        {
+            _run.BattleButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.4f);
+            _run.Paused = true;
+            _run.Battle.ShowBanner("Gorilla King!", 1.6f);
+            var pool = _run.Battle.GetComponentInChildren<FloatingTextPool>();
+            pool.ShowHit(4242, 49, true, new Vector2(540f, BattleView.BannerCenterY)); // right on the banner
+            yield return null;
+            var t = pool.GetComponentsInChildren<Text>().First(x => x.text.Length > 0);
+            var c = (Vector2)pool.transform.InverseTransformPoint(t.rectTransform.position);
+            float top = -c.y - t.fontSize * t.rectTransform.localScale.y / 2f; // y-down top edge in field units
+            Assert.That(top, Is.GreaterThanOrEqualTo(BattleView.BannerCenterY + BattleView.BannerHalfHeight - 1f), "under the banner while it shows");
+        }
+
+        [UnityTest]
+        public IEnumerator PausePopup_HugsItsRows()
+        {
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            _run.Paused = true;
+            yield return null;
+            var s = _run.Settings;
+            float rows = 5 * SettingsPanel.RowHeight;
+            Assert.That(s.BodyHeight, Is.LessThanOrEqualTo(rows + 2 * SettingsPanel.EdgeBand + 40f), "no empty strip under Language");
+        }
     }
 }

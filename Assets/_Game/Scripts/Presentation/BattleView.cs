@@ -394,7 +394,15 @@ namespace DoggoToss.Presentation
             gameObject.SetActive(false);
         }
 
-        public void ShowBanner(string text, float seconds) => _banner.Show(text, seconds);
+        /// <summary>Half the banner plate's height (BannerView.Place uses 110).</summary>
+        public const float BannerHalfHeight = 55f;
+
+        /// <summary>Banner text in the middle of the field; while it shows, new popups keep below it (M12c).</summary>
+        public void ShowBanner(string text, float seconds)
+        {
+            _banner.Show(text, seconds);
+            _texts.Ceiling = BannerCenterY + BannerHalfHeight + 8f;
+        }
 
         /// <summary>Small screen shake (prompt §10: very light, off with Reduce Motion).</summary>
         public void Shake(float seconds)
@@ -768,6 +776,7 @@ namespace DoggoToss.Presentation
 
         void Update()
         {
+            if (_texts.Ceiling > 0f && !_banner.Showing) _texts.Ceiling = 0f; // the banner is gone: the sky is free again
             float dt = Time.unscaledDeltaTime;
             for (int i = _dying.Count - 1; i >= 0; i--)
                 if (!_dying[i].Dying) { var v = _dying[i]; _dying.RemoveAt(i); v.Hide(); _free.Push(v); }
