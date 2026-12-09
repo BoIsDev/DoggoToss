@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""
+Popup art from the team's Google Flow project (tools/kit/flow/raw, 1K PNGs on white) → Assets/_Game/Resources/Kit/Popup.
+
+- Backgrounds are removed by flood-filling the near-white (or panel-coloured) border region, with a soft 2 px edge.
+- Headers (dog + ribbon/plaque + the static bone label) are cut from each finished popup: their titles never change.
+- The panel body is rebuilt from the empty frame without its ribbon and bone: bottom band, a stretch of cream, and the
+  bottom band mirrored on top — a clean 9-slice (borders in KitImporter).
+- Dynamic parts (wave, stars, rewards, buttons, toggles) are drawn by the game from the isolated pieces.
+
+Source: https://flow.google.com/project/9328aa1f-ed1e-4c5f-9ef6-443928fa1592 (download each image at 1K into raw/,
+file names without the "Isolate_" prefix and hash suffix, lower case).
+
+Run: python3 tools/kit/flow/process_flow.py   (writes tools/kit/flow/preview.png for a visual check)
+"""
+import colorsys
+import os
+
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RAW = os.path.join(HERE, "raw")
+OUT = os.path.join(HERE, "..", "..", "..", "Assets", "_Game", "Resources", "Kit", "Popup")
+MAGIC = (255, 0, 255)
+
+
+def load(name):
+    return Image.open(os.path.join(RAW, name)).convert("RGBA")
+
+
+def cut_bg(im, thresh=40, step=8, seed_test=None):
+    """Transparent background: flood from every border pixel that looks like background."""
+    rgb = im.convert("RGB")
+    w, h = rgb.size
+    seed_test = seed_test or (lambda p: min(p) >= 228)
+    seeds = [(x, 0) for x in range(0, w, step)] + [(x, h - 1) for x in range(0, w, step)] + \
+            [(0, y) for y in range(0, h, step)] + [(w - 1, y) for y in range(0, h, step)]
+    for s in seeds:
+        p = rgb.getpixel(s)
+        if p != MAGIC and seed_test(p):
+            ImageDraw.floodfill(rgb, s, MAGIC, thresh=thresh)
+    mask = Image.new("L", (w, h), 255)
+    mp, rp = mask.load(), rgb.load()
+    for y in range(h):
+        for x in range(w):
+            if rp[x, y] == MAGIC:
+                mp[x, y] = 0
+    # Soft edge: a 2 px ring next to the background fades with its brightness (kills the white halo).
+    ring = mask.filter(ImageFilter.MinFilter(5))
+    src, rg = im.load(), ring.load()
+    for y in range(h):
+        for x in range(w):
+            if mp[x, y] and not rg[x, y]:
+                r, g, b, _ = src[x, y]
+                light = min(r, g, b)
+                if light > 200:
+                    mp[x, y] = max(0, min(255, int((255 - light) * 255 / 55)))
+    out = im.copy()
+    out.putalpha(mask)
+    return out
+
+
+def cut_below(im, thresh=38):
+    """Clears the frame wood / cream showing under a header's ribbon: flood from the bottom row's wood-like pixels.
+    Ribbons (red, purple), the orange plaque and outlines are saturated or dark, so the flood stops at them."""
+    woodish = lambda p: p[0] > 150 and p[0] >= p[1] >= p[2] - 10 and p[0] - p[2] < 140
+    rgb = Image.new("RGB", im.size, MAGIC)
+    rgb.paste(im.convert("RGB"), mask=im.getchannel("A"))
+    w, h = rgb.size
+    for x in range(0, w, 3):
+        for y in (h - 1, h - 2):
+            p = rgb.getpixel((x, y))
+            if p != MAGIC and woodish(p):
+                ImageDraw.floodfill(rgb, (x, y), MAGIC, thresh=thresh)
+    a = im.getchannel("A").copy()
+    ap, rp = a.load(), rgb.load()
+    for y in range(h):
+        for x in range(w):
+            if rp[x, y] == MAGIC:
+                ap[x, y] = 0
+    out = im.copy()
+    out.putalpha(a)
+    return out
+
+
+def trim(im, pad=4):
+    box = im.getchannel("A").getbbox()
+    if not box:
+        return im
+    l, t, r, b = box
+    return im.crop((max(0, l - pad), max(0, t - pad), min(im.width, r + pad), min(im.height, b + pad)))
+
+
+def trim_colour(im, pad=3, spread=45):
+    """Crops to the saturated part (a button without the grey drop shadow the generator painted under it)."""
+    px = im.load()
+    xs, ys = [], []
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a > 128 and max(r, g, b) - min(r, g, b) > spread:
+                xs.append(x)
+                ys.append(y)
+    box = (max(0, min(xs) - pad), max(0, min(ys) - pad), min(im.width, max(xs) + pad + 1), min(im.height, max(ys) + pad + 1))
+    out = im.crop(box)
+    # Whatever light, unsaturated shadow is left at the edges goes transparent.
+    op = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = op[x, y]
+            if a and max(r, g, b) - min(r, g, b) < 18 and min(r, g, b) > 200:
+                op[x, y] = (r, g, b, 0)
+    return out
+
+
+def fit(im, longest):
+    s = longest / max(im.size)
+    return im if s >= 1 else im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+
+
+def hue_shift(im, degrees, sat=1.0, val=1.0):
+    px = im.load()
+    out = im.copy()
+    op = out.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            hh, ss, vv = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if ss > 0.15:  # keep highlights and white text as they are
+                hh = (hh + degrees / 360.0) % 1.0
+            rr, gg, bb = colorsys.hsv_to_rgb(hh, min(1, ss * sat), min(1, vv * val))
+            op[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), a)
+    return out
+
+
+def grey(im, val=0.85):
+    g = ImageOps.grayscale(im.convert("RGB")).convert("RGB")
+    g = Image.eval(g, lambda v: int(v * val + 30))
+    g.putalpha(im.getchannel("A"))
+    return g
+
+
+def save(im, name, longest):
+    os.makedirs(OUT, exist_ok=True)
+    im = fit(im, longest)
+    im.save(os.path.join(OUT, name + ".png"))
+    return im
+
+
+def main():
+    made = {}
+    # Headers (static titles) cut from the finished popups.
+    win = cut_bg(load("win_popup.png"))
+    made["header-victory"] = save(trim(cut_below(win.crop((95, 135, 770, 507)))), "header-victory", 720)
+    lose = cut_bg(load("lose_popup.png"))
+    made["header-defeat"] = save(trim(cut_below(lose.crop((40, 78, 824, 472)))), "header-defeat", 720)
+    sett = cut_bg(load("settings_popup.png"))
+    made["header-settings"] = save(trim(cut_below(sett.crop((195, 148, 655, 394)))), "header-settings", 600)
+
+    # Body: the empty frame's bottom band, a cream stretch, and the band mirrored on top (no ribbon, no bone).
+    frame = cut_bg(load("empty_popup_panel_frame.png")).crop((226, 0, 798, 1024))
+    bottom = frame.crop((0, 760, frame.width, 940))
+    middle = frame.crop((0, 600, frame.width, 700))
+    top = ImageOps.flip(bottom)
+    body = Image.new("RGBA", (frame.width, top.height + middle.height + bottom.height), (0, 0, 0, 0))
+    body.paste(top, (0, 0))
+    body.paste(middle, (0, top.height))
+    body.paste(bottom, (0, top.height + middle.height))
+    made["body"] = save(trim(body, pad=0), "body", 600)
+
+    # Isolated pieces.
+    def piece(src, name, longest):
+        made[name] = save(trim(cut_bg(load(src))), name, longest)
+        return made[name]
+
+    green = save(trim_colour(trim(cut_bg(load("blank_ui_action_button.png")))), "button-green", 512)
+    made["button-green"] = green
+    print("button", green.size)
+    made["button-orange"] = save(hue_shift(green, -72, 1.08, 1.02), "button-orange", 512)
+    made["button-red"] = save(hue_shift(green, -95, 1.0, 1.0), "button-red", 512)
+    star = piece("single_star_icon.png", "star", 256)
+    made["star-empty"] = save(grey(star, 0.7), "star-empty", 256)
+    toggle = piece("single_ui_toggle_switch.png", "toggle-on", 256)
+    made["toggle-off"] = save(grey(ImageOps.mirror(toggle), 0.8), "toggle-off", 256)
+    piece("single_close_button.png", "close", 192)
+    piece("single_home_icon.png", "home", 256)
+    piece("replay_icon_button.png", "replay", 256)
+    piece("play_or_arrow_icon.png", "play", 192)
+    piece("sound_or_speaker_icon.png", "sound", 160)
+    piece("single_settings_gear_icon.png", "gear", 192)
+
+    # Small icons from inside the popups (on tan/cream boxes): flood from the crop's own border colour.
+    near = lambda p: True
+
+    def icon(src_img, box, name, longest=160, thresh=34):
+        raw = src_img.crop(box)
+        made[name] = save(trim(cut_bg(raw, thresh=thresh, step=4, seed_test=near)), name, longest)
+
+    win_raw = load("win_popup.png")
+    icon(win_raw, (248, 718, 350, 792), "reward-coins")
+    icon(win_raw, (385, 720, 475, 795), "reward-bone")
+    icon(win_raw, (518, 718, 610, 790), "reward-trophy")
+    sett_raw = load("settings_popup.png")
+    icon(sett_raw, (198, 440, 250, 488), "icon-music", 96)
+    icon(sett_raw, (198, 594, 252, 645), "icon-vibration", 96)
+    icon(sett_raw, (198, 675, 252, 725), "icon-language", 96)
+
+    # Contact sheet for a visual check.
+    cells = list(made.items())
+    cw, ch = 260, 240
+    cols = 5
+    sheet = Image.new("RGBA", (cols * cw, ((len(cells) + cols - 1) // cols) * ch), (60, 120, 60, 255))
+    d = ImageDraw.Draw(sheet)
+    for i, (name, im) in enumerate(cells):
+        x, y = (i % cols) * cw, (i // cols) * ch
+        t = fit(im, 200)
+        sheet.alpha_composite(t, (x + (cw - t.width) // 2, y + 10 + (200 - t.height) // 2))
+        d.text((x + 6, y + ch - 22), f"{name} {im.width}x{im.height}", fill=(255, 255, 255, 255))
+    sheet.save(os.path.join(HERE, "preview.png"))
+    print("wrote", len(made), "sprites to", os.path.normpath(OUT))
+
+
+if __name__ == "__main__":
+    main()

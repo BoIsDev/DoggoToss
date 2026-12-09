@@ -278,6 +278,13 @@ namespace DoggoToss.Presentation
         /// <summary>"Wave cleared!" over the field as the dock rises (M7 A7).</summary>
         public BannerView ClearBanner { get; private set; }
         /// <summary>Run totals for the Victory summary (M7 A10).</summary>
+        /// <summary>
+        /// M9 Victory stars by HP left [Claude: not in the GD — the Flow design shows three]: ≥70% → 3, ≥35% → 2,
+        /// alive → 1; 0 when Doggo fell.
+        /// </summary>
+        public static int StarsFor(int hp, int maxHp) =>
+            hp <= 0 || maxHp <= 0 ? 0 : hp >= maxHp * 0.7f ? 3 : hp >= maxHp * 0.35f ? 2 : 1;
+
         public int RunKills { get; private set; }
         public int RunLeaks { get; private set; }
         public string VictorySummary => $"{RunKills} defeated · {RunLeaks} got through · {_flow.Run.Coins} {(_flow.Run.Coins == 1 ? "coin" : "coins")}";
@@ -507,9 +514,18 @@ namespace DoggoToss.Presentation
                 if (_resultDelay <= 0f)
                 {
                     bool defeat = _flow != null && _flow.Phase == RunPhase.Defeat;
-                    string title = defeat && _lastLeaker != null ? $"{_resultTitle}\n<size=34>{_lastLeaker} got through</size>"
-                        : !defeat && _flow != null ? $"{_resultTitle}\n<size=30>{VictorySummary}</size>" : _resultTitle;
-                    Result.Show(title, defeat);
+                    Result.Show(new ResultInfo
+                    {
+                        Won = !defeat,
+                        Title = _resultTitle,
+                        Wave = _flow?.Wave ?? 1,
+                        WaveCount = _flow?.WaveCount ?? 5,
+                        Stars = defeat || _flow == null ? 0 : StarsFor(_flow.Run.Hp, _flow.Run.MaxHp),
+                        Coins = _flow?.Run.Coins ?? 0,
+                        Kills = RunKills,
+                        Leaks = RunLeaks,
+                        Cause = defeat && _lastLeaker != null ? $"{_lastLeaker} got through" : null,
+                    });
                     // Settings the player opened during the delay stays usable, above the result.
                     if (Settings.gameObject.activeSelf) Settings.transform.SetAsLastSibling();
                 }

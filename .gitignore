@@ -17,3 +17,7 @@
 .DS_Store
 .superpowers/
 .codegraph/
+
+# Google Flow popup kit: raw 1K downloads (re-fetch from the Flow project linked in tools/kit/flow/process_flow.py)
+tools/kit/flow/raw/
+tools/kit/flow/preview.png

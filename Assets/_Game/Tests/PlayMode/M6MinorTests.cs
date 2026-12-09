@@ -127,7 +127,7 @@ namespace DoggoToss.Tests.PlayMode
             yield return new WaitForSecondsRealtime(0.9f);
             Assert.That(_run.Result.Title, Does.Contain("Defeat").And.Contain("reached wave 1"));
             Assert.That(_run.Result.Title, Does.Contain("Slime got through"), "GD 2: Defeat shows the last cause");
-            Assert.That(_run.Result.PlayAgainLabel, Is.EqualTo("Try again"), "GD 2: Defeat → Try Again");
+            Assert.That(_run.Result.PlayAgainLabel, Is.EqualTo("Try again").IgnoreCase, "GD 2: Defeat → Try Again");
         }
 
         [UnityTest]
