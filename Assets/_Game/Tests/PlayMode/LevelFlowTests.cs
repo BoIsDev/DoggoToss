@@ -166,5 +166,56 @@ namespace DoggoToss.Tests.PlayMode
                         && corners[2].x <= stage[2].x + eps && corners[2].y <= stage[2].y + eps, Is.True,
                 $"the map fits the screen: {corners[0]}..{corners[2]} in {stage[0]}..{stage[2]}");
         }
+            [UnityTest]
+        public IEnumerator Fix_StarsSavedTheMomentTheRunIsWon_AndNextLevelBecomesCurrent()
+        {
+            _boot.Flow.DebugFinish(won: true);
+            Assert.That(_boot.Settings.BestStars(1), Is.GreaterThan(0), "no gap where a restart keeps the unlock but loses the stars");
+            Assert.That(PlayerPrefs.GetInt(GameSettings.StarsKeyPrefix + 1, 0), Is.GreaterThan(0));
+            Assert.That(PlayerPrefs.GetInt(GameSettings.LevelKey, 1), Is.EqualTo(2), "quitting on the result still continues at level 2");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_TappingThePlayingCard_JustClosesTheMap()
+        {
+            var flow = _boot.Flow;
+            _run.LevelMap.Show();
+            yield return null;
+            _run.LevelMap.Card(1).onClick.Invoke();
+            yield return null;
+            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.False);
+            Assert.That(_boot.Flow, Is.SameAs(flow), "the run in progress is kept");
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_LevelChip_StaysInsideTheHudBand_AndTheWavePillOpensTheMapToo()
+        {
+            yield return null;
+            var chip = (RectTransform)_screen.Hud.LevelButton.transform;
+            float bottom = -chip.anchoredPosition.y + chip.sizeDelta.y;
+            Assert.That(bottom, Is.LessThanOrEqualTo(LayoutMath.HudHeight + 0.5f), "clear of the summary line and the detail card");
+            _screen.Hud.WavePill.GetComponent<Button>().onClick.Invoke();
+            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.True, "a bigger target than the small chip");
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_Banner_WaitsForTheTutorial_AndNamesTheTwist()
+        {
+            SettingsTests.ResetPrefs(tutorialDone: false);
+            SceneManager.LoadScene("Prepare");
+            yield return null;
+            yield return null;
+            var run = Object.FindFirstObjectByType<RunScreen>();
+            Assert.That(run.Tutorial.IsShown, Is.True);
+            Assert.That(run.LevelBanner.Showing, Is.False, "the first-run tutorial is not covered");
+            _boot = Object.FindFirstObjectByType<Bootstrap>();
+            _boot.Settings.Unlock(2);
+            _boot.Settings.TutorialDone = true;
+            _boot.PlayLevel(2);
+            yield return null;
+            StringAssert.Contains(Levels.Twist(2), run.LevelBanner.Caption);
+            Assert.That(run.LevelBanner.TextHeight, Is.LessThanOrEqualTo(run.LevelBanner.Box.rect.height - 8f), "three lines inside the ribbon");
+        }
     }
 }

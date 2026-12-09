@@ -35,6 +35,7 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(line, Does.EndWith("(+2 more)"));
             var gdWave3 = EnemyHints.ThreatLine(new[] { b.Enemy('C'), b.Enemy('Q'), b.Enemy('A') });
             Assert.That(gdWave3, Does.StartWith("New: Bat — flying"), "what you must buy for comes first");
+            Assert.That(EnemyHints.ThreatLine(new[] { b.Enemy('B'), b.Enemy('R'), b.Enemy('Q') }), Does.StartWith("New: Raccoon"));
             for (int level = 1; level <= Levels.Count; level++)
             {
                 var seen = new System.Collections.Generic.HashSet<char>();

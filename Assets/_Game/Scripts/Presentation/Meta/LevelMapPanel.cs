@@ -213,7 +213,7 @@ namespace DoggoToss.Presentation
             }
             AudioPlayer.Play(Sfx.Drop);
             Hide();
-            LevelChosen?.Invoke(level);
+            if (!_cards[level - 1].Current) LevelChosen?.Invoke(level); // the PLAYING card just closes the map
         }
     }
 }

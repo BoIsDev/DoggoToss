@@ -39,21 +39,24 @@ namespace DoggoToss.Presentation
         /// <summary>M14: a win opens the next level (remembered at once).</summary>
         void OnPhaseChanged()
         {
-            if (Flow.Phase != RunPhase.Victory || Level >= Levels.Count) return;
-            int before = Settings.UnlockedLevel;
-            Settings.Unlock(Level + 1);
-            if (Settings.UnlockedLevel > before) JustUnlocked = Settings.UnlockedLevel;
+            if (Flow.Phase != RunPhase.Victory) return;
+            // Stars and the unlock are saved together, the moment the run is won (a restart or a kill during the
+            // result delay keeps both — review M14).
+            Settings.RecordStars(Level, RunScreen.StarsFor(Flow.Run.Hp, Flow.Run.MaxHp));
+            if (Level < Levels.Count)
+            {
+                int before = Settings.UnlockedLevel;
+                Settings.Unlock(Level + 1);
+                if (Settings.UnlockedLevel > before) JustUnlocked = Settings.UnlockedLevel;
+                Settings.Level = Level + 1; // quitting on the result screen still continues at the next level
+            }
             SaveSettings();
         }
 
         /// <summary>Result button: after a win the next level (if any), otherwise the same level again.</summary>
         public void PlayAgain()
         {
-            if (Flow.Phase == RunPhase.Victory && Level < Levels.Count)
-            {
-                Settings.Level = Level + 1;
-                SaveSettings();
-            }
+            // After a win Settings.Level already points at the next level; after a loss it is still this one.
             NewRun();
         }
 
@@ -61,6 +64,7 @@ namespace DoggoToss.Presentation
         public void PlayLevel(int level)
         {
             if (level < 1 || level > Settings.UnlockedLevel) return;
+            if (level == Level && Flow != null && Flow.Phase == RunPhase.Prepare) return; // the run being played: keep it
             Settings.Level = level;
             SaveSettings();
             NewRun();

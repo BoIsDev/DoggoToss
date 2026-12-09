@@ -134,8 +134,9 @@ namespace DoggoToss.Presentation
             var boot = Boot;
             int level = boot != null ? boot.Level : 1;
             ClearBanner.Hide();
+            if (Tutorial.IsShown) { LevelBanner.Hide(); return; } // the first-run tutorial talks first (review M14)
             LevelBanner.transform.SetAsLastSibling(); // above the bag and the preview (it takes no taps)
-            LevelBanner.Show($"<size=40>LEVEL {level}</size>\n<size=58>{Levels.Name(level).ToUpperInvariant()}</size>", 2.2f);
+            LevelBanner.Show($"<size=34>LEVEL {level}</size>\n<size=54>{Levels.Name(level).ToUpperInvariant()}</size>\n<size=26>{Levels.Twist(level)}</size>", 2.6f);
         }
 
         /// <summary>First run only (or after "Replay tutorial"), and only while preparing.</summary>
@@ -262,7 +263,8 @@ namespace DoggoToss.Presentation
             Result.Layout(size.x, size.y, l.BattleStatsY - 96f - 12f);
             Settings.Layout(size.x, size.y);
             LevelMap.Layout(size.x, size.y);
-            LevelBanner.Place(size.x / 2f, size.y * 0.42f, Mathf.Min(size.x * 0.84f, 700f), 172f); // over the bag: the field is hidden while preparing
+            LevelBanner.Place(size.x / 2f, size.y * 0.42f, Mathf.Min(size.x - 2 * LayoutMath.Margin, 760f), 190f);
+            LevelBanner.SetFontSize(26); // three sized lines: spacing follows the base size // over the bag: the field is hidden while preparing
         }
 
         RunPhase? _lastPhase;
@@ -501,7 +503,6 @@ namespace DoggoToss.Presentation
                     var boot = Boot;
                     int level = boot != null ? boot.Level : 1;
                     int stars = defeat || _flow == null ? 0 : StarsFor(_flow.Run.Hp, _flow.Run.MaxHp);
-                    if (boot != null && !defeat) { boot.Settings.RecordStars(level, stars); boot.SaveSettings(); }
                     bool next = !defeat && level < Levels.Count;
                     Result.Show(new ResultInfo
                     {

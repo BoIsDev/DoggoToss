@@ -107,8 +107,12 @@ namespace DoggoToss.Presentation
             v.DevButton = UiFactory.Button("Dev", rt, "DEV", ItemPalette.Panel, () => v.DevClicked?.Invoke(), out _);
             v.DevButton.gameObject.SetActive(Debug.isDebugBuild);
             UiSkin.Plaque(v._speed);
+            badge.raycastTarget = true;
+            var waveTap = v._wavePill.gameObject.AddComponent<Button>(); // the whole wave bone opens the map too: a big target
+            waveTap.transition = Selectable.Transition.None;
+            waveTap.onClick.AddListener(() => v.LevelClicked?.Invoke());
             v.LevelButton = UiFactory.Button("Level", rt, "LEVEL 1", ItemPalette.Panel, () => v.LevelClicked?.Invoke(), out v._levelLabel);
-            v._levelLabel.fontSize = 28;
+            v._levelLabel.fontSize = 22;
             v._levelLabel.fontStyle = FontStyle.Bold;
             v._levelLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiSkin.Plaque(v.LevelButton);
@@ -131,8 +135,9 @@ namespace DoggoToss.Presentation
             _hpPillBase = _hpPill.anchoredPosition;
             UiFactory.Place(_wavePill, m + hpW + gap, y - 4f, waveW, PillH + 8f);
             UiFactory.Place(_walletPill, m + hpW + waveW + 2 * gap, y + 6f, walletW, PillH - 12f);
-            float chipW = Mathf.Min(waveW, 190f);
-            UiFactory.Place((RectTransform)LevelButton.transform, m + hpW + gap + (waveW - chipW) / 2f, y + PillH + 8f, chipW, 44f);
+            // A tag hanging from the wave bone, inside the HUD band: clear of the summary line and the detail card.
+            float chipW = Mathf.Min(waveW * 0.8f, 170f), chipH = LayoutMath.HudHeight - (y + PillH - 6f);
+            UiFactory.Place((RectTransform)LevelButton.transform, m + hpW + gap + (waveW - chipW) / 2f, y + PillH - 6f, chipW, chipH);
             float coin = PillH;
             UiFactory.Place((RectTransform)_coinIcon.transform, -coin * 0.12f, -12f, coin, coin);
             UiFactory.Place((RectTransform)_coins.transform, coin * 0.9f, 0f, walletW - coin * 0.9f - 22f, PillH - 12f);
