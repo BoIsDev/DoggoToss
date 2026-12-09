@@ -38,11 +38,8 @@ namespace DoggoToss.Presentation
         public Button ResumeButton { get; private set; }
         public Button RestartButton { get; private set; }
         public bool BattleMode { get; private set; }
-        /// <summary>The first RESTART tap only asks ("SURE?"); the second one restarts.</summary>
-        public bool ConfirmShown { get; private set; }
-        public string RestartLabel => _restartLabel.text;
+        /// <summary>RESTART starts the run over at once (no confirm step — user's call).</summary>
         public event Action RestartRequested;
-        Text _restartLabel;
         public RectTransform Panel => _panel;
         public Sprite HeaderSprite => _header.sprite;
         public string LanguageText => _language.text;
@@ -85,7 +82,7 @@ namespace DoggoToss.Presentation
             p.ReplayTutorial = ResultPanel.PillButton(p._content, "ReplayTutorial", "REPLAY TUTORIAL", "button-orange", p.Replay, out _);
             p.CloseButton = ResultPanel.PillButton(p._panel, "Close", "CLOSE", "button-green", p.Hide, out _);
             p.ResumeButton = ResultPanel.PillButton(p._panel, "Resume", "RESUME", "button-green", p.Hide, out _);
-            p.RestartButton = ResultPanel.PillButton(p._panel, "Restart", "RESTART", "button-orange", p.Restart, out p._restartLabel);
+            p.RestartButton = ResultPanel.PillButton(p._panel, "Restart", "RESTART", "button-orange", p.Restart, out _);
 
             p._header = UiFactory.Image("Header", p._panel, Color.white);
             p._header.sprite = KitArt.Popup("header-settings");
@@ -188,8 +185,6 @@ namespace DoggoToss.Presentation
             ReplayTutorial.interactable = canReplayTutorial;
             _closed = closed;
             BattleMode = battle;
-            ConfirmShown = false;
-            _restartLabel.text = "RESTART";
             CloseButton.gameObject.SetActive(!battle);
             ResumeButton.gameObject.SetActive(battle);
             RestartButton.gameObject.SetActive(battle);
@@ -219,13 +214,6 @@ namespace DoggoToss.Presentation
 
         void Restart()
         {
-            if (!ConfirmShown)
-            {
-                ConfirmShown = true;
-                _restartLabel.text = "SURE?";
-                AudioPlayer.Play(Sfx.Invalid);
-                return;
-            }
             HideSilently();
             RestartRequested?.Invoke();
         }

@@ -33,3 +33,6 @@ Final: minor (deferred): dead placement branch in HudView.SetBattleControls; Bui
 Final: minor (deferred): no tests yet for SURE? reset after resume, popup hidden when a paused battle ends, focus loss → popup.
 GC gate: one run 75/150 frames, rerun 4/4 — second unexplained flake today; investigation spawned as a separate task.
 Suites: EditMode 411/411, PlayMode 165/165.
+
+## M9c — RESTART without confirm (user request)
+The user removed the "SURE?" step: RESTART starts the run over at once. Test Pause_IsTheSettingsPopup_ResumeContinues_RestartIsImmediate updated.
