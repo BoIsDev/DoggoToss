@@ -20,3 +20,16 @@ Final: minor (deferred): FullRunPlaytest comment says "raise music" but the tap 
 Final: minor (deferred): StarsFor doc comment order / float thresholds; Reduce Motion row uses the star icon.
 Final: minor (deferred): process_flow.py — hard-coded crops tied to these renders (no size check), trim_colour fails on an empty selection, cut_below would eat a bone label if a crop is tightened, header frame fragments under the ribbons.
 Suites: EditMode 411/411, PlayMode 165/165, bots 2/2.
+
+## M9b — pause is the Settings popup (user request, 2026-12-09)
+Pause modal removed; pausing a battle (pause square, focus loss) opens Settings in battle mode: RESUME (green) + RESTART (orange) instead of CLOSE; preparing keeps CLOSE. The extra "?" square in battle was removed.
+Ruling: RESTART asks once ("SURE?", second tap restarts) — losing a run to a stray tap is worse than one extra tap — cost: the user may want a single tap.
+Tests rewritten for the new flow (M6Fidelity pause test, M6Minor two tests, SettingsTests, HudStripTests); written after the code, so not seen RED.
+Final: review opus — 0 Critical, 0 Important. Fixed minor #2 (SettingsTests used the now-hidden "?" in battle → PauseButton).
+Final: minor (deferred): Settings opened in prepare mode stays in prepare mode if a battle starts under it (code-only path; the dim blocks Battle for players).
+Final: minor (deferred): first RESTART tap plays the error sound; "SURE?" stays armed while other toggles change.
+Final: minor (deferred): REPLAY TUTORIAL is shown disabled in battle (could be hidden).
+Final: minor (deferred): dead placement branch in HudView.SetBattleControls; BuildPrompt still mentions PauseModal / GD 9.2 modal wording.
+Final: minor (deferred): no tests yet for SURE? reset after resume, popup hidden when a paused battle ends, focus loss → popup.
+GC gate: one run 75/150 frames, rerun 4/4 — second unexplained flake today; investigation spawned as a separate task.
+Suites: EditMode 411/411, PlayMode 165/165.

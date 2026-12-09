@@ -87,8 +87,9 @@ namespace DoggoToss.Tests.PlayMode
             var run = Run;
             run.BattleButton.onClick.Invoke();
             yield return null;
-            run.Hud.SettingsButton.onClick.Invoke();
+            run.Hud.PauseButton.onClick.Invoke(); // in battle the pause square is the way to Settings
             Assert.That(run.Paused, Is.True, "battle waits while settings are open");
+            Assert.That(run.Settings.gameObject.activeSelf, Is.True);
             run.Settings.ResumeButton.onClick.Invoke();
             Assert.That(run.Paused, Is.False);
         }
