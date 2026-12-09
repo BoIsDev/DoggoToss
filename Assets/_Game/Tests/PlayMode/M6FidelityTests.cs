@@ -126,31 +126,32 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator PauseModal_ResumeContinues_RestartConfirms()
+        public IEnumerator Pause_IsTheSettingsPopup_ResumeContinues_RestartConfirms()
         {
             _run.BattleButton.onClick.Invoke();
             yield return null;
             _screen.Hud.PauseButton.onClick.Invoke();
             yield return null;
-            var modal = _run.PauseMenu;
+            var s = _run.Settings;
             Assert.That(_run.Paused, Is.True);
-            Assert.That(modal.gameObject.activeSelf, Is.True, "GD 9.2: pause covers the field with a modal");
-            modal.ResumeButton.onClick.Invoke();
+            Assert.That(s.gameObject.activeSelf, Is.True, "pause opens Settings");
+            Assert.That(s.BattleMode, Is.True);
+            Assert.That(s.ResumeButton.gameObject.activeSelf && s.RestartButton.gameObject.activeSelf, Is.True);
+            Assert.That(s.CloseButton.gameObject.activeSelf, Is.False, "RESUME replaces CLOSE in battle");
+            s.ResumeButton.onClick.Invoke();
             yield return null;
             Assert.That(_run.Paused, Is.False);
-            Assert.That(modal.gameObject.activeSelf, Is.False);
+            Assert.That(s.gameObject.activeSelf, Is.False);
             _screen.Hud.PauseButton.onClick.Invoke();
-            modal.RestartButton.onClick.Invoke();
-            Assert.That(modal.ConfirmShown, Is.True, "GD 9.2: restart asks first");
+            s.RestartButton.onClick.Invoke();
+            Assert.That(s.ConfirmShown, Is.True, "GD 9.2: restart asks first");
+            Assert.That(s.RestartLabel, Is.EqualTo("SURE?"));
             Assert.That(Flow.Phase, Is.EqualTo(RunPhase.Battle));
-            modal.NoButton.onClick.Invoke();
-            Assert.That(modal.ConfirmShown, Is.False);
-            modal.RestartButton.onClick.Invoke();
-            modal.YesButton.onClick.Invoke();
+            s.RestartButton.onClick.Invoke();
             yield return null;
             Assert.That(_boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare));
             Assert.That(_boot.Flow.Wave, Is.EqualTo(1));
-            Assert.That(_run.PauseMenu.gameObject.activeSelf, Is.False);
+            Assert.That(s.gameObject.activeSelf, Is.False);
             Assert.That(_run.Paused, Is.False);
         }
 

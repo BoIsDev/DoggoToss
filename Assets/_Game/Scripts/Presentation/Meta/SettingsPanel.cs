@@ -34,6 +34,15 @@ namespace DoggoToss.Presentation
         public Button ReplayTutorial { get; private set; }
         public Button CloseButton { get; private set; }
         public Button CloseX { get; private set; }
+        /// <summary>In battle the popup is the pause screen: RESUME + RESTART instead of CLOSE.</summary>
+        public Button ResumeButton { get; private set; }
+        public Button RestartButton { get; private set; }
+        public bool BattleMode { get; private set; }
+        /// <summary>The first RESTART tap only asks ("SURE?"); the second one restarts.</summary>
+        public bool ConfirmShown { get; private set; }
+        public string RestartLabel => _restartLabel.text;
+        public event Action RestartRequested;
+        Text _restartLabel;
         public RectTransform Panel => _panel;
         public Sprite HeaderSprite => _header.sprite;
         public string LanguageText => _language.text;
@@ -75,6 +84,8 @@ namespace DoggoToss.Presentation
 
             p.ReplayTutorial = ResultPanel.PillButton(p._content, "ReplayTutorial", "REPLAY TUTORIAL", "button-orange", p.Replay, out _);
             p.CloseButton = ResultPanel.PillButton(p._panel, "Close", "CLOSE", "button-green", p.Hide, out _);
+            p.ResumeButton = ResultPanel.PillButton(p._panel, "Resume", "RESUME", "button-green", p.Hide, out _);
+            p.RestartButton = ResultPanel.PillButton(p._panel, "Restart", "RESTART", "button-orange", p.Restart, out p._restartLabel);
 
             p._header = UiFactory.Image("Header", p._panel, Color.white);
             p._header.sprite = KitArt.Popup("header-settings");
@@ -163,14 +174,25 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_languageChip, cw - 210f, 16f, 202f, RowH - 32f);
             y += RowH + 14f;
             UiFactory.Place((RectTransform)ReplayTutorial.transform, (cw - cw * 0.78f) / 2f, y, cw * 0.78f, ButtonH * 0.9f);
-            UiFactory.Place((RectTransform)CloseButton.transform, (w - w * 0.5f) / 2f, lift + BodyH - Wood / 2f - ButtonH / 2f - 4f, w * 0.5f, ButtonH);
+            float by = lift + BodyH - Wood / 2f - ButtonH / 2f - 4f;
+            UiFactory.Place((RectTransform)CloseButton.transform, (w - w * 0.5f) / 2f, by, w * 0.5f, ButtonH);
+            float half = (w - 3 * 28f) / 2f; // battle: RESUME | RESTART side by side
+            UiFactory.Place((RectTransform)ResumeButton.transform, 28f, by, half, ButtonH);
+            UiFactory.Place((RectTransform)RestartButton.transform, 28f * 2 + half, by, half, ButtonH);
         }
 
         /// <param name="canReplayTutorial">Only while preparing: the hints point at Prepare-screen things.</param>
-        public void Show(Action closed, bool canReplayTutorial = true)
+        /// <param name="battle">Opened over a running battle: it is the pause screen (RESUME / RESTART).</param>
+        public void Show(Action closed, bool canReplayTutorial = true, bool battle = false)
         {
             ReplayTutorial.interactable = canReplayTutorial;
             _closed = closed;
+            BattleMode = battle;
+            ConfirmShown = false;
+            _restartLabel.text = "RESTART";
+            CloseButton.gameObject.SetActive(!battle);
+            ResumeButton.gameObject.SetActive(battle);
+            RestartButton.gameObject.SetActive(battle);
             _header.sprite = KitArt.Popup("header-settings");
             _header.gameObject.SetActive(_header.sprite != null);
             _fallback.gameObject.SetActive(_header.sprite == null);
@@ -186,6 +208,26 @@ namespace DoggoToss.Presentation
             var c = _closed;
             _closed = null;
             c?.Invoke();
+        }
+
+        /// <summary>Closes without the closed callback (a new run replaced the one it belonged to).</summary>
+        public void HideSilently()
+        {
+            _closed = null;
+            gameObject.SetActive(false);
+        }
+
+        void Restart()
+        {
+            if (!ConfirmShown)
+            {
+                ConfirmShown = true;
+                _restartLabel.text = "SURE?";
+                AudioPlayer.Play(Sfx.Invalid);
+                return;
+            }
+            HideSilently();
+            RestartRequested?.Invoke();
         }
 
         void Change(Action<GameSettings> edit)

@@ -82,19 +82,15 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SettingsInBattle_PausesAndRestores()
+        public IEnumerator SettingsInBattle_PausesAndResumes()
         {
             var run = Run;
             run.BattleButton.onClick.Invoke();
             yield return null;
             run.Hud.SettingsButton.onClick.Invoke();
             Assert.That(run.Paused, Is.True, "battle waits while settings are open");
-            run.Settings.CloseButton.onClick.Invoke();
+            run.Settings.ResumeButton.onClick.Invoke();
             Assert.That(run.Paused, Is.False);
-            run.Paused = true;
-            run.Hud.SettingsButton.onClick.Invoke();
-            run.Settings.CloseButton.onClick.Invoke();
-            Assert.That(run.Paused, Is.True, "a battle paused before stays paused");
         }
     }
 }

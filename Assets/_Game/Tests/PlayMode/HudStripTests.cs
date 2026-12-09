@@ -119,9 +119,8 @@ namespace DoggoToss.Tests.PlayMode
             _run.Battle.Sync(_boot.Flow.Battle);
             yield return null;
             Assert.That(_run.Paused, Is.True);
-            Assert.That(hud.SettingsButton.gameObject.activeInHierarchy, Is.True, "paused: settings reachable (mute, reduce motion)");
-            var s = WorldRect((RectTransform)hud.SettingsButton.transform);
-            Assert.That(Shrink(s).Overlaps(Shrink(WorldRect((RectTransform)hud.PauseButton.transform))), Is.False);
+            Assert.That(_run.Settings.gameObject.activeSelf, Is.True, "paused: the pause square opened Settings (mute, reduce motion)");
+            Assert.That(hud.SettingsButton.gameObject.activeInHierarchy, Is.False, "no second square for the same popup");
         }
 
         [UnityTest]

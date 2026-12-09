@@ -73,31 +73,31 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator HudSettings_WhilePaused_HidesThePauseModalUntilClosed()
+        public IEnumerator PausedBattle_ShowsSettings_AnyCloseResumes_PrepareKeepsClose()
         {
             yield return StartPaused();
-            Assert.That(_run.PauseMenu.gameObject.activeSelf, Is.True);
-            _screen.Hud.SettingsButton.onClick.Invoke();
-            yield return null;
+            Assert.That(_run.Settings.gameObject.activeSelf && _run.Settings.BattleMode, Is.True);
+            _screen.Hud.SettingsButton.onClick.Invoke(); // already open: nothing doubles up
             Assert.That(_run.Settings.gameObject.activeSelf, Is.True);
-            Assert.That(_run.PauseMenu.gameObject.activeSelf, Is.False, "one dim at a time");
-            Assert.That(_run.Paused, Is.True);
-            _run.Settings.CloseButton.onClick.Invoke();
+            _run.Settings.CloseX.onClick.Invoke();
             yield return null;
-            Assert.That(_run.Paused, Is.True, "closing settings returns to the pause it came from");
-            Assert.That(_run.PauseMenu.gameObject.activeSelf, Is.True);
+            Assert.That(_run.Paused, Is.False, "the red X resumes too");
+            Assert.That(_run.Settings.gameObject.activeSelf, Is.False);
+            _run.Paused = true;
+            Assert.That(_run.Settings.gameObject.activeSelf, Is.True, "any pause (focus loss too) shows Settings");
+            _run.Paused = false;
+            Assert.That(_run.Settings.gameObject.activeSelf, Is.False);
         }
 
         [UnityTest]
-        public IEnumerator PauseModalSettings_ReturnsToTheModal()
+        public IEnumerator PrepareSettings_HasCloseOnly()
         {
-            yield return StartPaused();
-            _run.PauseMenu.SettingsButton.onClick.Invoke();
+            _screen.Hud.SettingsButton.onClick.Invoke();
             yield return null;
-            Assert.That(_run.PauseMenu.gameObject.activeSelf, Is.False);
-            _run.Settings.CloseButton.onClick.Invoke();
-            yield return null;
-            Assert.That(_run.PauseMenu.gameObject.activeSelf, Is.True);
+            var s = _run.Settings;
+            Assert.That(s.BattleMode, Is.False);
+            Assert.That(s.CloseButton.gameObject.activeSelf, Is.True);
+            Assert.That(s.ResumeButton.gameObject.activeSelf || s.RestartButton.gameObject.activeSelf, Is.False);
         }
 
         [UnityTest]
