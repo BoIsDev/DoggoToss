@@ -1,0 +1,122 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+
+namespace DoggoToss.Core
+{
+    /// <summary>
+    /// M15: a run in Prepare as one line of text, so the app can resume it after the OS closes it. Battles are not saved:
+    /// a run closed mid-battle comes back to that wave's Prepare with the bag it fought with (the battle replays, same seed).
+    /// Format v1: <c>v1|level|wave|hp|coins|seed|nextUid|shopWave|rerolls|shopRng|bag|stash|shop</c>, where
+    /// bag = <c>uid,id,level,invested,x,y;…</c>, stash = <c>slot,uid,id,level,invested;…</c>, shop = <c>id,sold;…</c>.
+    /// Anything unexpected makes <see cref="Restore"/> return null (the game starts fresh), never throw.
+    /// </summary>
+    public static class RunSnapshot
+    {
+        const string Version = "v1";
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        /// <summary>The run as text, or null when it is not preparing (battle, victory, defeat).</summary>
+        public static string Capture(RunFlow flow, int level)
+        {
+            if (flow == null || flow.Phase != RunPhase.Prepare) return null;
+            var run = flow.Run;
+            var sb = new StringBuilder(256);
+            sb.Append(Version).Append('|').Append(level).Append('|').Append(flow.Wave).Append('|').Append(run.Hp).Append('|')
+              .Append(run.Coins).Append('|').Append(flow.RunSeed.ToString(Inv)).Append('|').Append(run.NextUid).Append('|')
+              .Append(flow.Shop.Wave).Append('|').Append(flow.Shop.RerollCount).Append('|').Append(flow.Shop.RngState.ToString(Inv)).Append('|');
+            sb.Append(string.Join(";", run.Bag.Items.OrderBy(i => i.Uid).Select(i =>
+            {
+                run.Bag.TryGetAnchor(i.Uid, out var a);
+                return $"{i.Uid},{i.Def.Id},{i.Level},{i.Invested},{a.X},{a.Y}";
+            })));
+            sb.Append('|');
+            sb.Append(string.Join(";", Enumerable.Range(0, Stash.Capacity).Where(s => !run.Stash.IsEmpty(s)).Select(s =>
+            {
+                var i = run.Stash.Get(s);
+                return $"{s},{i.Uid},{i.Def.Id},{i.Level},{i.Invested}";
+            })));
+            sb.Append('|');
+            sb.Append(string.Join(";", flow.Shop.Cards.Select(c => $"{c.Item?.Id},{(c.Sold ? 1 : 0)}")));
+            return sb.ToString();
+        }
+
+        /// <summary>The saved run, or null for a missing, corrupt, foreign or not-yet-opened-level save.</summary>
+        /// <param name="balanceFor">The balance of a level (Levels.Build).</param>
+        public static RunFlow Restore(string data, Func<int, BalanceDef> balanceFor, int unlockedLevel, out int level)
+        {
+            level = 0;
+            try { return Parse(data, balanceFor, unlockedLevel, out level); }
+            catch (Exception) { level = 0; return null; } // corrupt numbers, unknown ids, bad places: start fresh
+        }
+
+        static RunFlow Parse(string data, Func<int, BalanceDef> balanceFor, int unlockedLevel, out int level)
+        {
+            level = 0;
+            if (string.IsNullOrEmpty(data)) return null;
+            var f = data.Split('|');
+            if (f.Length != 13 || f[0] != Version) return null;
+            int lv = int.Parse(f[1], Inv);
+            if (lv < 1 || lv > Levels.Count || lv > unlockedLevel) return null;
+            var b = balanceFor(lv);
+            int wave = int.Parse(f[2], Inv), hp = int.Parse(f[3], Inv), coins = int.Parse(f[4], Inv);
+            uint seed = uint.Parse(f[5], Inv);
+            int nextUid = int.Parse(f[6], Inv), shopWave = int.Parse(f[7], Inv), rerolls = int.Parse(f[8], Inv);
+            uint rng = uint.Parse(f[9], Inv);
+            if (wave < 1 || wave > b.Combat.RunWaveCount || hp < 1 || coins < 0 || rerolls < 0 || shopWave != wave) return null;
+
+            var run = new RunState(b) { Coins = coins };
+            if (hp > run.MaxHp) return null;
+            run.Hp = hp;
+            int maxUid = 0;
+            foreach (var e in Entries(f[10]))
+            {
+                if (e.Length != 6) return null;
+                var item = Item(b, e[0], e[1], e[2], e[3]);
+                var at = new Cell(int.Parse(e[4], Inv), int.Parse(e[5], Inv));
+                if (!run.Bag.CanPlace(item.Def, at) || run.Bag.Get(item.Uid) != null) return null;
+                run.Bag.Place(item, at);
+                maxUid = Math.Max(maxUid, item.Uid);
+            }
+            foreach (var e in Entries(f[11]))
+            {
+                if (e.Length != 5) return null;
+                int slot = int.Parse(e[0], Inv);
+                if (slot < 0 || slot >= Stash.Capacity || !run.Stash.IsEmpty(slot)) return null;
+                var item = Item(b, e[1], e[2], e[3], e[4]);
+                if (run.Bag.Get(item.Uid) != null || run.Stash.TryFind(item.Uid, out _)) return null;
+                run.Stash.Put(slot, item);
+                maxUid = Math.Max(maxUid, item.Uid);
+            }
+            if (nextUid <= maxUid) return null;
+            run.NextUid = nextUid;
+
+            var cards = Entries(f[12]).ToArray();
+            if (cards.Length != b.Shop.CardCount) return null;
+            var items = new ItemDef[cards.Length];
+            var sold = new bool[cards.Length];
+            for (int i = 0; i < cards.Length; i++)
+            {
+                if (cards[i].Length != 2) return null;
+                items[i] = b.Item(cards[i][0]);
+                sold[i] = cards[i][1] == "1";
+            }
+
+            var flow = RunFlow.Resume(b, seed, run, wave);
+            flow.Shop.Restore(wave, rerolls, items, sold, rng);
+            level = lv;
+            return flow;
+        }
+
+        static System.Collections.Generic.IEnumerable<string[]> Entries(string field) =>
+            field.Length == 0 ? Enumerable.Empty<string[]>() : field.Split(';').Select(e => e.Split(','));
+
+        static ItemInstance Item(BalanceDef b, string uid, string id, string level, string invested)
+        {
+            int u = int.Parse(uid, Inv), l = int.Parse(level, Inv), inv = int.Parse(invested, Inv);
+            if (u < 1 || l < 1 || l > ItemInstance.MaxLevel || inv < 0) throw new FormatException("item");
+            return new ItemInstance(u, b.Item(id), l, inv);
+        }
+    }
+}

@@ -12,6 +12,9 @@ namespace DoggoToss.Core
 
         int _nextUid = 1;
 
+        /// <summary>M15 run save: the uid the next new item gets.</summary>
+        internal int NextUid { get => _nextUid; set => _nextUid = value; }
+
         public RunState(BalanceDef balance)
         {
             Balance = balance;

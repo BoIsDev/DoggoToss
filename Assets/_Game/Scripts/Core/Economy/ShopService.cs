@@ -82,6 +82,19 @@ namespace DoggoToss.Core
             return true;
         }
 
+        /// <summary>M15 run save: the shop RNG's position.</summary>
+        internal uint RngState => _rng.State;
+
+        /// <summary>M15 run save: puts back a saved shop (cards, sold marks, rerolls this Prepare, RNG position).</summary>
+        internal void Restore(int wave, int rerolls, ItemDef[] items, bool[] sold, uint rng)
+        {
+            Wave = wave;
+            RerollCount = rerolls;
+            for (int i = 0; i < _cards.Length; i++) _cards[i] = new ShopCard { Item = items[i], Sold = sold[i] };
+            _rng.State = rng;
+            Changed?.Invoke();
+        }
+
         void Fill(int wave)
         {
             var pool = PoolFor(wave);
