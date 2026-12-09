@@ -76,17 +76,17 @@ namespace DoggoToss.Tests.Presentation
         [Test]
         public void CachedLookups_DoNotAllocate()
         {
-            // Called on every spawn/throw mid-battle (prompt §11: 0 B GC per frame).
+            // Called on every spawn/throw mid-battle (prompt §11: 0 B GC per frame). '?' keeps the procedural fallback covered (M13: A has kit art).
             ProceduralArt.Item("kibble-bag"); ProceduralArt.Enemy('A'); ProceduralArt.Silhouette('A'); ProceduralArt.Doggo(1);
-            GameArt.Item("kibble-bag", 2); GameArt.Enemy('A'); GameArt.EnemyFlash('A'); GameArt.Item("frisbee", 3);
+            GameArt.Item("kibble-bag", 2); GameArt.Enemy('?'); GameArt.EnemyFlash('?'); GameArt.Item("frisbee", 3);
             NoAlloc(() => { ProceduralArt.Item("kibble-bag"); });
             NoAlloc(() => { ProceduralArt.Enemy('A'); });
             NoAlloc(() => { ProceduralArt.Silhouette('A'); });
             NoAlloc(() => { ProceduralArt.Doggo(1); });
             NoAlloc(() => { var _ = ProceduralArt.Particle; var __ = ProceduralArt.Shadow; });
             NoAlloc(() => { GameArt.Item("kibble-bag", 2); });
-            NoAlloc(() => { GameArt.Enemy('A'); });
-            NoAlloc(() => { GameArt.EnemyFlash('A'); });
+            NoAlloc(() => { GameArt.Enemy('?'); });
+            NoAlloc(() => { GameArt.EnemyFlash('?'); });
             NoAlloc(() => { GameArt.Item("frisbee", 3); });
         }
     }

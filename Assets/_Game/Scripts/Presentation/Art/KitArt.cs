@@ -28,7 +28,11 @@ namespace DoggoToss.Presentation
         static Sprite[] _idle, _throw, _gui;
         static Sprite _ground;
 
-        static readonly string[] KitItemIds = { "tennis-ball", "bone-boomerang", "frisbee", "fish-toy", "banana-peel", "water-balloon", "bone-biscuit" };
+        static readonly string[] KitItemIds =
+        {
+            "tennis-ball", "bone-boomerang", "frisbee", "fish-toy", "banana-peel", "water-balloon", "bone-biscuit",
+            "rubber-chicken", "kibble-bag", "mud-ball", "rope-knot", "treat-jar", // M13: Google Flow (tools/kit/flow/process_sheets.py)
+        };
 
         static readonly string[] GuiFiles =
         {
@@ -75,6 +79,12 @@ namespace DoggoToss.Presentation
                 case 'C': return "chicken";
                 case 'T': return "turtle";
                 case 'K': return "gorilla";
+                case 'A': return "bat";          // M13 Google Flow art from here on
+                case 'Q': return "raccoon";
+                case 'O': return "boar";
+                case 'F': return "fish";
+                case 'I': return "ice-cube";
+                case 'P': case 'p': return "slime-purple";
                 default: return null;
             }
         }
@@ -84,7 +94,7 @@ namespace DoggoToss.Presentation
         /// <summary>Loads every kit enemy (and builds its flash) up front, so nothing stalls mid-battle.</summary>
         public static void PrewarmEnemies()
         {
-            foreach (var c in "BRMmCTK") LoadEnemy(c);
+            foreach (var c in "BRMmCTKAQOFIPp") LoadEnemy(c);
         }
 
         public static Sprite Enemy(char code)
@@ -106,7 +116,14 @@ namespace DoggoToss.Presentation
             EnemyLoaded[code] = true;
             var file = EnemyFile(code);
             if (file == null) return;
-            if (code == 'm') { LoadEnemy('M'); Enemies[code] = Enemies['M']; Flashes[code] = Flashes['M']; return; }
+            if (code == 'm' || code == 'p')
+            {
+                char parent = char.ToUpperInvariant(code); // summoned monkeys and split slimes share their parent's art
+                LoadEnemy(parent);
+                Enemies[code] = Enemies[parent];
+                Flashes[code] = Flashes[parent];
+                return;
+            }
             var s = Resources.Load<Sprite>("Kit/Enemies/" + file);
             Enemies[code] = s;
             if (s != null) Flashes[code] = Resources.Load<Sprite>("Kit/Enemies/" + file + "-flash");

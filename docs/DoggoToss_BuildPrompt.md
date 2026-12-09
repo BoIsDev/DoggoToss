@@ -12,7 +12,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`): bước 1 xong; đang ở **bước 2 — vertical slice 5 level, chốt UI/visual**. Đã merge: M7c (shop chạm-là-mua, thanh chỉ số, dải quảng cáo), M9/M9b/M9c (popup Thắng/Thua/Settings theo Google Flow; pause = Settings có RESUME/RESTART), M10 (xem trước wave 2B, bóng NEW). **1 level = 1 run 5 wave** (L1 = GD). Việc tiếp: soạn tay L2–5 + tiến trình mở level (bước 2–3); art còn thiếu (Chicken/Rope/Mud/Kibble/Jar; Flow Nano Banana 3 hết lượt tới ~09:00 10/12); điều tra bài đo GC thất thường (chip đã tạo). Bộ sinh 20 level + tuner ở branch `m8/levels` (bước 7–8) |
+| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`): bước 1 xong; đang ở **bước 2 — vertical slice 5 level, chốt UI/visual**. Đã merge: M7c (shop chạm-là-mua, thanh chỉ số, dải quảng cáo), M9/M9b/M9c (popup Thắng/Thua/Settings theo Google Flow; pause = Settings có RESUME/RESTART), M10 (xem trước wave 2B, bóng NEW), M13 (art Google Flow cho 5 đồ chơi × 4 cấp + 6 quái). **1 level = 1 run 5 wave** (L1 = GD). Việc tiếp: soạn tay L2–5 + tiến trình mở level (bước 2–3); điều tra bài đo GC thất thường (chip đã tạo). Bộ sinh 20 level + tuner ở branch `m8/levels` (bước 7–8) |
 | Milestone | M1–M4d + M5a + M6 + M6b + **M7** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-10** — M13: art Google Flow (Nano Banana 2.1, vì Nano Banana 3 hết lượt) cho Rubber Chicken/Kibble Bag/Mud Ball/Rope Knot/Treat Jar (4 cấp mỗi món) và Dơi/Gấu mèo/Heo rừng/Cá nhảy/Cục đá/Slime tím (slime con dùng chung ảnh, vẽ nhỏ hơn). Bỏ icon chữ tạm. Script `tools/kit/flow/process_sheets.py`. Ảnh `docs/superpowers/evidence/m13/`.
 
 - **2026-12-10** — M12c: số sát thương không còn đè banner boss (đẩy xuống dưới banner khi banner hiện); popup Pause ôm sát các hàng. Ảnh `docs/superpowers/evidence/m12c/`. PlayMode 184/184.
 

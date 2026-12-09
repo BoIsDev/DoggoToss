@@ -46,13 +46,13 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator FallbackItem_KeepsProceduralIconAndLabel()
+        public IEnumerator FlowItem_ShowsKitIconWithoutTextLabel()
         {
             var kibble = _screen.Service.AddToStash(_screen.Run.Balance.Item("kibble-bag"));
             yield return null;
             var view = _screen.ViewOf(kibble.Uid);
-            Assert.That(view.IconSprite, Is.SameAs(ProceduralArt.Item("kibble-bag")));
-            Assert.That(view.LabelShown, Is.True);
+            Assert.That(view.IconSprite, Is.SameAs(KitArt.Item("kibble-bag", 1)), "M13 Flow art");
+            Assert.That(view.LabelShown, Is.False, "no placeholder text icon");
         }
 
         [UnityTest]
@@ -149,7 +149,7 @@ namespace DoggoToss.Tests.PlayMode
         {
             _run.BattleButton.onClick.Invoke();
             yield return null;
-            foreach (var code in "BRMCTK") Assert.That(KitArt.IsEnemyLoaded(code), Is.True, $"{code} loaded before it walks in");
+            foreach (var code in "BRMCTKAQOFIPp") Assert.That(KitArt.IsEnemyLoaded(code), Is.True, $"{code} loaded before it walks in");
         }
     }
 }

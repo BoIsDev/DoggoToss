@@ -106,19 +106,18 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator InBattle_ItemNamesSitAboveTheCooldownBar()
+        public IEnumerator InBattle_FlowArtItemShowsNoPlaceholderName()
         {
             foreach (var uid in Flow.Run.Bag.Items.Select(i => i.Uid).ToList()) Flow.Inventory.Sell(uid);
             foreach (var uid in Flow.Run.Stash.Items.Select(i => i.Uid).ToList()) Flow.Inventory.Sell(uid);
-            var kibble = _screen.Service.AddToStash(Flow.Balance.Item("kibble-bag")); // placeholder art: name shown
+            var kibble = _screen.Service.AddToStash(Flow.Balance.Item("kibble-bag")); // M13: was placeholder art with its name
             Assert.That(_screen.Service.Drop(kibble.Uid, DropTarget.Bag(new Cell(0, 0))).Ok, Is.True);
             yield return null;
             _run.BattleButton.onClick.Invoke();
             yield return null;
             var v = _screen.ViewOf(kibble.Uid);
-            Assert.That(v.LabelShown, Is.True);
+            Assert.That(v.LabelShown, Is.False, "the Flow art replaces the text icon");
             Assert.That(v.CooldownVisible, Is.True);
-            Assert.That(v.LabelBottom, Is.LessThanOrEqualTo(v.CooldownTop + Eps), "the bar does not cut the name");
         }
 
         [UnityTest]
