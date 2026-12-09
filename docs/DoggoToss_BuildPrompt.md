@@ -12,7 +12,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`): bước 1 xong; đang ở **bước 2 — vertical slice 5 level, chốt UI/visual**. M7c (shop chạm-là-mua, thanh chỉ số ba lô, dải quảng cáo) đã merge. **Chờ người dùng chốt định nghĩa "level"** (đề xuất: 1 level = 1 run 5 wave; L1 = GD, L2–5 soạn tay theo chủ đề). 20 level + tuner tự cân bằng đã làm sớm → cất ở branch `m8/levels` (thuộc bước 7–8) |
+| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`): bước 1 xong; đang ở **bước 2 — vertical slice 5 level, chốt UI/visual**. Đã merge: M7c (shop chạm-là-mua, thanh chỉ số ba lô, dải quảng cáo), M9 (popup Thắng/Thua/Settings theo Google Flow). **Đã chốt: 1 level = 1 run 5 wave** (L1 = GD). Việc tiếp: soạn tay L2–5 theo chủ đề + tiến trình mở level (bước 2–3); art còn thiếu (Chicken/Rope/Mud/Kibble/Jar). Bộ sinh 20 level + tuner cất ở branch `m8/levels` (bước 7–8, chưa dùng) |
 | Milestone | M1–M4d + M5a + M6 + M6b + **M7** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
