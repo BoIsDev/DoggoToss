@@ -102,6 +102,9 @@ namespace DoggoToss.Core
             }
         }
 
+        /// <summary>Tests: ends the run now as a win or a loss (result/level flow without playing five waves).</summary>
+        internal void DebugFinish(bool won) => SetPhase(won ? RunPhase.Victory : RunPhase.Defeat);
+
         void SetPhase(RunPhase phase)
         {
             Phase = phase;

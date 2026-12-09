@@ -44,6 +44,7 @@ namespace DoggoToss.Presentation
         Text _playLabel;
         /// <summary>GD 2: "Play again" after Victory, "Try again" after Defeat.</summary>
         public string PlayAgainLabel => _playLabel.text;
+        public string PlayLabel => _playLabel.text;
         public bool BoxShown => _box.gameObject.activeSelf;
         Image _dim;
         Confetti _confetti;
@@ -68,10 +69,11 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)PlayAgain.transform, (_w - 420f) / 2f, y, 420, 96);
         }
 
-        public void Show(string title, bool defeat = false)
+        /// <param name="next">M8: a win with a level after this one — the button plays it.</param>
+        public void Show(string title, bool defeat = false, bool next = false)
         {
             _title.text = title;
-            _playLabel.text = defeat ? "Try again" : "Play again";
+            _playLabel.text = defeat ? "Try again" : next ? "Next level" : "Play again";
             _box.gameObject.SetActive(true);
             _dim.color = new Color(0f, 0f, 0f, 0.45f);
             _dim.raycastTarget = true;

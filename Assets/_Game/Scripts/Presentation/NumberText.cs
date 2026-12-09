@@ -25,6 +25,11 @@ namespace DoggoToss.Presentation
         public static string Plus(int n) => Get(ref _plus, "+", n);
         public static string Minus(int n) => Get(ref _minus, "-", n);
 
+        static readonly string[] _levels = new string[Core.Levels.Count + 1];
+        /// <summary>"LEVEL n" for the HUD (rendered every HUD refresh, so cached).</summary>
+        public static string Level(int n) =>
+            n >= 0 && n < _levels.Length ? _levels[n] ??= "LEVEL " + n : "LEVEL " + n;
+
         /// <summary>Builds the tables now (scene load) instead of on the first hit.</summary>
         public static void Prewarm()
         {

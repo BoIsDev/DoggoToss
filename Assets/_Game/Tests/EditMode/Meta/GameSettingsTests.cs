@@ -61,5 +61,30 @@ namespace DoggoToss.Tests.Meta
             Assert.That(back.ReduceMotion, Is.True);
             Assert.That(back.TutorialDone, Is.True);
         }
+
+        [Test]
+        public void Level_DefaultsToOne_ClampsToUnlocked_AndPersists()
+        {
+            var store = new MemoryStore();
+            var s = GameSettings.Load(store);
+            Assert.That(s.Level, Is.EqualTo(1));
+            Assert.That(s.UnlockedLevel, Is.EqualTo(1));
+            s.Level = 3;
+            Assert.That(s.Level, Is.EqualTo(1), "locked levels can't be picked");
+            s.Unlock(4);
+            s.Level = 3;
+            Assert.That(s.Level, Is.EqualTo(3));
+            s.Unlock(2);
+            Assert.That(s.UnlockedLevel, Is.EqualTo(4), "unlocking never goes backwards");
+            s.Unlock(99);
+            Assert.That(s.UnlockedLevel, Is.EqualTo(Levels.Count));
+            s.Level = 0;
+            Assert.That(s.Level, Is.EqualTo(1));
+            s.Level = 7;
+            s.Save(store);
+            var back = GameSettings.Load(store);
+            Assert.That(back.UnlockedLevel, Is.EqualTo(Levels.Count));
+            Assert.That(back.Level, Is.EqualTo(7));
+        }
     }
 }

@@ -187,7 +187,7 @@ namespace DoggoToss.Presentation
             // Behind everything and outside the safe-area stage, so notch and home-indicator bands show meadow too.
             Arena = ArenaBackground.Create(stage.GetComponentInParent<Canvas>().rootCanvas.transform, KitArt.Meadow);
             Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
-            Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().NewRun());
+            Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().PlayAgain());
             _screen.LaidOut += Relayout;
             Coins = CoinFly.Create(stage);
             ClearBanner = BannerView.Create(stage, "WaveCleared");
@@ -403,6 +403,8 @@ namespace DoggoToss.Presentation
             if (_flow == null) return;
             var hud = _screen.Hud;
             hud.SetWave(_flow.Wave, _flow.WaveCount);
+            var lb = GetComponentInParent<Bootstrap>();
+            hud.SetLevel(lb != null ? lb.Level : 1);
             hud.SetBattleControls(_flow.Phase == RunPhase.Battle, _paused, Speed);
             hud.Render(_flow.Run);
         }
@@ -502,7 +504,8 @@ namespace DoggoToss.Presentation
                     bool defeat = _flow != null && _flow.Phase == RunPhase.Defeat;
                     string title = defeat && _lastLeaker != null ? $"{_resultTitle}\n<size=34>{_lastLeaker} got through</size>"
                         : !defeat && _flow != null ? $"{_resultTitle}\n<size=30>{VictorySummary}</size>" : _resultTitle;
-                    Result.Show(title, defeat);
+                    var boot = GetComponentInParent<Bootstrap>();
+                    Result.Show(title, defeat, next: !defeat && boot != null && boot.Level < Levels.Count);
                     // Settings the player opened during the delay stays usable, above the result.
                     if (Settings.gameObject.activeSelf) Settings.transform.SetAsLastSibling();
                 }

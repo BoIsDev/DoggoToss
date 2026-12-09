@@ -9,6 +9,8 @@ namespace DoggoToss.Core
         public const string SfxKey = "dt.sfx";
         public const string ReduceMotionKey = "dt.reduceMotion";
         public const string TutorialDoneKey = "dt.tutorialDone";
+        public const string LevelKey = "dt.level";
+        public const string UnlockedKey = "dt.unlocked";
         public const float DefaultMusic = 0.3f;
         public const float DefaultSfx = 0.7f;
 
@@ -19,6 +21,20 @@ namespace DoggoToss.Core
         public bool ReduceMotion { get; set; }
         public bool TutorialDone { get; set; }
 
+        int _unlocked = 1, _level = 1;
+
+        /// <summary>M8: highest level opened by winning (1..Levels.Count). Never goes backwards.</summary>
+        public int UnlockedLevel => _unlocked;
+
+        /// <summary>M8: the level the next run plays — any opened level.</summary>
+        public int Level
+        {
+            get => _level;
+            set => _level = Math.Max(1, Math.Min(_unlocked, value));
+        }
+
+        public void Unlock(int level) => _unlocked = Math.Max(_unlocked, Levels.Clamp(level));
+
         static float Snap(float v, float fallback)
         {
             if (float.IsNaN(v) || float.IsInfinity(v)) return fallback;
@@ -27,13 +43,19 @@ namespace DoggoToss.Core
             return (float)Math.Round(v * 10f) / 10f;
         }
 
-        public static GameSettings Load(ISettingsStore store) => new GameSettings
+        public static GameSettings Load(ISettingsStore store)
         {
-            MusicVolume = store.GetFloat(MusicKey, DefaultMusic),
-            SfxVolume = store.GetFloat(SfxKey, DefaultSfx),
-            ReduceMotion = store.GetInt(ReduceMotionKey, 0) != 0,
-            TutorialDone = store.GetInt(TutorialDoneKey, 0) != 0,
-        };
+            var s = new GameSettings
+            {
+                MusicVolume = store.GetFloat(MusicKey, DefaultMusic),
+                SfxVolume = store.GetFloat(SfxKey, DefaultSfx),
+                ReduceMotion = store.GetInt(ReduceMotionKey, 0) != 0,
+                TutorialDone = store.GetInt(TutorialDoneKey, 0) != 0,
+            };
+            s.Unlock(store.GetInt(UnlockedKey, 1));
+            s.Level = store.GetInt(LevelKey, 1);
+            return s;
+        }
 
         public void Save(ISettingsStore store)
         {
@@ -41,6 +63,8 @@ namespace DoggoToss.Core
             store.SetFloat(SfxKey, _sfx);
             store.SetInt(ReduceMotionKey, ReduceMotion ? 1 : 0);
             store.SetInt(TutorialDoneKey, TutorialDone ? 1 : 0);
+            store.SetInt(UnlockedKey, _unlocked);
+            store.SetInt(LevelKey, _level);
         }
     }
 }

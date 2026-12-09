@@ -117,6 +117,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_hpPill, m, y, hpW, PillH);
             _hpPillBase = _hpPill.anchoredPosition;
             UiFactory.Place(_wavePill, m + hpW + gap, y - 4f, waveW, PillH + 8f);
+            PlaceLevel();
             UiFactory.Place(_walletPill, m + hpW + waveW + 2 * gap, y + 6f, walletW, PillH - 12f);
             float coin = PillH;
             UiFactory.Place((RectTransform)_coinIcon.transform, -coin * 0.12f, -12f, coin, coin);
@@ -269,6 +270,33 @@ namespace DoggoToss.Presentation
         public bool LowHpGlowing => _fillImage != null && _fillImage.color != _fillBase;
 
         public void SetWave(int wave, int count) => _wave.text = $"WAVE {wave}/{count}";
+
+        Text _level;
+        /// <summary>M8: "LEVEL n" under the wave pill.</summary>
+        public string LevelLabel => _level.text;
+
+        public void SetLevel(int level)
+        {
+            if (_level == null)
+            {
+                _level = UiFactory.Text("Level", transform, "", 26, TextAnchor.MiddleCenter, Color.white);
+                _level.fontStyle = FontStyle.Bold;
+                _level.raycastTarget = false;
+                var o = _level.gameObject.AddComponent<Outline>();
+                o.effectColor = new Color32(0x5A, 0x34, 0x18, 0xFF);
+                o.effectDistance = new Vector2(2f, -2f);
+                PlaceLevel();
+            }
+            string text = NumberText.Level(level);
+            if (_level.text != text) _level.text = text;
+        }
+
+        void PlaceLevel()
+        {
+            if (_level == null || _wavePill == null) return;
+            var p = _wavePill;
+            UiFactory.Place((RectTransform)_level.transform, p.anchoredPosition.x, -p.anchoredPosition.y + p.sizeDelta.y + 2f, p.sizeDelta.x, 30f);
+        }
 
         /// <summary>Battle shows pause (and dev speed) in the square; preparing shows "?" (Settings) there.</summary>
         public void SetBattleControls(bool visible, bool paused, float speed)
