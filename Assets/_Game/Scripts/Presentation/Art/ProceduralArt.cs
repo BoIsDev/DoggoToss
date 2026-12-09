@@ -361,6 +361,23 @@ namespace DoggoToss.Presentation
                 return c.ToSprite("stat" + kind);
             });
 
+        static Sprite _motion;
+
+        /// <summary>M12 Settings "Reduce Motion" row: a ball with three speed lines, in the kit's brown.</summary>
+        public static Sprite MotionIcon => _motion != null ? _motion : _motion = Cached("motion-icon", () =>
+        {
+            var c = new Canvas32(64, 64);
+            var ink = new Color(0.35f, 0.2f, 0.09f, 1f);
+            c.Circle(42, 32, 15, ink);
+            c.Circle(42, 32, 10, new Color(0.96f, 0.62f, 0.25f, 1f));
+            for (int i = 0; i < 3; i++)
+            {
+                float y = 20 + i * 12, len = i == 1 ? 22 : 16;
+                c.Polygon(ink, new Vector2(22 - len, y - 2.5f), new Vector2(22, y - 2.5f), new Vector2(22, y + 2.5f), new Vector2(22 - len, y + 2.5f));
+            }
+            return c.ToSprite("motion-icon");
+        });
+
         static Sprite _statusStrip;
         static readonly Sprite[] _status = new Sprite[5];
 

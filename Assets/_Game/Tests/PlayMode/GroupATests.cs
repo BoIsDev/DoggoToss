@@ -146,5 +146,32 @@ namespace DoggoToss.Tests.PlayMode
             var bubble = World((RectTransform)_run.Tutorial.transform.Find("Bubble"));
             Assert.That(bubble.Overlaps(World((RectTransform)_run.WavePanel.Badge.transform)), Is.False, "the badge leaves the bubble readable");
         }
+
+        // ---- M12 (groups B–E)
+        [UnityTest]
+        public IEnumerator Settings_ReduceMotionHasItsOwnIcon_ReplayTutorialHiddenInBattle()
+        {
+            _run.Hud.SettingsButton.onClick.Invoke();
+            yield return null;
+            var s = _run.Settings;
+            var icon = s.ReduceMotionToggle.transform.parent.Find("Icon").GetComponent<Image>();
+            Assert.That(icon.sprite, Is.Not.Null);
+            Assert.That(icon.sprite, Is.Not.SameAs(KitArt.Popup("star")), "not the star any more");
+            s.CloseButton.onClick.Invoke();
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            _run.Paused = true;
+            Assert.That(s.ReplayTutorial.gameObject.activeSelf, Is.False, "no dead button on the pause screen");
+        }
+
+        [UnityTest]
+        public IEnumerator PreviewTag_StaysInsideThePanel()
+        {
+            yield return null;
+            var p = _run.WavePanel;
+            var panel = World((RectTransform)p.transform);
+            var tag = World(p.PreviewTagRect);
+            Assert.That(tag.yMax, Is.LessThanOrEqualTo(panel.yMax + 0.01f));
+        }
     }
 }
