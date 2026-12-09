@@ -11,7 +11,7 @@ namespace DoggoToss.Editor
     /// Batch builds into Builds/ (git-ignored):
     /// Unity -batchmode -quit -projectPath . -executeMethod DoggoToss.Editor.BuildTool.AndroidDev
     /// AndroidDev = development + profiler (M5b device profiling); AndroidRelease; ExportIos = Xcode project;
-    /// WindowsDev = Builds/Windows/DoggoToss.exe for playtesting on a PC.
+    /// WindowsDev = Builds/Windows/DoggoToss.exe, MacDev = Builds/Mac/DoggoToss.app for playtesting on a desktop.
     /// </summary>
     public static class BuildTool
     {
@@ -34,7 +34,12 @@ namespace DoggoToss.Editor
         /// IL2CPP for Windows only builds on Windows. Portrait window 540×960, resizable; the player settings it
         /// changes are put back afterwards so other standalone runs (player GC gate) are unaffected.
         /// </summary>
-        public static void WindowsDev()
+        public static void WindowsDev() => DesktopDev(BuildTarget.StandaloneWindows64, $"{OutputDir}/Windows/DoggoToss.exe");
+
+        /// <summary>Same portrait playtest build for macOS: Builds/Mac/DoggoToss.app.</summary>
+        public static void MacDev() => DesktopDev(BuildTarget.StandaloneOSX, $"{OutputDir}/Mac/DoggoToss.app");
+
+        static void DesktopDev(BuildTarget target, string path)
         {
             var standalone = NamedBuildTarget.Standalone;
             var backend = PlayerSettings.GetScriptingBackend(standalone);
@@ -48,7 +53,7 @@ namespace DoggoToss.Editor
                 PlayerSettings.defaultScreenWidth = 540;
                 PlayerSettings.defaultScreenHeight = 960;
                 PlayerSettings.resizableWindow = true;
-                Build(BuildTarget.StandaloneWindows64, $"{OutputDir}/Windows/DoggoToss.exe", BuildOptions.Development, exit: false);
+                Build(target, path, BuildOptions.Development, exit: false);
             }
             finally
             {
