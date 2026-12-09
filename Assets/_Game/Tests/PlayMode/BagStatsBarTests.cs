@@ -80,5 +80,19 @@ namespace DoggoToss.Tests.PlayMode
             var bag = World(_screen.Backpack.Rect);
             Assert.That(World((RectTransform)_run.StatsBar.transform).yMin, Is.GreaterThanOrEqualTo(bag.yMax - 0.01f));
         }
+
+        [UnityTest]
+        public IEnumerator ViewBag_PlayAgainClearsTheStatsRow()
+        {
+            Flow.Run.Hp = 1;
+            _run.BattleButton.onClick.Invoke();
+            Flow.Battle.DebugPlaceEnemy('C', 0.98f, 0); // leaks at once: Defeat
+            for (int i = 0; i < 60 * 200 && Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);
+            Assert.That(Flow.Phase, Is.EqualTo(RunPhase.Defeat));
+            yield return new WaitForSecondsRealtime(0.9f);
+            _run.Result.ViewBag.onClick.Invoke();
+            yield return null;
+            Assert.That(World((RectTransform)_run.Result.PlayAgain.transform).Overlaps(World((RectTransform)_run.StatsBar.transform)), Is.False);
+        }
     }
 }

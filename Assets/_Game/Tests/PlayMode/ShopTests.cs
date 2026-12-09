@@ -94,6 +94,33 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LongPressReleasedOffTheCard_NextTapStillBuys()
+        {
+            var card = _run.Shop.CardButton(0).gameObject;
+            var data = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            ExecuteEvents.Execute(card, data, ExecuteEvents.pointerDownHandler);
+            yield return new WaitForSecondsRealtime(ShopView.HoldSeconds + 0.15f);
+            ExecuteEvents.Execute(card, data, ExecuteEvents.pointerUpHandler); // lifted off the card: no click follows
+            yield return null;
+            ExecuteEvents.Execute(card, data, ExecuteEvents.pointerDownHandler); // a real, quick tap later
+            ExecuteEvents.Execute(card, data, ExecuteEvents.pointerUpHandler);
+            _run.Shop.CardButton(0).onClick.Invoke();
+            yield return null;
+            Assert.That(Flow.Run.Coins, Is.EqualTo(12), "the later tap buys");
+        }
+
+        [UnityTest]
+        public IEnumerator TouchDown_DoesNotFlashTheInfo_MouseHoverDoes()
+        {
+            _run.Shop.PointerEnter(1, touch: true);
+            yield return null;
+            Assert.That(_screen.Detail.gameObject.activeSelf, Is.False, "touch: info only after a long press");
+            _run.Shop.PointerEnter(1, touch: false);
+            yield return null;
+            Assert.That(_screen.Detail.gameObject.activeSelf, Is.True, "mouse hover shows it");
+        }
+
+        [UnityTest]
         public IEnumerator Reroll_ChangesCost()
         {
             _run.Shop.RerollButton.onClick.Invoke();

@@ -58,5 +58,15 @@ namespace DoggoToss.Tests.Core
             At("frisbee", 2, 2);
             Assert.That(BagStats.Of(_run.Bag, _b).AntiAir, Is.EqualTo(1));
         }
+
+        [Test]
+        public void KibbleBag_CountsEveryPellet()
+        {
+            var k = _b.Item("kibble-bag");
+            At("kibble-bag", 0, 0);
+            float pellets = k.LevelStat(StatKeys.Pellets, 1);
+            Assert.That(pellets, Is.GreaterThan(1f));
+            Assert.That(BagStats.Of(_run.Bag, _b).Damage, Is.EqualTo(k.BaseDamage * BalanceDef.LevelMultiplier(1) * pellets).Within(1e-3f));
+        }
     }
 }

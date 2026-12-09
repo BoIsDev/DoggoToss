@@ -62,9 +62,9 @@ namespace DoggoToss.Presentation
                 UiFactory.Stretch((RectTransform)soldText.transform);
                 v._sold[i] = sold.gameObject;
                 var relay = v._cards[i].gameObject.AddComponent<PointerRelay>();
-                relay.Enter = () => v.Hover(index, true);
-                relay.Exit = () => v.Hover(index, false);
-                relay.Down = () => v._held[index] = 0f;
+                relay.Enter = touch => v.PointerEnter(index, touch);
+                relay.Exit = touch => { if (!touch) v.Hover(index, false); };
+                relay.Down = () => { v._held[index] = 0f; v._peeked[index] = false; }; // a new press starts clean
                 relay.Up = () => v.Release(index);
             }
             v._message = UiFactory.Text("Message", rt, "", 30, TextAnchor.MiddleCenter, new Color32(0xFF, 0xE8, 0xD8, 0xFF));
@@ -187,7 +187,11 @@ namespace DoggoToss.Presentation
             }
         }
 
-        void OnDisable() => EndFlip();
+        void OnDisable()
+        {
+            EndFlip();
+            for (int i = 0; i < 3; i++) { _held[i] = -1f; _peeked[i] = false; } // a press cut off by Battle starting
+        }
 
         void Update()
         {
@@ -256,6 +260,9 @@ namespace DoggoToss.Presentation
             if (on) { if (!_screen.Locked) detail.ShowShopCard(_flow.Shop, i); }
             else if (detail.gameObject.activeSelf && detail.ShownShopCard == i) detail.Hide();
         }
+
+        /// <summary>Mouse hover shows the info; a finger's touch-down is not a hover (it waits for the long press).</summary>
+        public void PointerEnter(int i, bool touch) { if (!touch) Hover(i, true); }
 
         void Release(int i)
         {

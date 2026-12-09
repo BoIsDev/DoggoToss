@@ -265,7 +265,8 @@ namespace DoggoToss.Presentation
             _screen.Stage.GetWorldCorners(corners);
             float topInset = canvasRt.rect.yMax - canvasRt.InverseTransformPoint(corners[1]).y;
             Arena.Layout(canvasRt.rect.width, canvasRt.rect.height, topInset + l.ArenaHeight);
-            Result.Layout(size.x, size.y, l.BattleBagY - LayoutMath.LabelHeight - 96f - 12f); // View bag: above the bag
+            // View bag: Play again sits above the bag's stats row (and the BACKPACK label under it).
+            Result.Layout(size.x, size.y, l.BattleStatsY - 96f - 12f);
             Settings.Layout(size.x, size.y);
             PauseMenu.Layout(size.x, size.y);
         }
