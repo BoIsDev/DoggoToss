@@ -24,10 +24,11 @@ namespace DoggoToss.Presentation
         public const float StashOverlap = 10f;
         public const float HudHeight = 130f;
         public const float DebugHeight = 2 * 56f + 6f;
-        public const float DetailMinHeight = 240f;
+        public const float DetailMinHeight = 300f;
         public const float SummaryHeight = 40f;
-        public const float PreviewHeight = 64f;
-        public const float ThreatHeight = 56f;
+        /// <summary>M10: the wave preview panel (plaque over a framed row of enemy slots).</summary>
+        public const float PreviewHeight = 214f;
+        public const float ThreatHeight = 44f;
         /// <summary>M7c: the bag's power row (damage, speed, crit, anti-air) right above the backpack panel.</summary>
         public const float StatsHeight = 60f;
         /// <summary>Air between the stats row and the backpack's top label.</summary>

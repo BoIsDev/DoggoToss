@@ -33,5 +33,23 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(right, Is.LessThanOrEqualTo(width - LayoutMath.Margin + 0.01f));
             Assert.That(n, Is.GreaterThanOrEqualTo(5));
         }
+
+        [Test]
+        public void PreviewRow_Wave5_KeepsEveryNewKindAndTheBoss_WhenTrimmed()
+        {
+            var flow = new DoggoToss.Core.RunFlow(DoggoToss.Core.GdV1.Build(), 7);
+            flow.Run.Hp = 1000000;
+            while (flow.Wave < 5)
+            {
+                Assert.That(flow.StartBattle(), Is.True);
+                for (int t = 0; t < 60 * 200 && flow.Phase == DoggoToss.Core.RunPhase.Battle; t++) flow.Tick();
+            }
+            var fresh = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(flow.NewThreats, e => e.Code));
+            Assert.That(fresh.Count, Is.GreaterThan(0));
+            var row = DoggoToss.Presentation.RunScreen.PreviewRow(flow, 4); // fewer slots than kinds
+            foreach (var c in fresh) Assert.That(row.Codes, Does.Contain(c), $"new kind {c} must get a slot (NEW!)");
+            Assert.That(row.Codes, Does.Contain('K'), "the boss always shows");
+            Assert.That(row.Hidden, Is.GreaterThan(0));
+        }
     }
 }
