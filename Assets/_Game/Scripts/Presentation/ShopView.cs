@@ -42,7 +42,7 @@ namespace DoggoToss.Presentation
         public Text PriceText(int i) => _prices[i];
         public Text NameText(int i) => _names[i];
         public RectTransform IconRect(int i) => (RectTransform)_icons[i].transform;
-        float _iconW, _iconTop, _iconH, _slotW;
+        float _iconW, _iconH, _slotW;
 
         public static ShopView Create(Transform parent, PrepareScreen screen)
         {
@@ -132,13 +132,13 @@ namespace DoggoToss.Presentation
                 _slotW = slot - LayoutMath.Spacing;
                 _iconH = card - chipH - 8f;
                 _iconW = Mathf.Min(_slotW, _iconH);
-                PlaceIcon(i);
                 float cw = Mathf.Min(slot * 0.62f, chipH * 2.6f);
                 UiSkin.PlaceChip(_chips[i], (slot - LayoutMath.Spacing - cw) / 2f + chipH * 0.3f, card - chipH, cw, chipH);
                 _names[i].fontSize = Mathf.Clamp(Mathf.RoundToInt(card * 0.15f), 14, 28);
                 var nr = (RectTransform)_names[i].transform;
                 UiFactory.Place(nr, 0f, 0f, _slotW, _names[i].fontSize + 6f); // a name band on top: the icon sits below it
                 _names[i].horizontalOverflow = HorizontalWrapMode.Overflow;
+                PlaceIcon(i); // after the name's font size: the name band depends on it
             }
             var rr = (RectTransform)RerollButton.transform;
             UiFactory.Place(rr, width - rerollW, 0, rerollW, card);

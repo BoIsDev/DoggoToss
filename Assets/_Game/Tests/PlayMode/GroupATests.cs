@@ -51,7 +51,8 @@ namespace DoggoToss.Tests.PlayMode
             {
                 var price = _run.Shop.PriceText(i);
                 Assert.That(price.horizontalOverflow, Is.EqualTo(HorizontalWrapMode.Overflow), $"card {i}: a price never wraps");
-                Assert.That(price.resizeTextForBestFit, Is.True, $"card {i}: the price shrinks to its chip");
+                var chip = (RectTransform)price.transform.parent;
+                Assert.That(price.preferredWidth, Is.LessThanOrEqualTo(chip.rect.width), $"card {i}: '{price.text}' fits inside its chip");
                 var name = _run.Shop.NameText(i);
                 if (name.text.Length == 0) continue;
                 Assert.That(World((RectTransform)name.transform).Overlaps(World(_run.Shop.IconRect(i))), Is.False, $"card {i}: name clear of the icon");
@@ -127,6 +128,23 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             Assert.That(p.Expanded, Is.False);
             Assert.That(p.Badge.gameObject.activeInHierarchy, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator FirstRunTutorial_DoesNotHideTheBigPreview()
+        {
+            SettingsTests.ResetPrefs(tutorialDone: false);
+            SceneManager.LoadScene("Prepare");
+            yield return null;
+            yield return null;
+            _run = Object.FindFirstObjectByType<RunScreen>();
+            Assert.That(_run.Tutorial.IsShown, Is.True);
+            Assert.That(_run.WavePanel.Expanded, Is.True);
+            Assert.That(_run.WavePanel.transform.GetSiblingIndex(), Is.GreaterThan(_run.Tutorial.transform.GetSiblingIndex()),
+                "while big, the preview draws over the tutorial bubble");
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShowSeconds + WavePreviewPanel.ShrinkSeconds + 0.3f);
+            var bubble = World((RectTransform)_run.Tutorial.transform.Find("Bubble"));
+            Assert.That(bubble.Overlaps(World((RectTransform)_run.WavePanel.Badge.transform)), Is.False, "the badge leaves the bubble readable");
         }
     }
 }

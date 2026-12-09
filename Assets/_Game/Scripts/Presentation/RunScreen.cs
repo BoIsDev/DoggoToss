@@ -116,6 +116,8 @@ namespace DoggoToss.Presentation
             Relayout();
             OnPhaseChanged();
             StartTutorialIfNeeded();
+            // While big, the wave preview draws over the tutorial bubble; once it folds into its badge the bubble shows.
+            if (WavePanel.Expanded) WavePanel.transform.SetAsLastSibling();
         }
 
         Bootstrap Boot => GetComponentInParent<Bootstrap>();
