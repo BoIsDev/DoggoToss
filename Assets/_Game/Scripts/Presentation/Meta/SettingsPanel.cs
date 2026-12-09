@@ -142,8 +142,14 @@ namespace DoggoToss.Presentation
             return t;
         }
 
+        float _lw, _lh;
+        /// <summary>Body height: shorter on the pause screen, where Replay tutorial is hidden.</summary>
+        public float BodyHeight => BattleMode ? BodyH - (ButtonH * 0.9f + 14f) : BodyH;
+
         public void Layout(float width, float height)
         {
+            _lw = width; _lh = height;
+            float BodyH = BodyHeight;
             float w = Mathf.Min(width - 2 * LayoutMath.Margin, BoxW);
             var hs = _header.sprite;
             float hw = w * 0.78f, hh = hs != null ? hw * hs.rect.height / hs.rect.width : 180f;
@@ -191,6 +197,7 @@ namespace DoggoToss.Presentation
             ReplayTutorial.gameObject.SetActive(!battle); // the hints point at the Prepare screen: not on the pause screen
             ResumeButton.gameObject.SetActive(battle);
             RestartButton.gameObject.SetActive(battle);
+            if (_lw > 0f) Layout(_lw, _lh); // the body follows its rows (pause: no Replay tutorial)
             _header.sprite = KitArt.Popup("header-settings");
             _header.gameObject.SetActive(_header.sprite != null);
             _fallback.gameObject.SetActive(_header.sprite == null);

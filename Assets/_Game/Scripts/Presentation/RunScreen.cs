@@ -456,6 +456,12 @@ namespace DoggoToss.Presentation
 
         void Update()
         {
+            if (_flow != null && _flow.Phase == RunPhase.Prepare)
+            {
+                // The big preview is an overlay; the threat line under it would peek out at the left edge (M12b).
+                bool threat = !WavePanel.Expanded;
+                if (ThreatText.gameObject.activeSelf != threat) ThreatText.gameObject.SetActive(threat);
+            }
             if (BattleGlow != null && BattleButton.gameObject.activeInHierarchy)
             {
                 float a = !BattleButton.interactable ? 0f : Juice.ReduceMotion ? 0.15f : 0.15f + 0.15f * Mathf.Sin(Time.unscaledTime * 3.2f);

@@ -30,6 +30,11 @@ namespace DoggoToss.Presentation
         readonly Image[] _stars = new Image[3];
         readonly Image[] _rewardIcons = new Image[3];
         readonly Text[] _rewardValues = new Text[3];
+        readonly Text[] _rewardCaptions = new Text[3];
+        /// <summary>What each reward is (M12b: "60" next to a bone did not say "defeated").</summary>
+        public string[] RewardCaptions { get; private set; } = new string[0];
+        public float BodyHeight => _bodyH;
+        float _bodyH = 830f;
         Text _wave, _cause, _rewardLabel, _footer, _playLabel, _bagLabel;
         Confetti _confetti;
         ResultInfo _info;
@@ -82,6 +87,7 @@ namespace DoggoToss.Presentation
                 p._rewardIcons[i] = UiFactory.Image("RewardIcon" + i, p._rewardBox, Color.white);
                 p._rewardIcons[i].preserveAspect = true;
                 p._rewardValues[i] = Label(p._rewardBox, "RewardValue" + i, 34);
+                p._rewardCaptions[i] = Label(p._rewardBox, "RewardCaption" + i, 22);
             }
             p._footer = Label(p._content, "Footer", 34);
 
@@ -150,7 +156,7 @@ namespace DoggoToss.Presentation
         // ---- Layout -------------------------------------------------------------------------------------------------
 
         float W => Mathf.Min(_w - 2 * LayoutMath.Margin, 760f);
-        const float BodyH = 830f, ButtonH = 104f;
+        const float ButtonH = 104f;
         /// <summary>Wood band thickness at BodyEdge (the sprite's 176 px border is 140 px wood + 36 px cream rim).</summary>
         const float Wood = BodyEdge * 140f / 176f;
 
@@ -168,6 +174,10 @@ namespace DoggoToss.Presentation
         {
             _w = width; _h = height; _bagViewY = bagViewY;
             if (W <= 0f) return; // not laid out yet: the first Relayout places it
+            // The body is as tall as what it holds (M12b: Defeat had a hole under its last line).
+            float contentH = _info.Won ? 4f + 112f + 22f + 62f + 46f + 162f + 44f + 8f : 14f + 70f + 52f + 16f + 46f + 162f + 44f + 8f;
+            _bodyH = contentH + 2 * BodyEdge + 12f;
+            float BodyH = _bodyH;
             float w = W, lift = HeaderLift(w), total = lift + BodyH;
             float scale = Mathf.Min(1f, (height - LayoutMath.HudHeight - 2 * LayoutMath.Margin) / total); // short screens
             _panel.localScale = new Vector3(scale, scale, 1f);
@@ -203,8 +213,9 @@ namespace DoggoToss.Presentation
             float slot = (cw - 32f) / Mathf.Max(1, n);
             for (int i = 0; i < 3; i++)
             {
-                UiFactory.Place(_rewardIcons[i].rectTransform, i * slot + (slot - 84f) / 2f, 12f, 84f, 84f);
-                UiFactory.Place(_rewardValues[i].rectTransform, i * slot, 98f, slot, 44f);
+                UiFactory.Place(_rewardIcons[i].rectTransform, i * slot + (slot - 66f) / 2f, 6f, 66f, 66f);
+                UiFactory.Place(_rewardValues[i].rectTransform, i * slot, 74f, slot, 40f);
+                UiFactory.Place(_rewardCaptions[i].rectTransform, i * slot, 112f, slot, 30f);
             }
             y += 162f;
             UiFactory.Place(_footer.rectTransform, 0f, y, cw, 44f);
@@ -265,14 +276,17 @@ namespace DoggoToss.Presentation
             _rewardLabel.text = info.Won ? "REWARDS:" : "REWARD EARNED:";
             _footer.text = info.Won ? (info.Leaks == 0 ? "PERFECT DEFENCE!" : $"{info.Leaks} GOT THROUGH") : "BETTER LUCK NEXT TIME!";
             RewardTexts = info.Won ? new[] { "+" + info.Coins, info.Kills.ToString(), "+1" } : new[] { "+" + info.Coins };
-            string[] icons = { "reward-coins", "reward-bone", "reward-trophy" };
+            RewardCaptions = info.Won ? new[] { "COINS", "DEFEATED", "WIN" } : new[] { "COINS" };
+            string[] icons = { "reward-coins", null, "reward-trophy" }; // defeated: an enemy face, not a bone
             for (int i = 0; i < 3; i++)
             {
                 bool on = i < RewardTexts.Length;
                 _rewardIcons[i].gameObject.SetActive(on);
                 _rewardValues[i].gameObject.SetActive(on);
+                _rewardCaptions[i].gameObject.SetActive(on);
                 if (!on) continue;
-                _rewardIcons[i].sprite = KitArt.Popup(icons[i]);
+                _rewardIcons[i].sprite = icons[i] != null ? KitArt.Popup(icons[i]) : GameArt.Enemy('B');
+                _rewardCaptions[i].text = RewardCaptions[i];
                 _rewardIcons[i].enabled = _rewardIcons[i].sprite != null;
                 _rewardValues[i].text = RewardTexts[i];
             }

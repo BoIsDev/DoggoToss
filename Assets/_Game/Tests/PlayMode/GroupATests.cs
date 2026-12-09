@@ -173,5 +173,68 @@ namespace DoggoToss.Tests.PlayMode
             var tag = World(p.PreviewTagRect);
             Assert.That(tag.yMax, Is.LessThanOrEqualTo(panel.yMax + 0.01f));
         }
+
+        // ---- M12b (Windows review of evidence/m12)
+        [UnityTest]
+        public IEnumerator PreviewTag_LeavesTheWaveNumberReadable_ThreatHiddenWhileBig()
+        {
+            yield return null;
+            var p = _run.WavePanel;
+            Assert.That(p.Expanded, Is.True);
+            Assert.That(World(p.PreviewTagRect).Overlaps(World((RectTransform)p.TitleText.transform.parent)), Is.False, "PREVIEW off the WAVE n plaque");
+            Assert.That(_run.ThreatText.gameObject.activeInHierarchy, Is.False, "no text peeking out from under the big preview");
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShowSeconds + WavePreviewPanel.ShrinkSeconds + 0.3f);
+            Assert.That(_run.ThreatText.gameObject.activeInHierarchy, Is.True, "back once it folds away");
+        }
+
+        [UnityTest]
+        public IEnumerator ShopName_StaysInsideItsCard()
+        {
+            yield return null;
+            for (int i = 0; i < 3; i++)
+            {
+                var name = _run.Shop.NameText(i);
+                name.text = "Chicken"; // as for a toy without kit art
+                _run.Shop.Refresh();
+                var card = World((RectTransform)_run.Shop.CardButton(i).transform);
+                var nr = World((RectTransform)name.transform);
+                Assert.That(nr.yMax, Is.LessThanOrEqualTo(card.yMax + 0.01f), $"card {i}: name inside the card");
+                Assert.That(nr.yMin, Is.GreaterThanOrEqualTo(card.yMin - 0.01f));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PausePopup_ShrinksWithoutReplayTutorial()
+        {
+            _run.Hud.SettingsButton.onClick.Invoke();
+            yield return null;
+            float prepareH = _run.Settings.BodyHeight;
+            _run.Settings.CloseButton.onClick.Invoke();
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            _run.Paused = true;
+            yield return null;
+            Assert.That(_run.Settings.BodyHeight, Is.LessThan(prepareH - 60f), "no hole where Replay tutorial was");
+        }
+
+        [UnityTest]
+        public IEnumerator ResultBody_FitsItsContent()
+        {
+            _run.Result.Show(new ResultInfo { Won = false, Title = "Defeat", Wave = 4, WaveCount = 5, Coins = 12, Cause = "Boar got through" });
+            yield return null;
+            float defeat = _run.Result.BodyHeight;
+            _run.Result.Show(new ResultInfo { Won = true, Title = "Victory!", Wave = 5, WaveCount = 5, Stars = 3, Coins = 46, Kills = 60 });
+            yield return null;
+            Assert.That(defeat, Is.LessThan(_run.Result.BodyHeight), "Defeat has less to say: a shorter body");
+            Assert.That(_run.Result.RewardCaptions, Is.EqualTo(new[] { "COINS", "DEFEATED", "WIN" }), "each reward says what it is");
+        }
+
+        [UnityTest]
+        public IEnumerator BossBar_HasAFrame_BannerClearOfIt()
+        {
+            yield return null;
+            Assert.That(_run.Battle.BossBarSprite, Is.Not.Null, "framed like the HUD's HP pill");
+            Assert.That(BattleView.BannerCenterY - 55f, Is.GreaterThanOrEqualTo(BattleView.BossBarTop + 34f + 24f), "banner leaves air under the boss bar");
+        }
     }
 }

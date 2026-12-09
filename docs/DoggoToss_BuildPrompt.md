@@ -232,6 +232,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
 ## 14. Nhật ký (append, mới nhất ở trên)
 
+- **2026-12-10** — M12b (6 lỗi UI từ ảnh m12, phiên Windows gửi sang): PREVIEW không che số wave; bỏ vết chữ lòi dưới khung xem trước; tên món nằm trong thẻ shop; popup pause / Defeat co theo nội dung; thanh máu boss có khung, banner boss cách xuống; phần thưởng có chú thích COINS / DEFEATED / WIN. Ảnh `docs/superpowers/evidence/m12b/`. Test: EditMode 414/414, PlayMode 182/182. Art Google Flow vẫn chờ xác nhận trực tiếp trong phiên Mac.
+
 - **2026-12-10** — M12 (yêu cầu chuyển từ phiên Windows): Music/Sound bật lại về mức cũ; Reduce Motion có icon riêng; ẩn Replay tutorial trên màn pause; tag PREVIEW nằm trong khung. Ảnh các scene ở `docs/superpowers/evidence/m12/`. **Chưa làm: art Google Flow** (5 món × 4 cấp + tấm 6 quái) — cần người dùng xác nhận trực tiếp trong phiên Mac (chỉ dùng Google Flow, không ChatGPT). Test: EditMode 414/414, PlayMode 177/177.
 
 - **2026-12-09** — M11 nhóm A (góp ý trên bản Mac): giá shop không xuống dòng, tên món nằm trên icon; thanh chỉ số 80; bảng thông tin tự co theo chữ; slime wave 1 hiện màu (NEW chỉ từ wave 2); khung xem trước wave mở to 2,5 s rồi thu về huy hiệu "WAVE n" góc trên trái (bấm để mở lại). Review opus: 2 Important đã sửa. Test: EditMode 412/412, PlayMode 175/175, GC 4/4. Ledger `m11-execution-ledger.md`. Còn lại: nhóm B–E trong danh sách vấn đề (art thiếu, âm lượng nhớ mức cũ, icon Reduce Motion, tag PREVIEW…), rồi level 2–5.

@@ -172,7 +172,12 @@ namespace DoggoToss.Tests.PlayMode
             {
                 if (Time.realtimeSinceStartup >= nextShot && shots < 2)
                 {
+                    int keep = Flow.Run.Hp; // shots show a normal HP pill, not the bot's 100000
+                    Flow.Run.Hp = Flow.Run.MaxHp;
+                    _screen.Hud.Render(Flow.Run);
+                    Canvas.ForceUpdateCanvases();
                     _bot.Screenshot($"{name}-t{Flow.Battle.Time:00}");
+                    Flow.Run.Hp = keep;
                     shots++;
                     nextShot += 4f;
                 }
