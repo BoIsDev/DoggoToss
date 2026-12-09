@@ -89,5 +89,53 @@ namespace DoggoToss.Tests.Meta
             s.ToggleMusic();
             Assert.That(s.MusicVolume, Is.EqualTo(GameSettings.DefaultMusic).Within(1e-5f));
         }
+    
+        [Test]
+        public void Levels_StartAtOne_UnlockOnlyGrows_LevelClampsToUnlocked()
+        {
+            var s = GameSettings.Load(new MemoryStore());
+            Assert.That(s.Level, Is.EqualTo(1));
+            Assert.That(s.UnlockedLevel, Is.EqualTo(1));
+            s.Level = 3;
+            Assert.That(s.Level, Is.EqualTo(1), "level 3 is still locked");
+            s.Unlock(3);
+            s.Unlock(2);
+            Assert.That(s.UnlockedLevel, Is.EqualTo(3), "never goes backwards");
+            s.Level = 3;
+            Assert.That(s.Level, Is.EqualTo(3));
+            s.Unlock(99);
+            Assert.That(s.UnlockedLevel, Is.EqualTo(Levels.Count));
+        }
+
+        [Test]
+        public void BestStars_KeepTheBest_AndRoundTrip()
+        {
+            var store = new MemoryStore();
+            var s = GameSettings.Load(store);
+            Assert.That(s.BestStars(2), Is.EqualTo(0));
+            s.RecordStars(2, 2);
+            s.RecordStars(2, 1);
+            s.RecordStars(2, 7);
+            Assert.That(s.BestStars(2), Is.EqualTo(3), "best kept, clamped to 3");
+            s.Unlock(4);
+            s.Level = 4;
+            s.Save(store);
+            var back = GameSettings.Load(store);
+            Assert.That(back.UnlockedLevel, Is.EqualTo(4));
+            Assert.That(back.Level, Is.EqualTo(4));
+            Assert.That(back.BestStars(2), Is.EqualTo(3));
+            Assert.That(back.BestStars(9), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Load_BadSavedLevels_AreClamped()
+        {
+            var store = new MemoryStore();
+            store.Ints[GameSettings.UnlockedKey] = 42;
+            store.Ints[GameSettings.LevelKey] = -3;
+            var s = GameSettings.Load(store);
+            Assert.That(s.UnlockedLevel, Is.EqualTo(Levels.Count));
+            Assert.That(s.Level, Is.EqualTo(1));
+        }
     }
 }

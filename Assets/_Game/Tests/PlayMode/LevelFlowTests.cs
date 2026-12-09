@@ -1,0 +1,221 @@
+using System.Collections;
+using System.Linq;
+using DoggoToss.Core;
+using DoggoToss.Presentation;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace DoggoToss.Tests.PlayMode
+{
+    /// <summary>
+    /// M14: a win unlocks the next level and NEXT LEVEL plays it; defeat retries; the HUD names the level and opens the
+    /// level map while preparing; the map starts any opened level and keeps locked ones shut; each run opens with a banner.
+    /// </summary>
+    public class LevelFlowTests
+    {
+        RunScreen _run;
+        PrepareScreen _screen;
+        Bootstrap _boot;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            SettingsTests.ResetPrefs(tutorialDone: true);
+            SceneManager.LoadScene("Prepare");
+            yield return null;
+            yield return null;
+            _run = Object.FindFirstObjectByType<RunScreen>();
+            _screen = Object.FindFirstObjectByType<PrepareScreen>();
+            _boot = Object.FindFirstObjectByType<Bootstrap>();
+        }
+
+        [TearDown]
+        public void TearDown() => SettingsTests.ClearPrefs();
+
+        IEnumerator Finish(bool won)
+        {
+            _boot.Flow.DebugFinish(won);
+            yield return new WaitForSecondsRealtime(0.9f);
+        }
+
+        [UnityTest]
+        public IEnumerator FreshPlayer_StartsAtLevel1_TheGdRun_WithItsBanner()
+        {
+            Assert.That(_boot.Level, Is.EqualTo(1));
+            Assert.That(_screen.Hud.LevelLabel, Is.EqualTo("LEVEL 1"));
+            Assert.That(_boot.Flow.Balance.Waves.Select(w => w.SpawnCodes), Is.EqualTo(GdV1.Build().Waves.Select(w => w.SpawnCodes)));
+            Assert.That(_run.LevelBanner.Showing, Is.True, "each run opens with its level banner");
+            StringAssert.Contains("LEVEL 1", _run.LevelBanner.Caption);
+            StringAssert.Contains(Levels.Name(1).ToUpperInvariant(), _run.LevelBanner.Caption);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Victory_UnlocksNext_RecordsStars_AndNextLevelPlaysIt()
+        {
+            yield return Finish(won: true);
+            Assert.That(_boot.Settings.UnlockedLevel, Is.EqualTo(2));
+            Assert.That(_boot.Settings.BestStars(1), Is.GreaterThan(0), "the win's stars are remembered");
+            Assert.That(_run.Result.PlayAgainLabel, Is.EqualTo("NEXT LEVEL"));
+            Assert.That(_run.Result.FooterText, Is.EqualTo("LEVEL 2 UNLOCKED!"));
+            _run.Result.PlayAgain.onClick.Invoke();
+            yield return null;
+            Assert.That(_boot.Level, Is.EqualTo(2));
+            Assert.That(_boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare));
+            Assert.That(_screen.Hud.LevelLabel, Is.EqualTo("LEVEL 2"));
+            Assert.That(_boot.Flow.Balance.Waves.Select(w => w.SpawnCodes), Is.EqualTo(Levels.Build(GdV1.Build(), 2).Waves.Select(w => w.SpawnCodes)));
+            StringAssert.Contains(Levels.Name(2).ToUpperInvariant(), _run.LevelBanner.Caption);
+            Assert.That(PlayerPrefs.GetInt(GameSettings.UnlockedKey, 1), Is.EqualTo(2), "saved at once");
+        }
+
+        [UnityTest]
+        public IEnumerator Defeat_TryAgain_KeepsTheLevel_AndUnlocksNothing()
+        {
+            yield return Finish(won: false);
+            Assert.That(_run.Result.PlayAgainLabel, Is.EqualTo("TRY AGAIN"));
+            Assert.That(_boot.Settings.UnlockedLevel, Is.EqualTo(1));
+            Assert.That(_boot.Settings.BestStars(1), Is.EqualTo(0), "a loss records no stars");
+            _run.Result.PlayAgain.onClick.Invoke();
+            yield return null;
+            Assert.That(_boot.Level, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator ReplayingAnOpenedLevel_WinsWithoutAnUnlockLine()
+        {
+            _boot.Settings.Unlock(2);
+            yield return Finish(won: true);
+            Assert.That(_run.Result.FooterText, Does.Not.Contain("UNLOCKED"), "level 2 was open already");
+            Assert.That(_run.Result.PlayAgainLabel, Is.EqualTo("NEXT LEVEL"));
+        }
+
+        [UnityTest]
+        public IEnumerator LastLevel_Victory_PlaysAgain_NoUnlockLine()
+        {
+            _boot.Settings.Unlock(Levels.Count);
+            _boot.PlayLevel(Levels.Count);
+            yield return null;
+            yield return Finish(won: true);
+            Assert.That(_run.Result.PlayAgainLabel, Is.EqualTo("PLAY AGAIN"));
+            Assert.That(_run.Result.FooterText, Does.Not.Contain("UNLOCKED"));
+            _run.Result.PlayAgain.onClick.Invoke();
+            yield return null;
+            Assert.That(_boot.Level, Is.EqualTo(Levels.Count));
+        }
+
+        [UnityTest]
+        public IEnumerator LevelChip_OpensTheMap_WhilePreparing_Only()
+        {
+            yield return null;
+            _screen.Hud.LevelButton.onClick.Invoke();
+            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.True);
+            _run.LevelMap.CloseX.onClick.Invoke();
+            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.False);
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_screen.Hud.LevelButton.interactable, Is.False, "no level switching mid-battle");
+        }
+
+        [UnityTest]
+        public IEnumerator LevelMap_LockedLevelsStayShut_OpenedOnesStartAtOnce()
+        {
+            _boot.Settings.Unlock(2);
+            _boot.Settings.RecordStars(1, 3);
+            _run.LevelMap.Show();
+            yield return null;
+            Assert.That(_run.LevelMap.CardCount, Is.EqualTo(Levels.Count));
+            Assert.That(_run.LevelMap.IsLocked(1), Is.False);
+            Assert.That(_run.LevelMap.IsLocked(2), Is.False);
+            Assert.That(_run.LevelMap.IsLocked(3), Is.True);
+            Assert.That(_run.LevelMap.StarsLit(1), Is.EqualTo(3));
+            Assert.That(_run.LevelMap.IsCurrent(1), Is.True, "the level being played is marked");
+            _run.LevelMap.Card(3).onClick.Invoke();
+            yield return null;
+            Assert.That(_boot.Level, Is.EqualTo(1), "a locked card does nothing");
+            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.True);
+            _run.LevelMap.Card(2).onClick.Invoke();
+            yield return null;
+            Assert.That(_boot.Level, Is.EqualTo(2));
+            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.False);
+            Assert.That(_boot.Flow.Wave, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator LevelMap_TextsFitTheirCards_AtPhoneWidth()
+        {
+            _boot.Settings.Unlock(Levels.Count);
+            _run.LevelMap.Show();
+            yield return null;
+            for (int level = 1; level <= Levels.Count; level++)
+                foreach (var t in _run.LevelMap.Texts(level))
+                {
+                    var r = t.rectTransform.rect;
+                    if (t.horizontalOverflow != HorizontalWrapMode.Wrap) // wrapped lines only need the height
+                        Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(r.width + 1f), $"L{level} '{t.text}' too wide");
+                    Assert.That(t.preferredHeight, Is.LessThanOrEqualTo(r.height + 1f), $"L{level} '{t.text}' too tall");
+                }
+            var corners = new Vector3[4];
+            var stage = new Vector3[4];
+            _run.LevelMap.Panel.GetWorldCorners(corners);
+            ((RectTransform)_screen.Stage).GetWorldCorners(stage);
+            const float eps = 0.01f;
+            Assert.That(corners[0].x >= stage[0].x - eps && corners[0].y >= stage[0].y - eps
+                        && corners[2].x <= stage[2].x + eps && corners[2].y <= stage[2].y + eps, Is.True,
+                $"the map fits the screen: {corners[0]}..{corners[2]} in {stage[0]}..{stage[2]}");
+        }
+            [UnityTest]
+        public IEnumerator Fix_StarsSavedTheMomentTheRunIsWon_AndNextLevelBecomesCurrent()
+        {
+            _boot.Flow.DebugFinish(won: true);
+            Assert.That(_boot.Settings.BestStars(1), Is.GreaterThan(0), "no gap where a restart keeps the unlock but loses the stars");
+            Assert.That(PlayerPrefs.GetInt(GameSettings.StarsKeyPrefix + 1, 0), Is.GreaterThan(0));
+            Assert.That(PlayerPrefs.GetInt(GameSettings.LevelKey, 1), Is.EqualTo(2), "quitting on the result still continues at level 2");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_TappingThePlayingCard_JustClosesTheMap()
+        {
+            var flow = _boot.Flow;
+            _run.LevelMap.Show();
+            yield return null;
+            _run.LevelMap.Card(1).onClick.Invoke();
+            yield return null;
+            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.False);
+            Assert.That(_boot.Flow, Is.SameAs(flow), "the run in progress is kept");
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_LevelChip_StaysInsideTheHudBand_AndTheWavePillOpensTheMapToo()
+        {
+            yield return null;
+            var chip = (RectTransform)_screen.Hud.LevelButton.transform;
+            float bottom = -chip.anchoredPosition.y + chip.sizeDelta.y;
+            Assert.That(bottom, Is.LessThanOrEqualTo(LayoutMath.HudHeight + 0.5f), "clear of the summary line and the detail card");
+            _screen.Hud.WavePill.GetComponent<Button>().onClick.Invoke();
+            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.True, "a bigger target than the small chip");
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_Banner_WaitsForTheTutorial_AndNamesTheTwist()
+        {
+            SettingsTests.ResetPrefs(tutorialDone: false);
+            SceneManager.LoadScene("Prepare");
+            yield return null;
+            yield return null;
+            var run = Object.FindFirstObjectByType<RunScreen>();
+            Assert.That(run.Tutorial.IsShown, Is.True);
+            Assert.That(run.LevelBanner.Showing, Is.False, "the first-run tutorial is not covered");
+            _boot = Object.FindFirstObjectByType<Bootstrap>();
+            _boot.Settings.Unlock(2);
+            _boot.Settings.TutorialDone = true;
+            _boot.PlayLevel(2);
+            yield return null;
+            StringAssert.Contains(Levels.Twist(2), run.LevelBanner.Caption);
+            Assert.That(run.LevelBanner.TextHeight, Is.LessThanOrEqualTo(run.LevelBanner.Box.rect.height - 8f), "three lines inside the ribbon");
+        }
+    }
+}

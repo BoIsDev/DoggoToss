@@ -23,6 +23,9 @@ namespace DoggoToss.Tests.PlayMode
         {
             foreach (var k in new[] { GameSettings.MusicKey, GameSettings.SfxKey, GameSettings.ReduceMotionKey, GameSettings.TutorialDoneKey, GameSettings.VibrationKey, GameSettings.MusicLastKey, GameSettings.SfxLastKey })
                 PlayerPrefs.DeleteKey(k);
+            PlayerPrefs.DeleteKey(GameSettings.LevelKey);
+            PlayerPrefs.DeleteKey(GameSettings.UnlockedKey);
+            for (int l = 1; l <= Levels.Count; l++) PlayerPrefs.DeleteKey(GameSettings.StarsKeyPrefix + l);
             Juice.ReduceMotion = false;
         }
 

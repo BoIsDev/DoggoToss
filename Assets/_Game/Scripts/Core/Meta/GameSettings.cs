@@ -12,6 +12,9 @@ namespace DoggoToss.Core
         public const string VibrationKey = "dt.vibration";
         public const string MusicLastKey = "dt.musicLast";
         public const string SfxLastKey = "dt.sfxLast";
+        public const string LevelKey = "dt.level";
+        public const string UnlockedKey = "dt.unlocked";
+        public const string StarsKeyPrefix = "dt.stars.";
         public const float DefaultMusic = 0.3f;
         public const float DefaultSfx = 0.7f;
 
@@ -25,6 +28,30 @@ namespace DoggoToss.Core
         public bool Vibration { get; set; } = true;
 
         float _lastMusic = DefaultMusic, _lastSfx = DefaultSfx;
+
+        int _unlocked = 1, _level = 1;
+        readonly int[] _stars = new int[Levels.Count];
+
+        /// <summary>M14: highest level opened by winning (1..Levels.Count). Never goes backwards.</summary>
+        public int UnlockedLevel => _unlocked;
+
+        /// <summary>M14: the level the next run plays — any opened level.</summary>
+        public int Level
+        {
+            get => _level;
+            set => _level = Math.Max(1, Math.Min(_unlocked, value));
+        }
+
+        public void Unlock(int level) => _unlocked = Math.Max(_unlocked, Levels.Clamp(level));
+
+        /// <summary>M14: best result stars (0–3) for a level; 0 for unknown levels.</summary>
+        public int BestStars(int level) => level >= 1 && level <= Levels.Count ? _stars[level - 1] : 0;
+
+        public void RecordStars(int level, int stars)
+        {
+            if (level < 1 || level > Levels.Count) return;
+            _stars[level - 1] = Math.Max(_stars[level - 1], Math.Max(0, Math.Min(3, stars)));
+        }
 
         /// <summary>M12: the Music switch — off remembers the level, on brings it back (the default if it never had one).</summary>
         public void ToggleMusic()
@@ -48,16 +75,23 @@ namespace DoggoToss.Core
             return (float)Math.Round(v * 10f) / 10f;
         }
 
-        public static GameSettings Load(ISettingsStore store) => new GameSettings
+        public static GameSettings Load(ISettingsStore store)
         {
-            MusicVolume = store.GetFloat(MusicKey, DefaultMusic),
-            SfxVolume = store.GetFloat(SfxKey, DefaultSfx),
-            ReduceMotion = store.GetInt(ReduceMotionKey, 0) != 0,
-            TutorialDone = store.GetInt(TutorialDoneKey, 0) != 0,
-            Vibration = store.GetInt(VibrationKey, 1) != 0,
-            _lastMusic = store.GetFloat(MusicLastKey, DefaultMusic),
-            _lastSfx = store.GetFloat(SfxLastKey, DefaultSfx),
-        };
+            var s = new GameSettings
+            {
+                MusicVolume = store.GetFloat(MusicKey, DefaultMusic),
+                SfxVolume = store.GetFloat(SfxKey, DefaultSfx),
+                ReduceMotion = store.GetInt(ReduceMotionKey, 0) != 0,
+                TutorialDone = store.GetInt(TutorialDoneKey, 0) != 0,
+                Vibration = store.GetInt(VibrationKey, 1) != 0,
+                _lastMusic = store.GetFloat(MusicLastKey, DefaultMusic),
+                _lastSfx = store.GetFloat(SfxLastKey, DefaultSfx),
+            };
+            s.Unlock(store.GetInt(UnlockedKey, 1));
+            s.Level = store.GetInt(LevelKey, 1);
+            for (int l = 1; l <= Levels.Count; l++) s.RecordStars(l, store.GetInt(StarsKeyPrefix + l, 0));
+            return s;
+        }
 
         public void Save(ISettingsStore store)
         {
@@ -68,6 +102,9 @@ namespace DoggoToss.Core
             store.SetInt(VibrationKey, Vibration ? 1 : 0);
             store.SetFloat(MusicLastKey, _lastMusic);
             store.SetFloat(SfxLastKey, _lastSfx);
+            store.SetInt(UnlockedKey, _unlocked);
+            store.SetInt(LevelKey, _level);
+            for (int l = 1; l <= Levels.Count; l++) store.SetInt(StarsKeyPrefix + l, _stars[l - 1]);
         }
     }
 }

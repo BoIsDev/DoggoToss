@@ -50,6 +50,12 @@ namespace DoggoToss.Presentation
             _text.fontSize = Mathf.RoundToInt(height * 0.55f);
         }
 
+        /// <summary>Base size for multi-line rich text: Unity spaces lines by it, so sized lines need a small base.</summary>
+        public void SetFontSize(int size) => _text.fontSize = size;
+
+        /// <summary>The caption's needed height (tests: a multi-line banner stays inside its ribbon).</summary>
+        public float TextHeight => _text.preferredHeight;
+
         public void Show(string text, float seconds)
         {
             _text.text = text;

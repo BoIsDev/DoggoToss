@@ -12,7 +12,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`): bước 1 xong; đang ở **bước 2 — vertical slice 5 level, chốt UI/visual**. Đã merge: M7c (shop chạm-là-mua, thanh chỉ số, dải quảng cáo), M9/M9b/M9c (popup Thắng/Thua/Settings theo Google Flow; pause = Settings có RESUME/RESTART), M10 (xem trước wave 2B, bóng NEW), M13 (art Google Flow cho 5 đồ chơi × 4 cấp + 6 quái). **1 level = 1 run 5 wave** (L1 = GD). Việc tiếp: soạn tay L2–5 + tiến trình mở level (bước 2–3); điều tra bài đo GC thất thường (chip đã tạo). Bộ sinh 20 level + tuner ở branch `m8/levels` (bước 7–8) |
+| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`): bước 1 xong; đang ở **bước 2 — vertical slice 5 level, chốt UI/visual**. Đã merge: M7c (shop chạm-là-mua, thanh chỉ số, dải quảng cáo), M9/M9b/M9c (popup Thắng/Thua/Settings theo Google Flow; pause = Settings có RESUME/RESTART), M10 (xem trước wave 2B, bóng NEW), M13 (art Google Flow cho 5 đồ chơi × 4 cấp + 6 quái), M14 (5 level làm tay + mở khoá level, bảng LEVELS). **1 level = 1 run 5 wave** (L1 = GD). Việc tiếp: chạy lại cổng GC khi màn hình mở; người dùng chơi thử 5 level; điều tra bài đo GC thất thường (chip đã tạo). Bộ sinh 20 level + tuner ở branch `m8/levels` (bước 7–8) |
 | Milestone | M1–M4d + M5a + M6 + M6b + **M7** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-10** — M14 (bước 2): 5 level làm tay — L1 Backyard (GD), L2 Night Flyers (dơi sớm + gấu mèo), L3 Shell Shock (rùa/heo/đá), L4 Slippery Tricks (cá nhảy + slime tách), L5 Last Stand (80 quái). Thắng mở level kế (NEXT LEVEL, "LEVEL n UNLOCKED!"), lưu sao tốt nhất; chip LEVEL dưới xương WAVE và chạm xương WAVE mở bảng LEVELS; banner tên level + điểm mới khi vào run; dòng "New:" ngắn gọn, ưu tiên dơi/boss. Bot thắng L1 40% → L5 23%. Ảnh `docs/superpowers/evidence/m14/`.
 
 - **2026-12-10** — M13: art Google Flow (Nano Banana 2.1, vì Nano Banana 3 hết lượt) cho Rubber Chicken/Kibble Bag/Mud Ball/Rope Knot/Treat Jar (4 cấp mỗi món) và Dơi/Gấu mèo/Heo rừng/Cá nhảy/Cục đá/Slime tím (slime con dùng chung ảnh, vẽ nhỏ hơn). Bỏ icon chữ tạm. Script `tools/kit/flow/process_sheets.py`. Ảnh `docs/superpowers/evidence/m13/`.
 
