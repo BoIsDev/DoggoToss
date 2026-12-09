@@ -16,3 +16,13 @@ Final: minor (deferred): enemy view pool can grow when 64 enemies + a split/summ
 Final: minor (deferred): heartbeat keeps beating under the pause modal / Settings.
 Final: minor (deferred): at 2×/4× dev speed a kick during the dock slide can leave a piece off-grid.
 Final: minor (deferred): _flyCard never cleared (a later stash add with the SOLD card detail open flies from the card).
+
+## M7b — minors 1–6 (branch m7b/minors)
+Final: fixed drums under Defeat — Defeat_WithKingAlive_StopsTheDrums RED→GREEN.
+Final: fixed reroll+buy card offset — RerollThenBuy_LeavesCardsInPlace RED→GREEN (test retimed to 0.25 s to reproduce).
+Final: Ruling: battle mid-flip already fixed by the dock relayout (ShopView.Layout ends the flip); BattleMidFlip_CardsComeBackFlat passes, OnDisable also ends it now.
+Final: fixed labels leaving the field / rising into the DEV row — Labels_StayInsideTheField_ForTheirWholeRise RED→GREEN.
+Final: fixed effects over enemy HP bars — bars and badges on an Overheads layer above stars/sparkles/banner, under numbers — EnemyHpBars_DrawOverEffects_UnderNumbers RED→GREEN.
+Final: fixed heartbeat under Pause/Settings — Heartbeat_RestsWhilePaused RED→GREEN.
+Suites: PlayMode all green (M7 suites 52/52 after the last fix; full run 153 + 1 fixed), player GC 4/4, bots 2/2.
+Still deferred: 7 drum sync on device (M5b), 8 enemy pool growth at the 64 cap, 9 kick at dev speed, 10 stale _flyCard.

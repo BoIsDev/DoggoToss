@@ -88,7 +88,13 @@ namespace DoggoToss.Presentation
         public bool Paused
         {
             get => _paused;
-            set { _paused = value; RefreshHud(); UpdatePauseMenu(); }
+            set
+            {
+                _paused = value;
+                RefreshHud();
+                UpdatePauseMenu();
+                _screen.Hud.Heartbeat = _flow != null && _flow.Phase == RunPhase.Battle && !_paused; // no lub-dub under Pause/Settings
+            }
         }
 
         public void Bind(RunFlow flow)
@@ -333,7 +339,7 @@ namespace DoggoToss.Presentation
 
             RefreshPrepare();
             RefreshHud();
-            _screen.Hud.Heartbeat = phase == RunPhase.Battle;
+            _screen.Hud.Heartbeat = phase == RunPhase.Battle && !_paused;
             if (phase == RunPhase.Battle) Coins.Finish();
             // M7 A5: the wave reward flies from the field into the wallet.
             if (from == RunPhase.Battle && prepare)
@@ -466,6 +472,7 @@ namespace DoggoToss.Presentation
             else if (_flow.Phase == RunPhase.Victory || _flow.Phase == RunPhase.Defeat)
             {
                 Battle.Sync(_flow.Battle); // the final blow: release the fallen/leaked actor so it doesn't stand behind the result
+                AudioPlayer.SetBossDrums(false); // a King still standing at Defeat must not drum under the result
                 Battle.ClearProjectiles(); // and no toy hangs frozen mid-air
             }
             _screen.Hud.Render(_flow.Run);

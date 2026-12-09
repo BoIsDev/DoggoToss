@@ -54,7 +54,7 @@ namespace DoggoToss.Presentation
         {
             _text.text = text;
             _left = _total = seconds;
-            transform.SetAsLastSibling();
+            // Stays at its place in the field's draw order: under enemy HP bars and numbers (M7 review).
             Apply();
         }
 

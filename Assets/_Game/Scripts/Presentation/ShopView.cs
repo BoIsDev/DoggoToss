@@ -97,7 +97,7 @@ namespace DoggoToss.Presentation
             float slot = offersW / 3f;
             _cardW = slot - LayoutMath.Spacing;
             _cardH = card;
-            if (_flipT < FlipEnd) { _flipT = FlipEnd; for (int i = 0; i < 3; i++) _cards[i].transform.localScale = Vector3.one; }
+            EndFlip();
             float chipH = Mathf.Clamp(card * 0.24f, 30f, 56f);
             for (int i = 0; i < 3; i++)
             {
@@ -138,6 +138,7 @@ namespace DoggoToss.Presentation
                 _prices[i].color = card.Item.Price > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
                 if (card.Sold && !_sold[i].activeSelf)
                 {
+                    EndFlip(); // the pop starts from the card's flat resting place, not a mid-flip offset
                     // Flip-in: the offer squeezes and springs back as SOLD lands on it.
                     var tweens = GetComponentInParent<Tweener>();
                     if (tweens != null) tweens.Scale((RectTransform)_cards[i].transform, 0.6f, 1f, 0.3f, Ease.OutBack, centered: true);
@@ -147,6 +148,21 @@ namespace DoggoToss.Presentation
             _rerollLabel.text = shop.RerollCost.ToString();
             _rerollLabel.color = shop.RerollCost > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
         }
+
+        /// <summary>Lays every card flat at its resting place (a reroll flip cut short).</summary>
+        void EndFlip()
+        {
+            if (_flipT >= FlipEnd) return;
+            _flipT = FlipEnd;
+            for (int i = 0; i < 3; i++)
+            {
+                var rt = (RectTransform)_cards[i].transform;
+                rt.localScale = Vector3.one;
+                UiFactory.Place(rt, _cardX[i], 0, _cardW, _cardH);
+            }
+        }
+
+        void OnDisable() => EndFlip();
 
         void Update()
         {

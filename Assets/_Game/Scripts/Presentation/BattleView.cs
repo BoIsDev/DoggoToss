@@ -32,6 +32,7 @@ namespace DoggoToss.Presentation
         readonly List<int> _release = new List<int>(MaxEnemyViews);
         int _stamp;
         FloatingTextPool _texts;
+        RectTransform _overheadLayer;
         Rect _rect;
         Vector2 _basePos;
         float _shakeLeft, _shakeDuration, _vignetteLeft;
@@ -59,7 +60,7 @@ namespace DoggoToss.Presentation
             foreach (var g in _ghostA) pooled.Add(g.gameObject);
             foreach (var g in _ghostB) pooled.Add(g.gameObject);
             foreach (var g in _traps) pooled.Add(g.gameObject);
-            foreach (var v in _free) pooled.Add(v.gameObject);
+            foreach (var v in _free) { pooled.Add(v.gameObject); pooled.Add(v.Overhead); }
             foreach (Transform t in _texts.transform) pooled.Add(t.gameObject);
             foreach (Transform t in Particles.transform) pooled.Add(t.gameObject);
             foreach (Transform t in Impacts.transform) pooled.Add(t.gameObject);
@@ -274,7 +275,10 @@ namespace DoggoToss.Presentation
                 v._projectiles[i] = v.ProjectileImage($"P{i}", rt);
             }
             // Prompt §11: prewarm pools for the biggest wave — no view is created mid-battle (boss summons included).
-            for (int i = 0; i < MaxEnemyViews; i++) { var ev = EnemyView.Create(v._enemyLayer); ev.Hide(); v._free.Push(ev); }
+            v._overheadLayer = UiFactory.Rect("Overheads", rt); // ordered above the effects below
+            UiFactory.Stretch(v._overheadLayer);
+            v._overheadLayer.pivot = new Vector2(0f, 1f);
+            for (int i = 0; i < MaxEnemyViews; i++) { var ev = EnemyView.Create(v._enemyLayer, v._overheadLayer); ev.Hide(); v._free.Push(ev); }
             v.Rings = RingFx.Create(rt);
             v.Rings.transform.SetSiblingIndex(v._enemyLayer.GetSiblingIndex()); // on the ground, under the actors
             // Lane warnings sit on the ground at Doggo's end of each lane, under the actors.
@@ -301,6 +305,10 @@ namespace DoggoToss.Presentation
             UiFactory.Stretch((RectTransform)v._bossName.transform);
             v._bossBarBg.gameObject.SetActive(false);
             v._banner = BannerView.Create(rt, "Banner");
+            // Draw order (M7 review): effects and the banner, then enemy HP bars/badges, then numbers on top.
+            v._banner.transform.SetSiblingIndex(v._texts.transform.GetSiblingIndex());
+            v._overheadLayer.SetSiblingIndex(v._texts.transform.GetSiblingIndex());
+            v._texts.transform.SetSiblingIndex(v._overheadLayer.GetSiblingIndex()); // moving up lands after: numbers back on top
             rt.gameObject.SetActive(false);
             return v;
         }
@@ -564,7 +572,7 @@ namespace DoggoToss.Presentation
                 if (!e.Alive) continue;
                 if (!_byId.TryGetValue(e.Id, out var view))
                 {
-                    view = _free.Count > 0 ? _free.Pop() : EnemyView.Create(_enemyLayer);
+                    view = _free.Count > 0 ? _free.Pop() : EnemyView.Create(_enemyLayer, _overheadLayer);
                     _byId[e.Id] = view;
                 }
                 view.Stamp = _stamp;

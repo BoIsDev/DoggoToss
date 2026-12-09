@@ -17,6 +17,8 @@ namespace DoggoToss.Presentation
         const float Gap = 8f;
         /// <summary>Labels never rise into the HUD and the DEV/speed row under it (Mac playtest 2).</summary>
         public const float MinTop = LayoutMath.HudHeight + 50f;
+        /// <summary>How far a label rises over its life.</summary>
+        const float Rise = 50f;
         /// <summary>Hit and crit number sizes (M7 A8: bigger, crits clearly bigger).</summary>
         public const int HitSize = 36, CritSize = 48;
         readonly bool[] _pop = new bool[Size];
@@ -80,16 +82,31 @@ namespace DoggoToss.Presentation
         /// </summary>
         Vector2 ClearSpot(int self, Vector2 at, float w, float h)
         {
-            float minY = MinTop + h / 2f, step = h + Gap;
-            if (at.y < minY) at.y = minY;
+            float step = h + Gap;
+            at = Inside(at, w, h);
             for (int k = 0; k < 13; k++)
             {
                 Vector2 c = at;
-                if (k >= 1 && k <= 4) { c.y = at.y - k * step; if (c.y < minY) continue; }
+                if (k >= 1 && k <= 4) { c.y = at.y - k * step; if (c.y < MinTop + Rise + h / 2f) continue; }
                 else if (k >= 5 && k <= 8) c.y = at.y + (k - 4) * step;
                 else if (k >= 9) c.x = at.x + ((k & 1) == 1 ? 1f : -1f) * (w + Gap) * ((k - 7) / 2);
+                c = Inside(c, w, h);
                 if (Free(self, c, w, h)) return c;
             }
+            return at;
+        }
+
+        /// <summary>
+        /// Keeps a label of size (w, h) on the field for its whole life: under the HUD/DEV row even after it rises,
+        /// above the field's bottom edge, clear of the sides.
+        /// </summary>
+        Vector2 Inside(Vector2 at, float w, float h)
+        {
+            var r = ((RectTransform)transform).rect;
+            float half = w / 2f + 10f;
+            if (r.width > 2f * half) at.x = Mathf.Clamp(at.x, half, r.width - half);
+            float top = MinTop + Rise + h / 2f, bottom = r.height - h / 2f - 4f;
+            at.y = bottom > top ? Mathf.Clamp(at.y, top, bottom) : top;
             return at;
         }
 
@@ -111,7 +128,7 @@ namespace DoggoToss.Presentation
             var t = _texts[i];
             float s = PopScale(i); // a popping crit is drawn bigger (from the very frame it is shown)
             float w = Width(t.text, t.fontSize) * s, h = t.fontSize * s;
-            float y = _origin[i].y - 50f * (_age[i] / Life);
+            float y = _origin[i].y - Rise * (_age[i] / Life);
             return new Rect(_origin[i].x - w / 2f, y - h / 2f, w, h);
         }
 
@@ -127,13 +144,11 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>Keeps the whole label on screen: a crit at the right edge was cut off ("CRIT 90…").</summary>
+        /// <summary>Keeps the whole label on screen (a crit at the right edge was cut off: "CRIT 90…").</summary>
         Vector2 ClampToField(Vector2 at, string text, int fontSize, bool pops)
         {
-            float fieldW = ((RectTransform)transform).rect.width;
-            float half = Width(text, fontSize) * (pops ? 1.45f : 1f) / 2f + 10f;
-            if (fieldW > 2f * half) at.x = Mathf.Clamp(at.x, half, fieldW - half);
-            at.y = Mathf.Max(at.y, MinTop + fontSize * (pops ? 1.45f : 1f) / 2f); // under the HUD and its DEV row
-            return at;
+            float k = pops ? 1.45f : 1f;
+            return Inside(at, Width(text, fontSize) * k, fontSize * k);
         }
 
         void Show(int i, string text, Color color, int fontSize, Vector2 at)
@@ -175,7 +190,7 @@ namespace DoggoToss.Presentation
             c.a = 1f - k * k;
             _texts[i].color = c;
             var rt = (RectTransform)_texts[i].transform;
-            UiFactory.Place(rt, _origin[i].x, _origin[i].y - 50 * k, 320, 72); // pivot at the centre
+            UiFactory.Place(rt, _origin[i].x, _origin[i].y - Rise * k, 320, 72); // pivot at the centre
             float s = PopScale(i);
             rt.localScale = new Vector3(s, s, 1f);
         }
