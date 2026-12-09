@@ -18,7 +18,10 @@ namespace DoggoToss.Presentation
         public int EnemyId { get; private set; } = -1;
         public RectTransform Rect => (RectTransform)transform;
 
-        public static EnemyView Create(Transform parent)
+        RectTransform _overhead;
+
+        /// <param name="overhead">Layer for the HP bar and status badge: drawn above stars/sparkles/banner, under numbers.</param>
+        public static EnemyView Create(Transform parent, Transform overhead)
         {
             var rt = UiFactory.Rect("Enemy", parent);
             var v = rt.gameObject.AddComponent<EnemyView>();
@@ -38,11 +41,12 @@ namespace DoggoToss.Presentation
             v._label = UiFactory.Text("Code", rt, "", 28, TextAnchor.MiddleCenter, Color.white);
             UiFactory.Stretch((RectTransform)v._label.transform);
             v._label.enabled = false; // art replaces the letter
-            var bar = UiFactory.Image("HpBar", rt, new Color32(0x71, 0x5E, 0x46, 0xFF)); // demo colours
+            v._overhead = UiFactory.Rect("Overhead", overhead);
+            var bar = UiFactory.Image("HpBar", v._overhead, new Color32(0x71, 0x5E, 0x46, 0xFF)); // demo colours
             v._hpFill = (RectTransform)UiFactory.Image("Fill", bar.transform, new Color32(0xA1, 0xC7, 0x6C, 0xFF)).transform;
             // M7 C2: status badge over the head. Always enabled, transparent with no status (no Graphic toggling).
             // One strip texture; the badge changes by its UV window, never by a sprite swap (player GC gate).
-            v._statusIcon = UiFactory.Rect("Status", rt).gameObject.AddComponent<RawImage>();
+            v._statusIcon = UiFactory.Rect("Status", v._overhead).gameObject.AddComponent<RawImage>();
             v._statusIcon.texture = ProceduralArt.StatusStrip.texture;
             v._statusIcon.color = Color.clear;
             v._statusIcon.raycastTarget = false;
@@ -101,6 +105,8 @@ namespace DoggoToss.Presentation
             ShadowDrop = down;
             gameObject.SetActive(true);
             UiFactory.Place(Rect, feet.x - size / 2f, feet.y - size * 0.95f, size, size);
+            if (!_overhead.gameObject.activeSelf) _overhead.gameObject.SetActive(true);
+            UiFactory.Place(_overhead, feet.x - size / 2f, feet.y - size * 0.95f, size, size);
             _label.fontSize = Mathf.Max(12, Mathf.RoundToInt(size * 0.45f));
             // Demo bar: short and fixed (27 px, boss 45 px at 430 wide → ×2.5), just above the head.
             var bar = (RectTransform)_hpFill.parent;
@@ -118,6 +124,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)_statusIcon.transform, (size - ic) / 2f, size * 0.05f - bh - 8f - ic, ic, ic);
         }
 
+        public RectTransform HpBar => (RectTransform)_hpFill.parent;
         public bool ShowsCharge { get; private set; }
         public bool ShowsEnrage { get; private set; }
         public float BodyLean => _body.rectTransform.localEulerAngles.z;
@@ -184,6 +191,7 @@ namespace DoggoToss.Presentation
         public bool Die()
         {
             if (Juice.ReduceMotion || !gameObject.activeSelf) return false;
+            _overhead.gameObject.SetActive(false); // the bar goes with the last blow; the body pops
             _dieLeft = DieTime;
             _hitLeft = 0f;
             ApplyHit(0f);
@@ -236,6 +244,10 @@ namespace DoggoToss.Presentation
             Killed = false;
             Rect.localScale = Vector3.one;
             gameObject.SetActive(false);
+            if (_overhead != null) _overhead.gameObject.SetActive(false);
         }
+
+        /// <summary>The overhead holder (pool prewarm).</summary>
+        public GameObject Overhead => _overhead.gameObject;
     }
 }
