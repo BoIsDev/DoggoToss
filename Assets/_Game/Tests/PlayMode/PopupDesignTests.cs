@@ -27,7 +27,11 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [TearDown]
-        public void TearDown() => SettingsTests.ClearPrefs();
+        public void TearDown()
+        {
+            KitArt.HidePopupArt = false;
+            SettingsTests.ClearPrefs();
+        }
 
         static Rect World(RectTransform rt)
         {
@@ -118,6 +122,33 @@ namespace DoggoToss.Tests.PlayMode
 
             s.CloseX.onClick.Invoke();
             Assert.That(s.gameObject.activeSelf, Is.False, "the red ✕ closes too");
+        }
+
+        [UnityTest]
+        public IEnumerator MissingArt_FallsBackToTextTitles()
+        {
+            KitArt.HidePopupArt = true; // a stripped / renamed Resources folder
+            _run.Result.Show(new ResultInfo { Won = true, Title = "Victory!", Wave = 5, WaveCount = 5, Stars = 3 });
+            yield return null;
+            Assert.That(_run.Result.HeaderShown, Is.False, "no white slab where the art was");
+            Assert.That(_run.Result.FallbackTitle, Is.EqualTo("VICTORY!"));
+            _run.Result.Hide();
+            _run.Hud.SettingsButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_run.Settings.HeaderShown, Is.False);
+            Assert.That(_run.Settings.FallbackTitle, Is.EqualTo("SETTINGS"));
+        }
+
+        [UnityTest]
+        public IEnumerator ShowingTwiceQuickly_KeepsPlayAgainBesideViewBag()
+        {
+            _run.Result.Show(new ResultInfo { Won = true, Title = "Victory!", Wave = 5, WaveCount = 5, Stars = 3 });
+            yield return null;
+            _run.Result.Show(new ResultInfo { Won = false, Title = "Defeat", Wave = 3, WaveCount = 5, Cause = "Slime got through" });
+            yield return new WaitForSecondsRealtime(0.5f);
+            var play = World((RectTransform)_run.Result.PlayAgain.transform);
+            var bag = World((RectTransform)_run.Result.ViewBag.transform);
+            Assert.That(play.center.y, Is.EqualTo(bag.center.y).Within(bag.height * 0.02f), "both buttons on one row");
         }
     }
 }

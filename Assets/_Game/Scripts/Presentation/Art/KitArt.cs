@@ -169,8 +169,12 @@ namespace DoggoToss.Presentation
         static readonly Dictionary<string, Sprite> PopupSprites = new Dictionary<string, Sprite>();
 
         /// <summary>Popup kit piece from Resources/Kit/Popup (Google Flow art): header-victory, body, button-green, star…</summary>
+        /// <summary>Tests: behave as if the popup kit were missing (fallback titles).</summary>
+        public static bool HidePopupArt;
+
         public static Sprite Popup(string name)
         {
+            if (HidePopupArt) return null;
             if (!PopupSprites.TryGetValue(name, out var s)) PopupSprites[name] = s = Resources.Load<Sprite>("Kit/Popup/" + name);
             return s;
         }

@@ -37,6 +37,9 @@ namespace DoggoToss.Presentation
         public RectTransform Panel => _panel;
         public Sprite HeaderSprite => _header.sprite;
         public string LanguageText => _language.text;
+        public bool HeaderShown => _header.gameObject.activeSelf;
+        public string FallbackTitle => _fallback.gameObject.activeSelf ? _fallback.text : "";
+        Text _fallback;
         public event Action ReplayTutorialRequested;
 
         public bool IsOn(Button toggle) => toggle.image.sprite == KitArt.Popup("toggle-on") && KitArt.Popup("toggle-on") != null
@@ -77,6 +80,8 @@ namespace DoggoToss.Presentation
             p._header.sprite = KitArt.Popup("header-settings");
             p._header.preserveAspect = true;
             p._header.raycastTarget = false;
+            p._fallback = FallbackText(p._panel);
+            p._fallback.text = "SETTINGS";
             p.CloseX = UiFactory.Button("CloseX", p._panel, "", Color.white, p.Hide, out var xl);
             xl.text = "";
             var xs = KitArt.Popup("close");
@@ -84,6 +89,20 @@ namespace DoggoToss.Presentation
             else xl.text = "✕";
             dim.gameObject.SetActive(false);
             return p;
+        }
+
+        /// <summary>A plain headline used only when the popup art is missing (no white slab, the title still shows).</summary>
+        static Text FallbackText(Transform parent)
+        {
+            var t = UiFactory.Text("FallbackTitle", parent, "", 72, TextAnchor.MiddleCenter, Color.white);
+            t.fontStyle = FontStyle.Bold;
+            t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color32(0x5A, 0x34, 0x18, 0xFF);
+            o.effectDistance = new Vector2(4f, -4f);
+            t.gameObject.SetActive(false);
+            return t;
         }
 
         static Text Label(Transform parent, string name, string text)
@@ -123,6 +142,7 @@ namespace DoggoToss.Presentation
             _panel.localScale = new Vector3(scale, scale, 1f);
             UiFactory.Place(_panel, (width - w * scale) / 2f, Mathf.Max(LayoutMath.Margin, (height - total * scale) / 2f), w, total);
             UiFactory.Place(_header.rectTransform, (w - hw) / 2f, 0f, hw, hh);
+            UiFactory.Place(_fallback.rectTransform, 0f, lift - 100f, w, 100f);
             UiFactory.Place(_body.rectTransform, 0f, lift, w, BodyH);
             UiFactory.Place((RectTransform)CloseX.transform, w - 96f, lift - 40f, 104f, 104f);
 
@@ -151,6 +171,9 @@ namespace DoggoToss.Presentation
         {
             ReplayTutorial.interactable = canReplayTutorial;
             _closed = closed;
+            _header.sprite = KitArt.Popup("header-settings");
+            _header.gameObject.SetActive(_header.sprite != null);
+            _fallback.gameObject.SetActive(_header.sprite == null);
             Render();
             gameObject.SetActive(true);
             transform.SetAsLastSibling();

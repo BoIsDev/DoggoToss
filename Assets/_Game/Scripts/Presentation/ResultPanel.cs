@@ -50,6 +50,9 @@ namespace DoggoToss.Presentation
         public string PlayAgainLabel => _playLabel.text;
         public bool BoxShown => _panel.gameObject.activeSelf;
         public bool Celebrating => _confetti.Playing;
+        public bool HeaderShown => _header.gameObject.activeSelf;
+        public string FallbackTitle => _fallback.gameObject.activeSelf ? _fallback.text : "";
+        Text _fallback;
 
         public static ResultPanel Create(Transform parent, UnityEngine.Events.UnityAction onPlayAgain)
         {
@@ -86,6 +89,7 @@ namespace DoggoToss.Presentation
             p._header = UiFactory.Image("Header", p._panel, Color.white);
             p._header.preserveAspect = true;
             p._header.raycastTarget = false;
+            p._fallback = FallbackText(p._panel);
 
             p.ViewBag = PillButton(p._panel, "ViewBag", "VIEW BAG", "button-orange", p.ShowBag, out p._bagLabel);
             // Play again lives on the root so it stays when "View bag" hides the popup (GD 9.2).
@@ -97,6 +101,20 @@ namespace DoggoToss.Presentation
             p._confetti.gameObject.AddComponent<RectMask2D>();
             dim.gameObject.SetActive(false);
             return p;
+        }
+
+        /// <summary>A plain headline used only when the popup art is missing (no white slab, the title still shows).</summary>
+        static Text FallbackText(Transform parent)
+        {
+            var t = UiFactory.Text("FallbackTitle", parent, "", 72, TextAnchor.MiddleCenter, Color.white);
+            t.fontStyle = FontStyle.Bold;
+            t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color32(0x5A, 0x34, 0x18, 0xFF);
+            o.effectDistance = new Vector2(4f, -4f);
+            t.gameObject.SetActive(false);
+            return t;
         }
 
         static Text Label(Transform parent, string name, int size)
@@ -149,6 +167,7 @@ namespace DoggoToss.Presentation
         public void Layout(float width, float height, float bagViewY = -1f)
         {
             _w = width; _h = height; _bagViewY = bagViewY;
+            if (W <= 0f) return; // not laid out yet: the first Relayout places it
             float w = W, lift = HeaderLift(w), total = lift + BodyH;
             float scale = Mathf.Min(1f, (height - LayoutMath.HudHeight - 2 * LayoutMath.Margin) / total); // short screens
             _panel.localScale = new Vector3(scale, scale, 1f);
@@ -157,6 +176,7 @@ namespace DoggoToss.Presentation
 
             float hw = w * 1.12f, hh = HeaderH(w);
             UiFactory.Place(_header.rectTransform, (w - hw) / 2f, 0f, hw, hh);
+            UiFactory.Place(_fallback.rectTransform, 0f, lift - 110f, w, 100f);
             UiFactory.Place(_body.rectTransform, 0f, lift, w, BodyH);
 
             // Cream inset: inside the body's top/bottom wooden bands.
@@ -225,12 +245,18 @@ namespace DoggoToss.Presentation
         {
             _info = info;
             _title = info.Cause != null && !info.Won ? info.Title + "\n" + info.Cause : info.Title;
+            var tweens = GetComponentInParent<Tweener>();
+            if (tweens != null) tweens.Complete(_panel); // a pop still running would restore an old size later
             _header.sprite = KitArt.Popup(info.Won ? "header-victory" : "header-defeat");
+            _header.gameObject.SetActive(_header.sprite != null);
+            _fallback.text = info.Won ? "VICTORY!" : "DEFEAT";
+            _fallback.gameObject.SetActive(_header.sprite == null);
             StarsLit = info.Won ? Mathf.Clamp(info.Stars, 0, 3) : 0;
             for (int i = 0; i < 3; i++)
             {
                 _stars[i].gameObject.SetActive(info.Won);
                 _stars[i].sprite = KitArt.Popup(i < StarsLit ? "star" : "star-empty");
+                _stars[i].enabled = _stars[i].sprite != null; // no white squares without the art
             }
             _wave.text = info.Won ? $"WAVE {info.Wave}/{info.WaveCount} CLEAR!" : $"REACHED WAVE {info.Wave}/{info.WaveCount}";
             _cause.text = info.Won ? "" : info.Cause ?? "";
@@ -247,6 +273,7 @@ namespace DoggoToss.Presentation
                 _rewardValues[i].gameObject.SetActive(on);
                 if (!on) continue;
                 _rewardIcons[i].sprite = KitArt.Popup(icons[i]);
+                _rewardIcons[i].enabled = _rewardIcons[i].sprite != null;
                 _rewardValues[i].text = RewardTexts[i];
             }
             _playLabel.text = info.Won ? "PLAY AGAIN" : "TRY AGAIN";
