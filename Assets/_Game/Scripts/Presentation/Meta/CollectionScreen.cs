@@ -15,7 +15,8 @@ namespace DoggoToss.Presentation
     {
         static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
         static readonly Color Shadow = new Color(0.17f, 0.11f, 0.07f, 1f);
-        const int Columns = 3; // the mockup's 3 columns: bigger cards, readable names
+        /// <summary>The mockup's 3 columns; wide screens (iPad) switch to 4 so the cards fill the board.</summary>
+        int Columns = 3;
 
         sealed class CardView
         {
@@ -60,6 +61,7 @@ namespace DoggoToss.Presentation
         public RectTransform BoardInnerRect => _inner;
         public RectTransform DetailInnerRect => _detailInner;
         public int SelectedIndex => _selected;
+        public int ColumnCount => Columns;
         public bool IsHighlighted(int i) => _cards[i].Glow.enabled;
         public RectTransform DetailIconRect => _detailIcon.rectTransform;
 
@@ -227,8 +229,17 @@ namespace DoggoToss.Presentation
             y += 54f;
             PlaceFill();
 
-            int rows = Mathf.Max(1, (_cards.Count + Columns - 1) / Columns);
             float gap = 18f;
+            // 3 columns (the mockup) unless 4 give bigger cards (wide screens such as an iPad).
+            Columns = 3;
+            float best = 0f;
+            for (int tryCols = 3; tryCols <= 4; tryCols++)
+            {
+                int tr = Mathf.Max(1, (_cards.Count + tryCols - 1) / tryCols);
+                float size = Mathf.Min((iw - (tryCols - 1) * gap) / tryCols, (iy + ih - y - (tr - 1) * gap) / (tr * 1.05f));
+                if (best <= 0f || size > best * 1.1f) { best = size; Columns = tryCols; } // 4 only when clearly bigger
+            }
+            int rows = Mathf.Max(1, (_cards.Count + Columns - 1) / Columns);
             float card = Mathf.Max(0f, Mathf.Min((iw - (Columns - 1) * gap) / Columns, (iy + ih - y - (rows - 1) * gap) / (rows * 1.05f)));
             float cardH = card * 1.05f, gridW = Columns * card + (Columns - 1) * gap, x0 = ix + (iw - gridW) / 2f;
             for (int i = 0; i < _cards.Count; i++)
@@ -241,7 +252,7 @@ namespace DoggoToss.Presentation
                 cv.Name.fontSize = Mathf.RoundToInt(Mathf.Clamp(card * 0.12f, 18f, 32f));
                 UiFactory.Place(cv.Question.rectTransform, 0f, cardH * 0.1f, card, cardH * 0.5f);
                 cv.Question.fontSize = Mathf.RoundToInt(card * 0.34f);
-                UiFactory.Place(cv.Lock.rectTransform, card * 0.72f, cardH * 0.48f, card * 0.18f, card * 0.22f); // above the name, off "???"
+                UiFactory.Place(cv.Lock.rectTransform, card * 0.76f, cardH * 0.74f, card * 0.16f, card * 0.19f); // the mockup's bottom-right corner
             }
 
             float dw = width - 2 * m;
@@ -346,7 +357,7 @@ namespace DoggoToss.Presentation
             _dText.text = hint.Length > 0 ? char.ToUpperInvariant(hint[0]) + hint.Substring(1) + "." : "A plain monster: toss it back home.";
             var inv = System.Globalization.CultureInfo.InvariantCulture; // "x1.3" on every phone, not "x1,3" (review M24)
             string hp = e.FixedHp > 0 ? e.FixedHp.ToString(inv) : "x" + e.HpFactor.ToString("0.##", inv);
-            _dStats.text = $"HP {hp} · SPEED x{e.SpeedFactor.ToString("0.##", inv)}" + (e.Armor > 0 ? $" · ARMOR {e.Armor}" : "") + $" · DAMAGE {e.LeakDamage}";
+            _dStats.text = $"HP: {hp} | SPEED: x{e.SpeedFactor.ToString("0.##", inv)}" + (e.Armor > 0 ? $" | ARMOR: {e.Armor}" : "") + $" | DMG: {e.LeakDamage}";
         }
     }
 }

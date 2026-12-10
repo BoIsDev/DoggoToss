@@ -67,7 +67,7 @@ namespace DoggoToss.Tests.PlayMode
             Col.Card(bat).onClick.Invoke();
             Assert.That(Col.DetailName, Is.EqualTo("Bat"));
             StringAssert.Contains("Frisbee", Col.DetailText, "what it does");
-            StringAssert.Contains("DAMAGE 20", Col.DetailStats);
+            StringAssert.Contains("DMG: 20", Col.DetailStats);
             int boar = Enumerable.Range(0, Col.CardCount).First(i => Col.CodeOf(i) == 'O');
             Col.Card(boar).onClick.Invoke();
             Assert.That(Col.DetailName, Is.EqualTo("???"));
@@ -142,6 +142,18 @@ namespace DoggoToss.Tests.PlayMode
             var frame = World(Col.DetailInnerRect);
             var icon = World((RectTransform)Col.DetailIconRect.parent);
             Assert.That(frame.Contains(icon.min) && frame.Contains(icon.max), Is.True, $"picture {icon} inside the detail frame {frame}");
+        }
+
+        [UnityTest]
+        public IEnumerator Grid_HasTheMockupsThreeColumns_OnAPhone()
+        {
+            _run.Home.CollectionButton.onClick.Invoke();
+            yield return null;
+            var size = ((RectTransform)_run.transform.parent).rect.size;
+            if (size.x / size.y < 0.62f) // a portrait phone (the test window may be wide)
+                Assert.That(Col.ColumnCount, Is.EqualTo(3));
+            else
+                Assert.That(Col.ColumnCount, Is.InRange(3, 4));
         }
 
         static Rect World(RectTransform rt)

@@ -36,7 +36,7 @@ namespace DoggoToss.Editor
             { "enemy-slot-bg", new Vector4(32, 32, 32, 32) },
             { "home-frame", new Vector4(60, 60, 60, 60) },
             { "home-bar", new Vector4(70, 60, 70, 60) },
-            { "cream-pill", new Vector4(46, 0, 46, 0) },
+            { "cream-pill", new Vector4(46, 40, 46, 40) },
             { "col-detail", new Vector4(40, 40, 40, 40) },
         };
 

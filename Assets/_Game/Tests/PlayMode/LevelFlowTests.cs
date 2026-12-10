@@ -167,7 +167,7 @@ namespace DoggoToss.Tests.PlayMode
             _run.LevelMap.Card(2).onClick.Invoke();
             yield return null;
             Assert.That(_run.LevelMap.Selected, Is.EqualTo(2), "M23 (trail map): a tap selects…");
-            Assert.That(_run.LevelMap.DetailName, Is.EqualTo(Levels.Name(2)), "…and the panel tells what it is");
+            Assert.That(_run.LevelMap.DetailName, Is.EqualTo("LEVEL 2: " + Levels.Name(2).ToUpperInvariant()), "…and the panel's tag tells what it is");
             Assert.That(_run.LevelMap.gameObject.activeSelf, Is.True);
             _run.LevelMap.PlayButton.onClick.Invoke();
             yield return null;

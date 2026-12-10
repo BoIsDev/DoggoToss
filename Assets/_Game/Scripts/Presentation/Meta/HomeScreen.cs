@@ -20,6 +20,7 @@ namespace DoggoToss.Presentation
         RectTransform _shibaRt;
         readonly Text[] _captions = new Text[3];
         float _t;
+        int _levelSize = 34;
 
         public Button PlayButton { get; private set; }
         public Button LevelsButton { get; private set; }
@@ -148,7 +149,7 @@ namespace DoggoToss.Presentation
             UiFactory.Stretch(_level.rectTransform);
             _level.rectTransform.offsetMax = new Vector2(-rw * 0.18f, -rh * 0.16f); // the ribbon's middle band (tails left and right)
             _level.rectTransform.offsetMin = new Vector2(rw * 0.18f, rh * 0.3f);
-            _level.fontSize = Mathf.RoundToInt(rh * 0.36f);
+            _level.fontSize = _levelSize = Mathf.RoundToInt(rh * 0.36f);
             FitLabels();
 
             float round = Mathf.Min(200f, width * 0.19f), gap = Mathf.Min(80f, width * 0.07f);
@@ -191,7 +192,7 @@ namespace DoggoToss.Presentation
             {
                 var r = t.rectTransform.rect;
                 if (r.width <= 0f) continue;
-                if (t == _play) t.fontSize = 72;
+                t.fontSize = t == _play ? 72 : _levelSize; // start from full size each time (a shrunk WAVE label must not stick)
                 while (t.fontSize > 14 && t.preferredWidth > r.width) t.fontSize -= 2;
             }
         }

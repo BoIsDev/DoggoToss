@@ -31,7 +31,7 @@ namespace DoggoToss.Presentation
         readonly List<Node> _nodes = new List<Node>();
         RectTransform _root, _detail;
         Image _bg, _plaque, _shiba, _detailBg;
-        Text _title, _subtitle, _name, _twist, _playLabel, _starsText, _tagText;
+        Text _title, _subtitle, _twist, _playLabel, _starsText, _tagText;
         Image _starsChip, _starsIcon, _nameTag, _playIcon;
         Func<Bootstrap> _boot;
         float _lw, _lh, _t;
@@ -46,7 +46,8 @@ namespace DoggoToss.Presentation
         public bool IsCurrent(int level) => _nodes[level - 1].Current;
         public int StarsLit(int level) => _nodes[level - 1].Lit;
         public int Selected { get; private set; } = 1;
-        public string DetailName => _name.text;
+        /// <summary>The level named on the panel's tag ("LEVEL 2: NIGHT FLYERS").</summary>
+        public string DetailName => _tagText.text;
         public string PlayLabel => _playLabel.text;
         /// <summary>The run behind the map is still going (CONTINUE); after a win or loss the next run starts fresh.</summary>
         bool _continuing;
@@ -99,8 +100,6 @@ namespace DoggoToss.Presentation
             var ds = KitArt.Popup("home-bar") ?? KitArt.Popup("col-detail"); // the mockup's cream panel with bone corners
             if (ds != null) UiSkin.Sliced(p._detailBg, ds, 60f);
             UiFactory.Stretch(p._detailBg.rectTransform);
-            p._name = Bold(p._detail, "Name", 44, Ink);
-            p._name.alignment = TextAnchor.MiddleLeft;
             p._twist = Bold(p._detail, "Twist", 28, new Color32(0x7A, 0x52, 0x30, 0xFF));
             p._twist.fontStyle = FontStyle.Normal;
             p._twist.alignment = TextAnchor.UpperLeft;
@@ -193,7 +192,6 @@ namespace DoggoToss.Presentation
             // The mockup's panel: a tag on its top edge, a line about the level, a big ▶ PLAY in the middle.
             float tagW = Mathf.Min(dw * 0.7f, 640f), tagH = 84f;
             UiFactory.Place(_nameTag.rectTransform, (dw - tagW) / 2f, -tagH * 0.45f, tagW, tagH);
-            _name.gameObject.SetActive(false); // the name now rides on the tag
             float playW = Mathf.Min(dw * 0.5f, 440f), playH = Mathf.Min(110f, dh * 0.42f);
             UiFactory.Place(_twist.rectTransform, 60f, tagH * 0.6f, dw - 120f, dh * 0.22f);
             _twist.alignment = TextAnchor.MiddleCenter;
@@ -299,7 +297,6 @@ namespace DoggoToss.Presentation
         {
             Selected = level;
             var n = _nodes[level - 1];
-            _name.text = Levels.Name(level);
             _tagText.text = $"LEVEL {level}: {Levels.Name(level).ToUpperInvariant()}";
             _twist.text = Levels.Twist(level);
             _playLabel.text = n.Current && _continuing ? "CONTINUE" : "PLAY";
