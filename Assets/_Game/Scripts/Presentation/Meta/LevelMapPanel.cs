@@ -46,6 +46,9 @@ namespace DoggoToss.Presentation
         public int StarsLit(int level) => _nodes[level - 1].Lit;
         public int Selected { get; private set; } = 1;
         public string DetailName => _name.text;
+        public string PlayLabel => _playLabel.text;
+        /// <summary>The run behind the map is still going (CONTINUE); after a win or loss the next run starts fresh.</summary>
+        bool _continuing;
 
         /// <summary>The texts the selected level shows (its number on the node, its name and twist in the panel).</summary>
         public Text[] Texts(int level) => level == Selected
@@ -65,7 +68,9 @@ namespace DoggoToss.Presentation
             p._boot = boot;
             p._bg = UiFactory.Image("Trail", root, new Color32(0x9C, 0xD8, 0x6A, 0xFF), raycast: true);
             p._bg.sprite = KitArt.Popup("map-trail");
-            for (int level = 1; level <= Levels.Count; level++) p._nodes.Add(p.MakeNode(level));
+            var halos = new Image[Levels.Count]; // every halo under every node (a glow never covers a neighbour)
+            for (int i = 0; i < halos.Length; i++) halos[i] = Art(root, "Halo" + (i + 1), "map-halo");
+            for (int level = 1; level <= Levels.Count; level++) p._nodes.Add(p.MakeNode(level, halos[level - 1]));
             p._shiba = Art(root, "Shiba", "home-shiba");
 
             p._plaque = Art(root, "Plaque", "map-plaque");
@@ -121,10 +126,10 @@ namespace DoggoToss.Presentation
             o.effectDistance = new Vector2(d, -d);
         }
 
-        Node MakeNode(int level)
+        Node MakeNode(int level, Image halo)
         {
             var n = new Node();
-            n.Halo = Art(_root, "Halo" + level, "map-halo");
+            n.Halo = halo;
             n.Button = UiFactory.Button("Level" + level, _root, "", Color.white, () => Choose(level), out var l);
             l.text = "";
             n.Button.image.preserveAspect = true;
@@ -164,6 +169,14 @@ namespace DoggoToss.Presentation
             float node = Mathf.Min(220f, width * 0.22f, height * 0.16f), nh = node * 171f / 220f;
             // On the path where the screen is tall enough; on short screens squeezed (in order) between the title and the panel.
             float topY = Mathf.Max(m + ph + nh * 0.5f, Spots[4].y * bh), bottomY = Mathf.Min(height - m - dh - nh * 0.5f - node * 0.32f, Spots[0].y * bh);
+            // Wide or short screens (review M23): keep the five nodes apart — widen the band upwards, then shrink them.
+            float need = 4f * (nh + node * 0.3f);
+            if (bottomY - topY < need) topY = Mathf.Max(m + ph + nh * 0.5f, bottomY - need);
+            if (bottomY - topY < need)
+            {
+                float k = Mathf.Max(0.35f, (bottomY - topY) / need);
+                node *= k; nh *= k;
+            }
             for (int i = 0; i < _nodes.Count; i++)
             {
                 var n = _nodes[i];
@@ -171,7 +184,10 @@ namespace DoggoToss.Presentation
                 float cx = Mathf.Clamp(bx + Spots[i].x * bw, node / 2f + m, width - node / 2f - m);
                 float cy = Mathf.Lerp(bottomY, topY, (Spots[0].y - Spots[i].y) / (Spots[0].y - Spots[4].y));
                 UiFactory.Place((RectTransform)n.Button.transform, cx - node / 2f, cy - nh / 2f, node, nh);
-                UiFactory.Place(n.Halo.rectTransform, cx - node * 0.75f, cy - nh * 0.62f, node * 1.5f, nh * 1.4f);
+                var hr = n.Halo.rectTransform; // centred pivot: the halo breathes about the node (review M23)
+                hr.pivot = new Vector2(0.5f, 0.5f);
+                hr.anchoredPosition = new Vector2(cx, -cy);
+                hr.sizeDelta = new Vector2(node * 1.5f, nh * 1.4f);
                 UiFactory.Place(n.Number.rectTransform, 0f, -nh * 0.06f, node, nh * 0.8f);
                 UiFactory.Place(n.Lock.rectTransform, node * 0.62f, nh * 0.44f, node * 0.36f, node * 0.42f);
                 float st = node * 0.28f;
@@ -198,13 +214,21 @@ namespace DoggoToss.Presentation
         {
             Render();
             var boot = _boot();
-            Select(boot.Level <= boot.Settings.UnlockedLevel ? boot.Level : 1);
+            int current = CurrentLevel(boot);
+            Select(current <= boot.Settings.UnlockedLevel ? current : 1);
             if (_lw > 0f) Layout(_lw, _lh);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
         }
 
         public void Hide() => gameObject.SetActive(false);
+
+        /// <summary>The level the Shiba stands on: the run being played, or after a finished run the one that comes next.</summary>
+        int CurrentLevel(Bootstrap boot)
+        {
+            _continuing = boot.Flow != null && boot.Flow.Phase != RunPhase.Victory && boot.Flow.Phase != RunPhase.Defeat;
+            return _continuing ? boot.Level : boot.Settings.Level;
+        }
 
         void Render()
         {
@@ -214,7 +238,7 @@ namespace DoggoToss.Presentation
             {
                 var n = _nodes[level - 1];
                 n.Locked = level > s.UnlockedLevel;
-                n.Current = !n.Locked && level == boot.Level;
+                n.Current = !n.Locked && level == CurrentLevel(boot);
                 n.Lit = n.Locked ? 0 : s.BestStars(level);
                 var sprite = KitArt.Popup(n.Locked ? "map-node-locked" : "map-node");
                 if (sprite != null) { n.Button.image.sprite = sprite; n.Button.image.color = Color.white; }
@@ -236,7 +260,7 @@ namespace DoggoToss.Presentation
             var n = _nodes[level - 1];
             _name.text = Levels.Name(level);
             _twist.text = Levels.Twist(level);
-            _playLabel.text = n.Current ? "CONTINUE" : "PLAY";
+            _playLabel.text = n.Current && _continuing ? "CONTINUE" : "PLAY";
         }
 
         void Choose(int level)
@@ -257,7 +281,7 @@ namespace DoggoToss.Presentation
         {
             AudioPlayer.Play(Sfx.Drop);
             Hide();
-            if (_nodes[Selected - 1].Current) CurrentChosen?.Invoke();
+            if (_nodes[Selected - 1].Current && _continuing) CurrentChosen?.Invoke();
             else LevelChosen?.Invoke(Selected);
         }
 

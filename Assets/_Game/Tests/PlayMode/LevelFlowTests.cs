@@ -270,7 +270,24 @@ namespace DoggoToss.Tests.PlayMode
                 Assert.That(node.center.y, Is.GreaterThan(prevY), $"L{level} above L{level - 1} (the path climbs)");
                 prevY = node.center.y;
                 Assert.That(node.Overlaps(panel), Is.False, $"L{level} clear of the detail panel");
+                for (int other = 1; other < level; other++)
+                    Assert.That(node.Overlaps(World((RectTransform)_run.LevelMap.Card(other).transform)), Is.False, $"L{level} does not cover L{other} (taps)");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_AfterAWin_TheMapOffersTheNextLevel_NotAContinue()
+        {
+            yield return Finish(won: true);
+            _run.LevelMap.Show();
+            yield return null;
+            Assert.That(_run.LevelMap.Selected, Is.EqualTo(2), "the level the win opened");
+            Assert.That(_run.LevelMap.IsCurrent(2), Is.True);
+            Assert.That(_run.LevelMap.PlayLabel, Is.EqualTo("PLAY"), "the finished run cannot be continued");
+            _run.LevelMap.PlayButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_boot.Level, Is.EqualTo(2));
+            Assert.That(_boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare));
         }
 
         static Rect World(RectTransform rt)
