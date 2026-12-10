@@ -26,7 +26,10 @@ namespace DoggoToss.Core
         public int LastReward { get; private set; }
         /// <summary>Coins actually taken off the last reward by raccoon leaks (GD 5.1), never more than the reward.</summary>
         public int LastPenalty { get; private set; }
-        public WaveSummary? LastSummary { get; private set; }
+        public WaveSummary? LastSummary { get; internal set; }
+        /// <summary>M17: enemies defeated / got through so far this run (the result popup's numbers; kept by the run save).</summary>
+        public int Kills { get; internal set; }
+        public int Leaks { get; internal set; }
         public ShopService Shop { get; }
         public BalanceDef Balance => _balance;
 
@@ -68,6 +71,12 @@ namespace DoggoToss.Core
         {
             if (Phase != RunPhase.Battle) return;
             Battle.Tick();
+            for (int k = 0; k < Battle.EventCount; k++)
+            {
+                var t = Battle.Event(k).Type;
+                if (t == CombatEventType.Kill) Kills++;
+                else if (t == CombatEventType.Leak) Leaks++;
+            }
             switch (Battle.Outcome)
             {
                 case CombatOutcome.Defeat:

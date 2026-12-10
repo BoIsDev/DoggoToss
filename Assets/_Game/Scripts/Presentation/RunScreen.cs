@@ -195,6 +195,7 @@ namespace DoggoToss.Presentation
             LevelMap = LevelMapPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
             LevelMap.LevelChosen += level => GetComponentInParent<Bootstrap>().PlayLevel(level);
             _screen.Hud.LevelClicked = () => { if (_flow != null && _flow.Phase == RunPhase.Prepare) LevelMap.Show(); };
+            Settings.LevelsRequested += () => { if (_flow != null && _flow.Phase == RunPhase.Prepare) LevelMap.Show(); };
             Settings.RestartRequested += () => GetComponentInParent<Bootstrap>().NewRun();
             Tutorial = TutorialOverlay.Create(stage, _screen, this);
             Tutorial.Finished += () => { var b = Boot; if (b == null) return; b.Settings.TutorialDone = true; b.SaveSettings(); };
@@ -281,8 +282,9 @@ namespace DoggoToss.Presentation
         public static int StarsFor(int hp, int maxHp) =>
             hp <= 0 || maxHp <= 0 ? 0 : hp >= maxHp * 0.7f ? 3 : hp >= maxHp * 0.35f ? 2 : 1;
 
-        public int RunKills { get; private set; }
-        public int RunLeaks { get; private set; }
+        /// <summary>M17: counted by the run (RunFlow), so a resumed run's result covers every wave.</summary>
+        public int RunKills => _flow?.Kills ?? 0;
+        public int RunLeaks => _flow?.Leaks ?? 0;
         public string VictorySummary => $"{RunKills} defeated · {RunLeaks} got through · {_flow.Run.Coins} {(_flow.Run.Coins == 1 ? "coin" : "coins")}";
 
         void OnPhaseChanged()
@@ -311,7 +313,6 @@ namespace DoggoToss.Presentation
                 _accumulator = 0;
                 _paused = false;
                 _lastLeaker = null;
-                if (_flow.Wave == 1) RunKills = RunLeaks = 0; // a new run
                 SyncPauseSettings();
                 _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
                 _slowMoLeft = 0f;
@@ -461,8 +462,7 @@ namespace DoggoToss.Presentation
                     if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
                         RequestHitStop(0.04f);
                     if (e.Type == CombatEventType.Kill && e.Code == 'K' && !Juice.ReduceMotion) _slowMoLeft = SlowMoTime; // A4: the King falls slowly
-                    if (e.Type == CombatEventType.Leak) { _lastLeaker = _flow.Balance.Enemy(e.Code).Name; _screen.Hud.Hurt(); RunLeaks++; }
-                    if (e.Type == CombatEventType.Kill) RunKills++;
+                    if (e.Type == CombatEventType.Leak) { _lastLeaker = _flow.Balance.Enemy(e.Code).Name; _screen.Hud.Hurt(); }
                     if (e.Type == CombatEventType.Throw) _screen.ViewOf(e.ItemUid)?.Kick(); // the bag piece that threw
                 }
             }

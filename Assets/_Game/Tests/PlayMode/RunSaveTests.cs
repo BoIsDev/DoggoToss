@@ -38,7 +38,7 @@ namespace DoggoToss.Tests.PlayMode
         {
             yield return Launch();
             var saved = PlayerPrefs.GetString(Bootstrap.RunKey, "");
-            Assert.That(saved, Does.StartWith("v1|1|1|"), "level 1, wave 1");
+            Assert.That(saved, Does.StartWith("v2|1|1|"), "level 1, wave 1");
             Assert.That(Boot.Flow.Shop.Buy(0), Is.EqualTo(ShopResult.Ok));
             Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Is.Not.EqualTo(saved), "the purchase is in the save");
         }
@@ -60,6 +60,9 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(Boot.Flow.Shop.Cards.Select(c => c.Sold), Is.EqualTo(flow.Shop.Cards.Select(c => c.Sold)));
             var run = Object.FindFirstObjectByType<RunScreen>();
             Assert.That(run.Hud.LevelLabel, Is.EqualTo("LEVEL 1"));
+            Assert.That(run.RunKills, Is.EqualTo(flow.Kills), "M17: the result counts the waves before the relaunch too");
+            Assert.That(run.RunLeaks, Is.EqualTo(flow.Leaks));
+            Assert.That(run.SummaryText.text, Does.StartWith("Wave 1 cleared"), "M17: the summary line survives the relaunch");
             Assert.That(Object.FindFirstObjectByType<PrepareScreen>().ViewOf(Boot.Flow.Run.Stash.Items.First().Uid), Is.Not.Null, "the views show the restored items");
         }
 
@@ -98,7 +101,7 @@ namespace DoggoToss.Tests.PlayMode
             PlayerPrefs.SetString(Bootstrap.RunKey, RunSnapshot.Capture(new RunFlow(Levels.Build(Gd, 4), 3), 4));
             yield return Launch();
             Assert.That(Boot.Level, Is.EqualTo(1));
-            Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Does.StartWith("v1|1|1|"), "replaced by the fresh run");
+            Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Does.StartWith("v2|1|1|"), "replaced by the fresh run");
             PlayerPrefs.SetString(Bootstrap.RunKey, "v1|garbage");
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("run save ignored"));
             yield return Launch();

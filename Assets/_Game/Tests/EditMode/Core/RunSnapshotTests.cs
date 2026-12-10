@@ -94,6 +94,32 @@ namespace DoggoToss.Tests.Core
         }
 
         [Test]
+        public void RunFlow_CountsKillsAndLeaks_AndTheSaveKeepsThemWithTheWaveSummary()
+        {
+            var f = new RunFlow(ForLevel(1), 4242);
+            BuyerBot.Prepare(f);
+            PlayBattle(f);
+            Assert.That(f.Wave, Is.EqualTo(2));
+            Assert.That(f.Kills + f.Leaks, Is.EqualTo(8), "wave 1 has 8 slimes and no summons");
+            Assert.That(f.LastSummary.HasValue, Is.True);
+            var back = RunSnapshot.Restore(RunSnapshot.Capture(f, 1), ForLevel, 1, out _, out _);
+            Assert.That(back.Kills, Is.EqualTo(f.Kills));
+            Assert.That(back.Leaks, Is.EqualTo(f.Leaks));
+            Assert.That(back.LastSummary, Is.EqualTo(f.LastSummary), "the 'Wave 1 cleared' line survives a relaunch");
+        }
+
+        [Test]
+        public void OldV1Saves_StillResume()
+        {
+            const string v1 = "v1|1|1|100|18|5|4|1|0|1234|1,bone-boomerang,1,7,0,0;2,tennis-ball,1,6,2,0|0,3,water-balloon,1,8|tennis-ball,0;bone-boomerang,0;frisbee,0";
+            var back = RunSnapshot.Restore(v1, ForLevel, 1, out int level, out _);
+            Assert.That(back, Is.Not.Null, "a save from yesterday's build");
+            Assert.That(level, Is.EqualTo(1));
+            Assert.That(back.Kills, Is.EqualTo(0));
+            Assert.That(back.LastSummary.HasValue, Is.False);
+        }
+
+        [Test]
         public void OnlyPrepareIsSaved()
         {
             var f = new RunFlow(ForLevel(1), 1);
