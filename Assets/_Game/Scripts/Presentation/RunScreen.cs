@@ -74,6 +74,8 @@ namespace DoggoToss.Presentation
         public LevelMapPanel LevelMap { get; private set; }
         /// <summary>M22: the screen the app opens on (an overlay above everything of the run).</summary>
         public HomeScreen Home { get; private set; }
+        /// <summary>M24: the enemy collection (from Home).</summary>
+        public CollectionScreen Collection { get; private set; }
         /// <summary>M14: "LEVEL n · name" when a run starts.</summary>
         public BannerView LevelBanner { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
@@ -122,6 +124,7 @@ namespace DoggoToss.Presentation
             if (Settings != null && Settings.gameObject.activeSelf) Settings.HideSilently();
             if (LevelMap != null) LevelMap.Hide();
             if (Home != null) Home.Hide(); // a new run plays at once (the launch shows Home after binding)
+            if (Collection != null) Collection.Hide();
             Relayout();
             OnPhaseChanged();
             StartTutorialIfNeeded();
@@ -241,9 +244,9 @@ namespace DoggoToss.Presentation
             Settings.HomeRequested += ShowHome;
             Result.HomeButton.onClick.AddListener(ShowHome);
             LevelMap.CurrentChosen += () => { if (Home.IsShown) PlayFromHome(); }; // carry on with the run, popup and all
-            Home = HomeScreen.Create(stage, PlayFromHome, () => LevelMap.Show(), () => { },
+            Collection = CollectionScreen.Create(stage, () => GetComponentInParent<Bootstrap>(), () => { });
+            Home = HomeScreen.Create(stage, PlayFromHome, () => LevelMap.Show(), () => Collection.Show(),
                 () => Settings.Show(null, canReplayTutorial: false, overHome: true));
-            Home.CollectionButton.gameObject.SetActive(false); // M24 brings the collection
             Settings.RestartRequested += () => GetComponentInParent<Bootstrap>().NewRun();
             Tutorial = TutorialOverlay.Create(stage, _screen, this);
             Tutorial.Finished += () => { var b = Boot; if (b == null) return; b.Settings.TutorialDone = true; b.SaveSettings(); };
@@ -314,6 +317,7 @@ namespace DoggoToss.Presentation
             Settings.Layout(size.x, size.y);
             LevelMap.Layout(size.x, size.y);
             Home.Layout(size.x, size.y);
+            Collection.Layout(size.x, size.y);
             LevelBanner.Place(size.x / 2f, size.y * 0.42f, Mathf.Min(size.x - 2 * LayoutMath.Margin, 760f), 190f);
             LevelBanner.SetFontSize(26); // three sized lines: spacing follows the base size // over the bag: the field is hidden while preparing
         }
