@@ -14,6 +14,9 @@ namespace DoggoToss.Tests.Meta
             public void SetFloat(string key, float value) => Floats[key] = value;
             public int GetInt(string key, int fallback) => Ints.TryGetValue(key, out var v) ? v : fallback;
             public void SetInt(string key, int value) => Ints[key] = value;
+            public readonly Dictionary<string, string> Strings = new Dictionary<string, string>();
+            public string GetString(string key, string fallback) => Strings.TryGetValue(key, out var v) ? v : fallback;
+            public void SetString(string key, string value) => Strings[key] = value;
         }
 
         [Test]
@@ -136,6 +139,23 @@ namespace DoggoToss.Tests.Meta
             var s = GameSettings.Load(store);
             Assert.That(s.UnlockedLevel, Is.EqualTo(Levels.Count));
             Assert.That(s.Level, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void SeenEnemies_StartWithTheTwoSlimes_GrowAndRoundTrip()
+        {
+            var store = new MemoryStore();
+            var s = GameSettings.Load(store);
+            Assert.That(s.HasSeen('B') && s.HasSeen('R'), Is.True, "wave 1's slimes are the starting cast");
+            Assert.That(s.HasSeen('A'), Is.False);
+            Assert.That(s.MarkSeen('A'), Is.True, "first time");
+            Assert.That(s.MarkSeen('A'), Is.False, "already seen");
+            s.MarkSeen('\u00e9');
+            s.Save(store);
+            var back = GameSettings.Load(store);
+            Assert.That(back.HasSeen('A'), Is.True);
+            Assert.That(back.HasSeen('Q'), Is.False);
+            Assert.That(back.HasSeen('\u00e9'), Is.False, "only ASCII enemy codes");
         }
     }
 }

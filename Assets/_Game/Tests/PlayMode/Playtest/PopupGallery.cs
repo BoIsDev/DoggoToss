@@ -24,7 +24,19 @@ namespace DoggoToss.Tests.PlayMode
             var run = Object.FindFirstObjectByType<RunScreen>();
             yield return new WaitForSecondsRealtime(0.5f);
             bot.Screenshot("wave-preview-big");
-            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShowSeconds + WavePreviewPanel.ShrinkSeconds);
+            // M18: Last Stand's wave 5 — eleven kinds; the player has met a few of them.
+            var boot = Object.FindFirstObjectByType<Bootstrap>();
+            foreach (var c in "MCAQ") boot.Settings.MarkSeen(c);
+            var l5 = Levels.Build(GdV1.Build(), 5).Waves[4].SpawnCodes;
+            var kinds = new System.Collections.Generic.List<char>();
+            foreach (var c in l5) if (!kinds.Contains(c)) kinds.Add(c);
+            var counts = kinds.ConvertAll(k => l5.Split(k).Length - 1);
+            run.WavePanel.Show(5, kinds, counts, 0, c => !boot.Settings.HasSeen(c), c => boot.Flow.Balance.Enemy(c).Name);
+            run.WavePanel.Expand();
+            yield return new WaitForSecondsRealtime(0.3f);
+            bot.Screenshot("wave-preview-eleven-kinds");
+            run.WavePanel.CloseTap();
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.1f);
             bot.Screenshot("wave-preview-badge");
 
             run.Result.Show(new ResultInfo { Won = true, Title = "Victory!", Wave = 5, WaveCount = 5, Stars = 3, Coins = 46, Kills = 60, Leaks = 0 });

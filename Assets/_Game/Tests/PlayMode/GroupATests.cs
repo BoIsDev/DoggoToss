@@ -94,14 +94,17 @@ namespace DoggoToss.Tests.PlayMode
 
         // 5) big first, then it shrinks into the corner badge; the badge opens it again; a tap on it closes it.
         [UnityTest]
-        public IEnumerator Preview_ShowsBig_ThenShrinksToTheBadge_TapsToggle()
+        public IEnumerator Preview_PopupStaysUntilTapped_ThenFoldsIntoTheBadge()
         {
             yield return null;
             var p = _run.WavePanel;
             Assert.That(p.Expanded, Is.True, "a new wave opens big");
             Assert.That(p.Badge.gameObject.activeInHierarchy, Is.False);
-            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShowSeconds + WavePreviewPanel.ShrinkSeconds + 0.3f);
-            Assert.That(p.Expanded, Is.False, "then it shrinks away");
+            yield return new WaitForSecondsRealtime(3.2f);
+            Assert.That(p.Expanded, Is.True, "M18: a popup — it waits for the player (eleven kinds take time to read)");
+            p.CloseTap();
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.3f);
+            Assert.That(p.Expanded, Is.False, "a tap folds it away");
             Assert.That(p.Badge.gameObject.activeInHierarchy, Is.True);
             Assert.That(p.BadgeText, Is.EqualTo("WAVE 1"));
             var badge = World((RectTransform)p.Badge.transform);
@@ -142,7 +145,8 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.WavePanel.Expanded, Is.True);
             Assert.That(_run.WavePanel.transform.GetSiblingIndex(), Is.GreaterThan(_run.Tutorial.transform.GetSiblingIndex()),
                 "while big, the preview draws over the tutorial bubble");
-            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShowSeconds + WavePreviewPanel.ShrinkSeconds + 0.3f);
+            _run.WavePanel.CloseTap();
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.3f);
             var bubble = World((RectTransform)_run.Tutorial.transform.Find("Bubble"));
             Assert.That(bubble.Overlaps(World((RectTransform)_run.WavePanel.Badge.transform)), Is.False, "the badge leaves the bubble readable");
         }
@@ -169,9 +173,10 @@ namespace DoggoToss.Tests.PlayMode
         {
             yield return null;
             var p = _run.WavePanel;
-            var panel = World((RectTransform)p.transform);
+            var panel = World(p.PanelRect);
             var tag = World(p.PreviewTagRect);
-            Assert.That(tag.yMax, Is.LessThanOrEqualTo(panel.yMax + 0.01f));
+            Assert.That(tag.yMax, Is.LessThanOrEqualTo(panel.yMax + 30f), "on the frame's top edge");
+            Assert.That(tag.xMax, Is.LessThanOrEqualTo(panel.xMax + 0.01f));
         }
 
         // ---- M12b (Windows review of evidence/m12)
@@ -183,7 +188,8 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(p.Expanded, Is.True);
             Assert.That(World(p.PreviewTagRect).Overlaps(World((RectTransform)p.TitleText.transform.parent)), Is.False, "PREVIEW off the WAVE n plaque");
             Assert.That(_run.ThreatText.gameObject.activeInHierarchy, Is.False, "no text peeking out from under the big preview");
-            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShowSeconds + WavePreviewPanel.ShrinkSeconds + 0.3f);
+            p.CloseTap();
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.3f);
             Assert.That(_run.ThreatText.gameObject.activeInHierarchy, Is.True, "back once it folds away");
         }
 

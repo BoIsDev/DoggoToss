@@ -108,6 +108,7 @@ namespace DoggoToss.Presentation
                 _flow.Shop.Changed -= RefreshPrepare;
             }
             _flow = flow;
+            _settings = Boot != null ? Boot.Settings : null;
             _lastPhase = null;
             _flow.PhaseChanged += OnPhaseChanged;
             _flow.Inventory.Changed += RefreshPrepare;
@@ -127,6 +128,7 @@ namespace DoggoToss.Presentation
         }
 
         Bootstrap Boot => GetComponentInParent<Bootstrap>();
+        GameSettings _settings; // cached for battle frames (no lookups per event)
 
         /// <summary>M14: a new run names its level ("LEVEL 3" over "Shell Shock") for a moment.</summary>
         void ShowLevelBanner()
@@ -248,7 +250,7 @@ namespace DoggoToss.Presentation
             _battleLabel.fontSize = Mathf.RoundToInt(l.BattleH * 0.4f);
             float ps = l.BattleH * 0.46f;
             UiFactory.Place((RectTransform)BattleButton.transform.Find("PlayIcon"), l.BattleW / 2f + l.BattleH * 0.55f, (l.BattleH - ps) / 2f - 4f, ps, ps);
-            WavePanel.Layout(m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight);
+            WavePanel.Layout(m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight, size.x, size.y);
             if (_flow.Phase == RunPhase.Prepare) ShowPreviewIcons(); // a new width can fit a different number of slots
             UiFactory.Place((RectTransform)ThreatText.transform, m, l.ThreatY, size.x - 2 * m, LayoutMath.ThreatHeight);
             UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
@@ -430,14 +432,11 @@ namespace DoggoToss.Presentation
 
         void ShowPreviewIcons()
         {
-            float w = _screen.Stage.rect.width - 2 * LayoutMath.Margin;
-            int kinds = _flow.CurrentWave.SpawnCodes.Distinct().Count();
-            var row = PreviewRow(_flow, WavePreviewPanel.Fits(w, LayoutMath.PreviewHeight, kinds));
-            var fresh = new System.Collections.Generic.HashSet<char>();
-            foreach (var e in _flow.NewThreats) fresh.Add(e.Code);
-            // Wave 1's slimes are the starting cast (user): shown in colour; later newcomers are silhouettes with NEW!.
-            int wave = _flow.Wave;
-            WavePanel.Show(wave, row.Codes, row.Counts, row.Hidden, c => wave > 1 && fresh.Contains(c));
+            // M18: every kind of the wave; the ones the player never met in a battle (saved) are silhouettes with NEW!.
+            var row = PreviewRow(_flow, WavePreviewPanel.MaxSlots);
+            var boot = Boot;
+            WavePanel.Show(_flow.Wave, row.Codes, row.Counts, row.Hidden,
+                c => boot != null && !boot.Settings.HasSeen(c), c => _flow.Balance.Enemy(c).Name);
         }
 
         public static string Preview(RunFlow flow)
@@ -459,6 +458,7 @@ namespace DoggoToss.Presentation
                 for (int k = 0; k < _flow.Battle.EventCount; k++)
                 {
                     ref readonly var e = ref _flow.Battle.Event(k);
+                    if (e.Type == CombatEventType.Spawn && _settings != null) _settings.MarkSeen(e.Code); // M18: met (saved after the battle)
                     if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
                         RequestHitStop(0.04f);
                     if (e.Type == CombatEventType.Kill && e.Code == 'K' && !Juice.ReduceMotion) _slowMoLeft = SlowMoTime; // A4: the King falls slowly
