@@ -160,12 +160,34 @@ namespace DoggoToss.Presentation
         }
         public const int HitSlotCount = HitSlots;
 
+        /// <summary>M33 (review: DODGE / SQUEAK! fading over the enemies): words sit above the HP bars, live shorter, at most 3.</summary>
+        public const int MaxLiveWords = 3;
+        public const float WordLift = 46f, WordLife = 0.42f;
+        /// <summary>M33: words never sit lower than this (field y, down) — the band over the front lane's heads, so a word in a
+        /// crowd floats over the whole crowd instead of on a neighbour's body. 0 = off.</summary>
+        public float WordFloor;
+
+        public int LiveWords()
+        {
+            int n = 0;
+            for (int i = HitSlots; i < Size; i++) if (IsLive(i)) n++;
+            return n;
+        }
+
         public void Spawn(string text, Vector2 at, Color color, int fontSize)
         {
+            if (LiveWords() >= MaxLiveWords) return;
+            at.y -= WordLift;
+            if (WordFloor > 0f) at.y = Mathf.Min(at.y, WordFloor);
             int i = HitSlots + _next;
             _next = (_next + 1) % (Size - HitSlots);
             // Words keep clear of live numbers as well ("SQUEAK!" sat on "CRIT 136" in a crowd).
-            Show(i, text, color, fontSize, ClearSpot(i, ClampToField(at, text, fontSize, false), Width(text, fontSize), fontSize));
+            var spot = ClearSpot(i, ClampToField(at, text, fontSize, false), Width(text, fontSize), fontSize);
+            _texts[i].text = ""; // this slot's old word must not block itself
+            if (!Free(i, spot, Width(text, fontSize), fontSize)) return;
+            if (WordFloor > 0f && spot.y > WordFloor + 1f) return; // pushed back down onto the bodies: skip it // M33: no room in the sky band — skip rather than stack ("DODGE" on "TIED!")
+            Show(i, text, color, fontSize, spot);
+            _age[i] = Life - WordLife; // a word starts part-way through its life: gone sooner, off the bodies
         }
 
         /// <summary>Keeps the whole label on screen: a crit at the right edge was cut off ("CRIT 90…").</summary>
