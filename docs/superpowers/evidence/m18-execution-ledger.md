@@ -24,3 +24,9 @@ No separate opus review: two layout constants guarded by the new tests — cost:
 ## M20 — user playtest: "the ring must wrap the icon"
 The enemy icon was as big as the whole ring and spilled over its rim; it now sits in the ring's cream disc (measured on enemy-slot.png:
 ~20%–80% wide, ~13.5%–71% tall) at 46% of the slot. Test first, RED seen: EnemyIcon_StaysInsideTheWoodenRing.
+
+## M21 — user playtest: "the backing must cover the whole ring and icon"
+The Flow slot art's square backing is smaller than its ring (ring and chip stick out top and bottom). Split by tools/kit/flow/process_flow.py
+(split_enemy_slot): enemy-ring.png (ring + disc + chip, square removed) and enemy-slot-bg.png (rounded tan square, 9-sliced 32 px in
+KitImporter). Each slot: backing over the whole slot, ring at 90% height inside it; icon and count placed on the ring's art.
+Tests first, RED seen (compile): EnemyIcon_StaysInsideTheWoodenRing_AndTheBackingWrapsTheRing; count test moved to ring coordinates.

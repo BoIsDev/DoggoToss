@@ -190,33 +190,34 @@ namespace DoggoToss.Tests.PlayMode
             var p = _run.WavePanel;
             for (int i = 0; i < p.SlotCount; i++)
             {
-                var slot = World(p.SlotRect(i));
+                var slot = World(p.RingRect(i));
                 var count = World(p.ChipRect(i));
-                // enemy-slot art: the cream chip spans ~25%–76% of the tile, its paw ~32%–45%; the count goes after the paw.
-                Assert.That((count.xMin - slot.xMin) / slot.width, Is.GreaterThanOrEqualTo(0.44f), $"slot {i}: 'x{p.CountText(i)}' clear of the paw");
-                Assert.That((count.xMax - slot.xMin) / slot.width, Is.LessThanOrEqualTo(0.77f), $"slot {i}: inside the chip");
+                // enemy-ring art: the chip spans ~16%–82% of the ring's width, its paw ~28%–43%; the count goes after the paw.
+                Assert.That((count.xMin - slot.xMin) / slot.width, Is.GreaterThanOrEqualTo(0.43f), $"slot {i}: 'x{p.CountText(i)}' clear of the paw");
+                Assert.That((count.xMax - slot.xMin) / slot.width, Is.LessThanOrEqualTo(0.84f), $"slot {i}: inside the chip");
                 float fromTop = (slot.yMax - count.center.y) / slot.height;
-                Assert.That(fromTop, Is.InRange(0.78f, 0.86f), $"slot {i}: on the chip's middle line");
+                Assert.That(fromTop, Is.InRange(0.80f, 0.89f), $"slot {i}: on the chip's middle line");
             }
         }
 
 
         [UnityTest]
-        public IEnumerator EnemyIcon_StaysInsideTheWoodenRing()
+        public IEnumerator EnemyIcon_StaysInsideTheWoodenRing_AndTheBackingWrapsTheRing()
         {
             yield return null;
             var p = _run.WavePanel;
             for (int i = 0; i < p.SlotCount; i++)
             {
-                var slot = World(p.SlotRect(i));
+                var ring = World(p.RingRect(i));
                 var icon = World(p.IconRect(i));
-                // enemy-slot art: the cream disc inside the ring is ~20%–80% wide, ~13.5%–71% tall (user: the ring must wrap the icon).
-                float l = (icon.xMin - slot.xMin) / slot.width, r = (icon.xMax - slot.xMin) / slot.width;
-                float t = (slot.yMax - icon.yMax) / slot.height, b = (slot.yMax - icon.yMin) / slot.height;
-                Assert.That(l, Is.GreaterThanOrEqualTo(0.22f), $"slot {i} left");
-                Assert.That(r, Is.LessThanOrEqualTo(0.78f), $"slot {i} right");
-                Assert.That(t, Is.GreaterThanOrEqualTo(0.16f), $"slot {i} top");
-                Assert.That(b, Is.LessThanOrEqualTo(0.70f), $"slot {i} bottom (above the count chip)");
+                var back = World(p.BackRect(i));
+                // enemy-ring art (168x184): the cream disc is ~12%–87% wide, ~12%–72% tall.
+                float l = (icon.xMin - ring.xMin) / ring.width, r = (icon.xMax - ring.xMin) / ring.width;
+                float t = (ring.yMax - icon.yMax) / ring.height, b = (ring.yMax - icon.yMin) / ring.height;
+                Assert.That(l >= 0.14f && r <= 0.85f && t >= 0.13f && b <= 0.71f, Is.True, $"slot {i}: icon {l:0.00}-{r:0.00} x {t:0.00}-{b:0.00} inside the ring's disc");
+                // User: the tan backing must cover the whole ring (and so the icon).
+                Assert.That(back.xMin <= ring.xMin && back.xMax >= ring.xMax && back.yMin <= ring.yMin && back.yMax >= ring.yMax, Is.True,
+                    $"slot {i}: backing {back} wraps the ring {ring}");
             }
         }
 

@@ -235,5 +235,41 @@ def main():
     print("wrote", len(made), "sprites to", os.path.normpath(OUT))
 
 
+
+def split_enemy_slot():
+    """
+    M21 (user): the Flow slot's square backing is smaller than its ring (the ring and the count chip stick out above and
+    below). Split it: enemy-ring = ring + cream disc + count chip without the square; enemy-slot-bg = a rounded tan
+    square drawn here (9-sliced in KitImporter) that the game sizes to wrap the whole ring.
+    """
+    src = Image.open(os.path.join(OUT, "enemy-slot.png")).convert("RGBA")
+    w, h = src.size
+    px = src.load()
+    cx, cy, rx, ry = 104.5, 78, 84, 76          # the ring's outer ellipse on the 209x192 art
+    chip = (48, 134, 162, 190)                  # the count chip under it
+    ring = src.copy()
+    rp = ring.load()
+    for y in range(h):
+        for x in range(w):
+            inside = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0
+            on_chip = chip[0] <= x <= chip[2] and chip[1] <= y <= chip[3]
+            if not inside and not on_chip:
+                rp[x, y] = (0, 0, 0, 0)
+    ring = trim(ring, pad=0)
+    ring.save(os.path.join(OUT, "enemy-ring.png"))
+
+    size, r, edge, ss = 128, 26, 4, 4         # drawn 4x then scaled down: smooth corners
+    fill, border = (245, 222, 188, 255), (205, 168, 128, 255)
+    big = Image.new("RGBA", (size * ss, size * ss), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    d.rounded_rectangle((0, 0, size * ss - 1, size * ss - 1), radius=r * ss, fill=border)
+    d.rounded_rectangle((edge * ss, edge * ss, (size - edge) * ss - 1, (size - edge) * ss - 1), radius=(r - edge) * ss, fill=fill)
+    bg = big.resize((size, size), Image.LANCZOS)
+    bg.save(os.path.join(OUT, "enemy-slot-bg.png"))
+    print("enemy-ring", ring.size, "enemy-slot-bg", bg.size)
+
+
+
 if __name__ == "__main__":
     main()
+    split_enemy_slot()
