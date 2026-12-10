@@ -5,66 +5,88 @@ using UnityEngine.UI;
 namespace DoggoToss.Presentation
 {
     /// <summary>
-    /// The coming wave before Battle (M10, the team's Google Flow "Option 2B"): a wooden frame with bone corners, the
-    /// orange "WAVE n" plaque with the Shiba peeking from its left and a PREVIEW tag, and one slot per enemy kind
-    /// (icon in a wooden ring, "x4" on the paw chip). A kind never met before in this run is a dark silhouette with a
-    /// NEW! tag (GD 9.2: new threats are introduced; the line under the panel still says what they do).
+    /// The coming wave before Battle (M10 Flow "Option 2B" art; M18 popup): a dimmed screen with a big wooden frame —
+    /// the orange "WAVE n" plaque with the Shiba, a PREVIEW tag and every enemy kind of the wave in a grid (icon in its
+    /// tile, "x4" count, name underneath). Kinds the player has never met in a battle are dark silhouettes with NEW! and
+    /// "???" (the future collection fills them in). It stays until tapped, then folds into the "WAVE n" corner badge,
+    /// which opens it again.
     /// </summary>
     public sealed class WavePreviewPanel : MonoBehaviour
     {
-        public const int MaxSlots = 8;
+        /// <summary>Most kinds one wave can show (Last Stand's wave 5 has eleven).</summary>
+        public const int MaxSlots = 12;
+        const int Columns = 4;
         static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
         static readonly Color Silhouette = new Color(0.17f, 0.11f, 0.07f, 1f);
 
-        Image _frame, _plaque, _dog, _previewTag;
-        Text _title, _more;
+        Image _dim, _frame, _plaque, _dog, _previewTag, _closeX;
+        Text _title, _more, _hint;
+        RectTransform _panel;
         readonly RectTransform[] _slots = new RectTransform[MaxSlots];
         readonly Image[] _icons = new Image[MaxSlots];
         readonly Image[] _newTags = new Image[MaxSlots];
         readonly Text[] _counts = new Text[MaxSlots];
+        readonly Text[] _names = new Text[MaxSlots];
         readonly bool[] _isNew = new bool[MaxSlots];
-        float _w, _h;
+        float _x, _y, _w, _h, _stageW, _stageH;
         RectTransform _box;
         Text _badgeText;
         Image _badgeNew;
-        float _age, _shrink = -1f, _badgeW = BadgeW;
+        float _shrink = -1f, _badgeW = BadgeW;
+        Vector2 _panelHome;
 
-        /// <summary>Seconds the big preview stays before shrinking into its corner badge, and the shrink itself.</summary>
-        public const float ShowSeconds = 2.5f, ShrinkSeconds = 0.35f;
+        /// <summary>The fold into the corner badge after a tap.</summary>
+        public const float ShrinkSeconds = 0.35f;
         const float BadgeW = 196f;
         public Button Badge { get; private set; }
         public string BadgeText => _badgeText.text;
-        /// <summary>The big preview is up (not shrinking, not the badge).</summary>
+        /// <summary>The popup is up (not folding, not the badge).</summary>
         public bool Expanded => _box.gameObject.activeSelf && _shrink < 0f;
+        /// <summary>Up or still folding (anything under it is covered).</summary>
+        public bool Open => _box.gameObject.activeSelf;
+        /// <summary>The popup has folded into its badge.</summary>
+        public event System.Action Folded;
 
         public string Title => _title.text;
         public Text TitleText => _title;
         public int SlotCount { get; private set; }
         public string CountText(int i) => _counts[i].text;
+        public Text NameText(int i) => _names[i];
         public bool IsSilhouette(int i) => _isNew[i] && _icons[i].color == Silhouette;
         public bool HasNewTag(int i) => _newTags[i].gameObject.activeSelf;
         public RectTransform SlotRect(int i) => _slots[i];
         public RectTransform IconRect(int i) => (RectTransform)_icons[i].rectTransform.parent;
         public RectTransform ChipRect(int i) => (RectTransform)_counts[i].transform;
+        /// <summary>Always empty since M18 (every kind has a slot); kept for older callers.</summary>
         public string MoreText => _more.text;
-        public RectTransform MoreRect => (RectTransform)_more.transform;
         public RectTransform PreviewTagRect => _previewTag.rectTransform;
+        public RectTransform PanelRect => _panel;
+        public Image Dim => _dim;
 
         public static WavePreviewPanel Create(Transform parent)
         {
             var root = UiFactory.Rect("WavePreview", parent);
             var p = root.gameObject.AddComponent<WavePreviewPanel>();
-            // The big preview lives in a box that shrinks about its top-left corner into the badge (M11).
-            var rt = UiFactory.Rect("Box", root);
-            UiFactory.Stretch(rt);
-            rt.pivot = new Vector2(0f, 1f);
+            var rt = UiFactory.Rect("Box", root); // the whole screen while open (placed in Layout)
             p._box = rt;
-            p._frame = Art(rt, "Frame", "wave-frame", false);
+            p._dim = UiFactory.Image("Dim", rt, new Color(0f, 0f, 0f, 0.55f), raycast: true);
+            UiFactory.Stretch(p._dim.rectTransform);
+            var tap = p._dim.gameObject.AddComponent<Button>(); // a tap anywhere folds it away
+            tap.transition = Selectable.Transition.None;
+            tap.onClick.AddListener(p.CloseTap);
+
+            p._panel = UiFactory.Rect("Panel", rt);
+            p._panel.pivot = new Vector2(0.5f, 0.5f);
+            p._frame = Art(p._panel, "Frame", "wave-frame", false);
             var fs = KitArt.Popup("wave-frame");
             if (fs != null) UiSkin.Sliced(p._frame, fs, 40f); else p._frame.color = ItemPalette.Background;
+            p._frame.raycastTarget = true;
+            var ftap = p._frame.gameObject.AddComponent<Button>();
+            ftap.transition = Selectable.Transition.None;
+            ftap.onClick.AddListener(p.CloseTap);
             for (int i = 0; i < MaxSlots; i++)
             {
-                p._slots[i] = UiFactory.Rect("Slot" + i, rt);
+                p._slots[i] = UiFactory.Rect("Slot" + i, p._panel);
                 UiFactory.Stretch(Art(p._slots[i], "Tile", "enemy-slot", false).rectTransform); // the slot is the tile
                 // The holder keeps the place; the icon inside mirrors about its centre (right-facing art faces Doggo).
                 var holder = UiFactory.Rect("IconHolder", p._slots[i]);
@@ -73,25 +95,26 @@ namespace DoggoToss.Presentation
                 p._icons[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 p._icons[i].preserveAspect = true;
                 p._icons[i].raycastTarget = false;
-                p._counts[i] = Bold(p._slots[i], "Count", 26, Ink);
+                p._counts[i] = Bold(p._slots[i], "Count", 28, Ink);
                 p._newTags[i] = Art(p._slots[i], "New", "tag-new", true);
+                p._names[i] = Bold(p._panel, "Name" + i, 26, Ink);
                 p._slots[i].gameObject.SetActive(false);
+                p._names[i].gameObject.SetActive(false);
             }
-            p._more = Bold(rt, "More", 34, Ink);
-            p._dog = Art(rt, "Dog", "wave-dog", true);
-            p._plaque = Art(rt, "Plaque", "wave-plaque", true);
-            p._title = Bold(p._plaque.transform, "Title", 40, Color.white);
+            p._more = Bold(p._panel, "More", 34, Ink);
+            p._hint = Bold(p._panel, "Hint", 26, new Color32(0x8A, 0x60, 0x3A, 0xFF));
+            p._hint.text = "TAP TO CONTINUE";
+            p._dog = Art(p._panel, "Dog", "wave-dog", true);
+            p._plaque = Art(p._panel, "Plaque", "wave-plaque", true);
+            p._title = Bold(p._plaque.transform, "Title", 46, Color.white);
             UiFactory.Stretch((RectTransform)p._title.transform);
             var o = p._title.gameObject.AddComponent<Outline>();
             o.effectColor = new Color32(0x9A, 0x4A, 0x10, 0xFF);
             o.effectDistance = new Vector2(3f, -3f);
-            p._previewTag = Art(rt, "PreviewTag", "tag-preview", true);
-            p._frame.raycastTarget = true; // a tap on the big preview sends it to its corner
-            var tap = rt.gameObject.AddComponent<Button>();
-            tap.transition = Selectable.Transition.None;
-            tap.onClick.AddListener(p.CloseTap);
+            p._previewTag = Art(p._panel, "PreviewTag", "tag-preview", true);
+            p._closeX = Art(p._panel, "CloseX", "close", true);
 
-            // Corner badge: the plaque with "WAVE n" (and a NEW! tag when the wave brings a new enemy).
+            // Corner badge: the plaque with "WAVE n" (and a NEW! tag when the wave brings an unknown enemy).
             p.Badge = UiFactory.Button("Badge", root, "", Color.white, p.Expand, out var bl);
             bl.text = "";
             var bs = KitArt.Popup("wave-plaque");
@@ -127,59 +150,63 @@ namespace DoggoToss.Presentation
             return t;
         }
 
-        /// <summary>How many slots fit a panel this wide (frame rims, slot width and gaps).</summary>
-        /// <summary>
-        /// Slots that fit inside the rim for a wave with <paramref name="kinds"/> enemy kinds; when they don't all fit,
-        /// room is kept for the "+k" label after the last slot.
-        /// </summary>
-        public static int Fits(float width, float height, int kinds)
-        {
-            float inner = width - 2 * Rim, step = SlotW(height) + Gap;
-            int all = Mathf.FloorToInt((inner + Gap) / step);
-            if (kinds <= all) return Mathf.Clamp(all, 1, MaxSlots);
-            return Mathf.Clamp(Mathf.FloorToInt((inner - MoreW) / step), 1, MaxSlots); // n·step + MoreW ≤ inner
-        }
+        const float PlaqueH = 92f, FrameTop = 44f, Pad = 44f, Gap = 18f, NameH = 34f, HintH = 44f;
 
-        /// <summary>Inner edge of the painted wooden rim: slots and "+k" stay inside it.</summary>
-        public const float Rim = 34f;
-        const float Gap = 14f, PlaqueH = 76f, FrameTop = 36f, MoreW = 70f;
-        static float SlotH(float h) => h - FrameTop - 2 * 18f - 12f;
-        static float SlotW(float h) => SlotH(h) * 1.09f;
-
-        public void Layout(float x, float y, float w, float h)
+        /// <param name="x">Badge spot (stage space, y down) — the corner under the HUD.</param>
+        /// <param name="stageW">The stage: the popup dims and centres on all of it.</param>
+        public void Layout(float x, float y, float w, float h, float stageW, float stageH)
         {
-            _w = w; _h = h;
+            _x = x; _y = y; _w = w; _h = h; _stageW = stageW; _stageH = stageH;
             UiFactory.Place((RectTransform)transform, x, y, w, h);
             UiFactory.Place((RectTransform)Badge.transform, 0f, 0f, _badgeW, LayoutMath.BadgeHeight - 6f);
             UiFactory.Place(_badgeNew.rectTransform, _badgeW - 34f, -14f, 46f, 46f);
-            UiFactory.Place(_frame.rectTransform, 0f, FrameTop, w, h - FrameTop);
-            float pw = PlaqueH * 2.6f;
-            UiFactory.Place(_plaque.rectTransform, (w - pw) / 2f, 0f, pw, PlaqueH);
-            ((RectTransform)_title.transform).offsetMin = new Vector2(0f, 4f); // on the plank, under the bone
-            UiFactory.Place(_dog.rectTransform, (w - pw) / 2f - 58f, 2f, 70f, 72f);
-            UiFactory.Place(_previewTag.rectTransform, w - 132f, FrameTop - 24f, 100f, 54f); // frame's top-right: off the WAVE n plaque
-            PlaceSlots();
+            UiFactory.Place(_box, -x, -y, stageW, stageH);
+            PlacePanel();
         }
 
-        void PlaceSlots()
+        void PlacePanel()
         {
-            if (_w <= 0f) return;
-            float sh = SlotH(_h), sw = SlotW(_h), more = _more.text.Length > 0 ? MoreW : 0f;
-            float row = SlotCount * sw + Mathf.Max(0, SlotCount - 1) * Gap + (more > 0f ? Gap + more : 0f);
-            float x0 = (_w - row) / 2f, y0 = FrameTop + 18f + 10f;
+            if (_stageW <= 0f) return;
+            int n = Mathf.Max(1, SlotCount), rows = (n + Columns - 1) / Columns;
+            float pw = Mathf.Min(_stageW - 2 * LayoutMath.Margin, 900f);
+            float slot = Mathf.Min(190f, (pw - 2 * Pad - (Columns - 1) * Gap) / Columns);
+            float cell = slot + NameH + Gap;
+            float ph = FrameTop + PlaqueH * 0.55f + Pad * 0.6f + rows * cell + HintH + Pad * 0.7f;
+            float scale = Mathf.Min(1f, (_stageH - 2 * LayoutMath.Margin) / ph);
+            _panel.localScale = new Vector3(scale, scale, 1f);
+            _panel.anchorMin = _panel.anchorMax = new Vector2(0f, 1f);
+            _panel.sizeDelta = new Vector2(pw, ph);
+            _panelHome = new Vector2(_stageW / 2f, -_stageH * 0.47f);
+            _panel.anchoredPosition = _panelHome;
+
+            UiFactory.Place(_frame.rectTransform, 0f, FrameTop, pw, ph - FrameTop);
+            float plw = PlaqueH * 2.8f;
+            UiFactory.Place(_plaque.rectTransform, (pw - plw) / 2f, 0f, plw, PlaqueH);
+            ((RectTransform)_title.transform).offsetMin = new Vector2(0f, 6f);
+            UiFactory.Place(_dog.rectTransform, (pw - plw) / 2f - 70f, 4f, 84f, 86f);
+            UiFactory.Place(_previewTag.rectTransform, pw - 230f, FrameTop - 26f, 110f, 58f);
+            UiFactory.Place(_closeX.rectTransform, pw - 96f, FrameTop - 36f, 84f, 84f);
+
+            float top = FrameTop + PlaqueH * 0.55f + Pad * 0.6f;
             for (int i = 0; i < MaxSlots; i++)
             {
-                float sx = x0 + i * (sw + Gap);
-                UiFactory.Place(_slots[i], sx, y0, sw, sh);
-                UiFactory.Place((RectTransform)_icons[i].rectTransform.parent, sw * 0.2f, sh * 0.1f, sw * 0.6f, sh * 0.62f);
-                UiFactory.Place((RectTransform)_counts[i].transform, sw * 0.25f, sh * 0.74f, sw * 0.5f, sh * 0.22f);
-                UiFactory.Place(_newTags[i].rectTransform, sw - sw * 0.42f, -sh * 0.08f, sw * 0.5f, sw * 0.5f);
+                int r = i / Columns, c = i % Columns;
+                int inRow = Mathf.Min(Columns, n - r * Columns); // the last row is centred
+                float rowW = inRow * slot + (inRow - 1) * Gap;
+                float sx = (pw - rowW) / 2f + c * (slot + Gap), sy = top + r * cell;
+                UiFactory.Place(_slots[i], sx, sy, slot, slot);
+                UiFactory.Place((RectTransform)_icons[i].rectTransform.parent, slot * 0.18f, slot * 0.08f, slot * 0.64f, slot * 0.64f);
+                UiFactory.Place((RectTransform)_counts[i].transform, slot * 0.22f, slot * 0.74f, slot * 0.56f, slot * 0.22f);
+                UiFactory.Place(_newTags[i].rectTransform, slot * 0.56f, -slot * 0.1f, slot * 0.5f, slot * 0.5f);
+                UiFactory.Place(_names[i].rectTransform, sx - Gap / 2f, sy + slot + 2f, slot + Gap, NameH);
             }
-            UiFactory.Place((RectTransform)_more.transform, x0 + SlotCount * (sw + Gap), y0, more, sh * 0.8f);
+            UiFactory.Place(_hint.rectTransform, 0f, top + rows * cell, pw, HintH);
+            UiFactory.Place((RectTransform)_more.transform, 0f, 0f, 0f, 0f);
         }
 
-        /// <summary>Shows wave <paramref name="wave"/>: enemy codes in appearance order with counts; new ones as silhouettes.</summary>
-        public void Show(int wave, IReadOnlyList<char> codes, IReadOnlyList<int> counts, int hidden, System.Func<char, bool> isNew)
+        /// <summary>Wave <paramref name="wave"/>: every kind in appearance order with its count; unknown ones as silhouettes.</summary>
+        public void Show(int wave, IReadOnlyList<char> codes, IReadOnlyList<int> counts, int hidden, System.Func<char, bool> isNew,
+            System.Func<char, string> nameOf = null)
         {
             _title.text = "WAVE " + wave;
             SlotCount = Mathf.Min(MaxSlots, codes.Count);
@@ -187,36 +214,45 @@ namespace DoggoToss.Presentation
             {
                 bool on = i < SlotCount;
                 _slots[i].gameObject.SetActive(on);
+                _names[i].gameObject.SetActive(on);
                 if (!on) { _isNew[i] = false; continue; }
                 char c = codes[i];
                 _isNew[i] = isNew(c);
-                // New: a flat dark silhouette (the white hit-flash silhouette, tinted), not a darkened portrait.
+                // Unknown: a flat dark silhouette (the white hit-flash silhouette, tinted), not a darkened portrait.
                 _icons[i].sprite = _isNew[i] ? GameArt.EnemyFlash(c) ?? GameArt.Enemy(c) : GameArt.Enemy(c);
                 _icons[i].rectTransform.localScale = new Vector3(EnemyLook.Mirror(c) ? -1f : 1f, 1f, 1f);
                 _icons[i].color = _isNew[i] ? Silhouette : Color.white;
                 _newTags[i].gameObject.SetActive(_isNew[i]);
                 _counts[i].text = "x" + counts[i];
+                _names[i].text = _isNew[i] ? "???" : nameOf != null ? nameOf(c) : "";
+                _names[i].fontSize = 26;
             }
             _more.text = hidden > 0 ? "+" + hidden : "";
             _badgeText.text = _title.text;
             bool anyNew = false;
             for (int i = 0; i < SlotCount; i++) anyNew |= _isNew[i];
             _badgeNew.gameObject.SetActive(anyNew && _badgeNew.sprite != null);
-            PlaceSlots();
+            PlacePanel();
+            for (int i = 0; i < SlotCount; i++) // long names ("Gorilla King") shrink to stay under their tile
+            {
+                float room = _slots[i].rect.width + Gap;
+                while (_names[i].fontSize > 18 && _names[i].preferredWidth > room) _names[i].fontSize -= 2;
+            }
         }
 
-        /// <summary>Opens the big preview (a new wave, or a tap on the badge); it shrinks back by itself.</summary>
+        /// <summary>Opens the popup (a new wave, or a tap on the badge). It stays until tapped.</summary>
         public void Expand()
         {
             _box.gameObject.SetActive(true);
-            _box.localScale = Vector3.one;
+            _panel.anchoredPosition = _panelHome;
+            PlacePanel();
+            SetDim(0.55f);
             Badge.gameObject.SetActive(false);
-            transform.SetAsLastSibling(); // the big preview is an overlay: over the threat line and the stats row
-            _age = 0f;
+            transform.SetAsLastSibling(); // an overlay: over the threat line, the bag and the tutorial bubble
             _shrink = -1f;
         }
 
-        /// <summary>Sends the big preview to its corner now (a tap on it).</summary>
+        /// <summary>Folds the popup into its corner badge now (a tap on it).</summary>
         public void CloseTap()
         {
             if (!_box.gameObject.activeSelf || _shrink >= 0f) return;
@@ -227,27 +263,30 @@ namespace DoggoToss.Presentation
         void Collapse()
         {
             _shrink = -1f;
-            _box.localScale = Vector3.one;
             _box.gameObject.SetActive(false);
             Badge.gameObject.SetActive(true);
+            Folded?.Invoke();
+        }
+
+        void SetDim(float a)
+        {
+            var c = _dim.color; c.a = a; _dim.color = c;
         }
 
         void Update()
         {
-            if (!_box.gameObject.activeSelf) return;
-            float dt = Time.unscaledDeltaTime;
-            if (_shrink < 0f)
-            {
-                _age += dt;
-                if (_age >= ShowSeconds) CloseTap();
-                return;
-            }
-            _shrink += dt;
+            if (!_box.gameObject.activeSelf || _shrink < 0f) return;
+            _shrink += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(_shrink / ShrinkSeconds);
             if (t >= 1f) { Collapse(); return; }
-            // Shrink about the top-left corner, which is where the badge sits: the preview folds into it.
-            float target = _w > 0f ? _badgeW / _w : 0.2f, s = Mathf.Lerp(1f, target, Ease.OutCubic(t));
-            _box.localScale = new Vector3(s, s, 1f);
+            // Fly to the badge in the corner and shrink into it.
+            float e = Ease.OutCubic(t);
+            var badgeCentre = new Vector2(_x + _badgeW / 2f, -(_y + LayoutMath.BadgeHeight / 2f));
+            _panel.anchoredPosition = Vector2.Lerp(_panelHome, badgeCentre, e);
+            float home = _panel.sizeDelta.x > 0f ? Mathf.Min(1f, (_stageH - 2 * LayoutMath.Margin) / _panel.sizeDelta.y) : 1f;
+            float target = _panel.sizeDelta.x > 0f ? _badgeW / _panel.sizeDelta.x : 0.2f, s = Mathf.Lerp(home, target, e);
+            _panel.localScale = new Vector3(s, s, 1f);
+            SetDim(0.55f * (1f - e));
         }
     }
 }

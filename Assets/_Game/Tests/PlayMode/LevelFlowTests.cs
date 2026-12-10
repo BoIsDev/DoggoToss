@@ -35,6 +35,13 @@ namespace DoggoToss.Tests.PlayMode
         [TearDown]
         public void TearDown() => SettingsTests.ClearPrefs();
 
+        /// <summary>M18: the wave popup waits for a tap; the level banner follows once it folds.</summary>
+        IEnumerator FoldPreview(RunScreen run = null)
+        {
+            (run ?? _run).WavePanel.CloseTap();
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.15f);
+        }
+
         IEnumerator Finish(bool won)
         {
             _boot.Flow.DebugFinish(won);
@@ -47,6 +54,9 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_boot.Level, Is.EqualTo(1));
             Assert.That(_screen.Hud.LevelLabel, Is.EqualTo("LEVEL 1"));
             Assert.That(_boot.Flow.Balance.Waves.Select(w => w.SpawnCodes), Is.EqualTo(GdV1.Build().Waves.Select(w => w.SpawnCodes)));
+            Assert.That(_run.WavePanel.Expanded, Is.True);
+            Assert.That(_run.LevelBanner.Showing, Is.False, "review M18: not hidden under the wave popup — it waits");
+            yield return FoldPreview();
             Assert.That(_run.LevelBanner.Showing, Is.True, "each run opens with its level banner");
             StringAssert.Contains("LEVEL 1", _run.LevelBanner.Caption);
             StringAssert.Contains(Levels.Name(1).ToUpperInvariant(), _run.LevelBanner.Caption);
@@ -67,6 +77,7 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare));
             Assert.That(_screen.Hud.LevelLabel, Is.EqualTo("LEVEL 2"));
             Assert.That(_boot.Flow.Balance.Waves.Select(w => w.SpawnCodes), Is.EqualTo(Levels.Build(GdV1.Build(), 2).Waves.Select(w => w.SpawnCodes)));
+            yield return FoldPreview();
             StringAssert.Contains(Levels.Name(2).ToUpperInvariant(), _run.LevelBanner.Caption);
             Assert.That(PlayerPrefs.GetInt(GameSettings.UnlockedKey, 1), Is.EqualTo(2), "saved at once");
         }
@@ -230,6 +241,7 @@ namespace DoggoToss.Tests.PlayMode
             _boot.Settings.TutorialDone = true;
             _boot.PlayLevel(2);
             yield return null;
+            yield return FoldPreview(run);
             StringAssert.Contains(Levels.Twist(2), run.LevelBanner.Caption);
             Assert.That(run.LevelBanner.TextHeight, Is.LessThanOrEqualTo(run.LevelBanner.Box.rect.height - 8f), "three lines inside the ribbon");
         }

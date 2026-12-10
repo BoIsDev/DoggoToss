@@ -108,6 +108,7 @@ namespace DoggoToss.Presentation
                 _flow.Shop.Changed -= RefreshPrepare;
             }
             _flow = flow;
+            _settings = Boot != null ? Boot.Settings : null;
             _lastPhase = null;
             _flow.PhaseChanged += OnPhaseChanged;
             _flow.Inventory.Changed += RefreshPrepare;
@@ -127,6 +128,7 @@ namespace DoggoToss.Presentation
         }
 
         Bootstrap Boot => GetComponentInParent<Bootstrap>();
+        GameSettings _settings; // cached for battle frames (no lookups per event)
 
         /// <summary>M14: a new run names its level ("LEVEL 3" over "Shell Shock") for a moment.</summary>
         void ShowLevelBanner()
@@ -134,9 +136,20 @@ namespace DoggoToss.Presentation
             var boot = Boot;
             int level = boot != null ? boot.Level : 1;
             ClearBanner.Hide();
-            if (Tutorial.IsShown) { LevelBanner.Hide(); return; } // the first-run tutorial talks first (review M14)
-            LevelBanner.transform.SetAsLastSibling(); // above the bag and the preview (it takes no taps)
-            LevelBanner.Show($"<size=34>LEVEL {level}</size>\n<size=54>{Levels.Name(level).ToUpperInvariant()}</size>\n<size=26>{Levels.Twist(level)}</size>", 2.6f);
+            if (Tutorial.IsShown) { LevelBanner.Hide(); _bannerText = null; return; } // the first-run tutorial talks first (review M14)
+            _bannerText = $"<size=34>LEVEL {level}</size>\n<size=54>{Levels.Name(level).ToUpperInvariant()}</size>\n<size=26>{Levels.Twist(level)}</size>";
+            LevelBanner.Hide();
+            if (!WavePanel.Open) ShowPendingBanner(); // else it follows the wave popup (review M18)
+        }
+
+        string _bannerText;
+
+        void ShowPendingBanner()
+        {
+            if (_bannerText == null) return;
+            LevelBanner.transform.SetAsLastSibling(); // above the bag (it takes no taps)
+            LevelBanner.Show(_bannerText, 2.6f);
+            _bannerText = null;
         }
 
         /// <summary>First run only (or after "Replay tutorial"), and only while preparing.</summary>
@@ -190,6 +203,7 @@ namespace DoggoToss.Presentation
             Coins = CoinFly.Create(stage);
             ClearBanner = BannerView.Create(stage, "WaveCleared");
             LevelBanner = BannerView.Create(stage, "LevelBanner");
+            WavePanel.Folded += ShowPendingBanner;
             Settings = SettingsPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
             _screen.Hud.SettingsClicked = OpenSettings;
             LevelMap = LevelMapPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
@@ -248,7 +262,7 @@ namespace DoggoToss.Presentation
             _battleLabel.fontSize = Mathf.RoundToInt(l.BattleH * 0.4f);
             float ps = l.BattleH * 0.46f;
             UiFactory.Place((RectTransform)BattleButton.transform.Find("PlayIcon"), l.BattleW / 2f + l.BattleH * 0.55f, (l.BattleH - ps) / 2f - 4f, ps, ps);
-            WavePanel.Layout(m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight);
+            WavePanel.Layout(m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight, size.x, size.y);
             if (_flow.Phase == RunPhase.Prepare) ShowPreviewIcons(); // a new width can fit a different number of slots
             UiFactory.Place((RectTransform)ThreatText.transform, m, l.ThreatY, size.x - 2 * m, LayoutMath.ThreatHeight);
             UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
@@ -350,6 +364,7 @@ namespace DoggoToss.Presentation
             if (from == RunPhase.Battle && prepare)
             {
                 ClearBanner.Show("Wave cleared!", 1.3f);
+                ClearBanner.transform.SetAsLastSibling(); // over the new wave's popup for its moment (takes no taps)
                 int gained = _flow.Run.Coins - _coinsBeforeTick;
                 var size = _screen.Stage.rect.size;
                 Coins.Fly(new Vector2(size.x * 0.5f, _screen.Layout.ArenaHeight * 0.55f), _flow.Run.Coins - gained, gained, _screen.Hud);
@@ -430,14 +445,11 @@ namespace DoggoToss.Presentation
 
         void ShowPreviewIcons()
         {
-            float w = _screen.Stage.rect.width - 2 * LayoutMath.Margin;
-            int kinds = _flow.CurrentWave.SpawnCodes.Distinct().Count();
-            var row = PreviewRow(_flow, WavePreviewPanel.Fits(w, LayoutMath.PreviewHeight, kinds));
-            var fresh = new System.Collections.Generic.HashSet<char>();
-            foreach (var e in _flow.NewThreats) fresh.Add(e.Code);
-            // Wave 1's slimes are the starting cast (user): shown in colour; later newcomers are silhouettes with NEW!.
-            int wave = _flow.Wave;
-            WavePanel.Show(wave, row.Codes, row.Counts, row.Hidden, c => wave > 1 && fresh.Contains(c));
+            // M18: every kind of the wave; the ones the player never met in a battle (saved) are silhouettes with NEW!.
+            var row = PreviewRow(_flow, WavePreviewPanel.MaxSlots);
+            var boot = Boot;
+            WavePanel.Show(_flow.Wave, row.Codes, row.Counts, row.Hidden,
+                c => boot != null && !boot.Settings.HasSeen(c), c => _flow.Balance.Enemy(c).Name);
         }
 
         public static string Preview(RunFlow flow)
@@ -459,6 +471,8 @@ namespace DoggoToss.Presentation
                 for (int k = 0; k < _flow.Battle.EventCount; k++)
                 {
                     ref readonly var e = ref _flow.Battle.Event(k);
+                    if (e.Type == CombatEventType.Spawn && _settings != null && !_flow.Balance.Enemy(e.Code).IsSummon)
+                        _settings.MarkSeen(e.Code); // M18: met (saved after the battle); split children / called monkeys are not kinds
                     if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
                         RequestHitStop(0.04f);
                     if (e.Type == CombatEventType.Kill && e.Code == 'K' && !Juice.ReduceMotion) _slowMoLeft = SlowMoTime; // A4: the King falls slowly
@@ -485,7 +499,7 @@ namespace DoggoToss.Presentation
             if (_flow != null && _flow.Phase == RunPhase.Prepare)
             {
                 // The big preview is an overlay; the threat line under it would peek out at the left edge (M12b).
-                bool threat = !WavePanel.Expanded;
+                bool threat = !WavePanel.Open; // shows once the popup has folded, not while it flies
                 if (ThreatText.gameObject.activeSelf != threat) ThreatText.gameObject.SetActive(threat);
             }
             if (BattleGlow != null && BattleButton.gameObject.activeInHierarchy)

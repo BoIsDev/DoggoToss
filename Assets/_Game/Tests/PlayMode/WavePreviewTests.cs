@@ -68,27 +68,94 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator TenKinds_TrimmedRowAndPlusK_StayInsideTheFrame()
+        public IEnumerator ElevenKinds_AllShownInThePopup_NoPlusK()
         {
             yield return null;
             var p = _run.WavePanel;
-            var codes = "BRMCQATOFI".ToCharArray(); // a late wave: ten kinds
-            p.Layout(24f, 200f, 1032f, LayoutMath.PreviewHeight); // a 1080-wide phone: where the row overflowed
-            int fit = WavePreviewPanel.Fits(1032f, LayoutMath.PreviewHeight, codes.Length);
-            var shown = codes.Take(fit).ToArray();
-            p.Show(5, shown, shown.Select(_ => 2).ToArray(), codes.Length - fit, c => false);
+            var codes = "RMCAQTOPIFK".ToCharArray(); // Last Stand, wave 5: eleven kinds
+            p.Show(5, codes, codes.Select(_ => 2).ToArray(), 0, c => false, c => Flow.Balance.Enemy(c).Name);
+            p.Expand();
             yield return null;
-            var panel = World((RectTransform)p.transform);
-            float unit = panel.width / ((RectTransform)p.transform).rect.width;
-            float left = panel.xMin + WavePreviewPanel.Rim * unit, right = panel.xMax - WavePreviewPanel.Rim * unit;
+            Assert.That(p.SlotCount, Is.EqualTo(11), "M18: every kind, no '+k'");
+            var dim = World(p.Dim.rectTransform);
+            var st = World((RectTransform)_screen.Stage);
+            Assert.That(p.Dim.color.a, Is.GreaterThan(0.4f), "the screen behind dims");
+            Assert.That(dim.width, Is.GreaterThanOrEqualTo(st.width - 0.01f), $"dim covers the screen: {dim} vs {st}");
+            Assert.That(dim.height, Is.GreaterThanOrEqualTo(st.height - 0.01f), $"dim covers the screen: {dim} vs {st}");
+            Assert.That(p.MoreText, Is.Empty);
+            var panel = World(p.PanelRect);
+            var stage = World((RectTransform)_screen.Stage);
+            Assert.That(panel.xMin >= stage.xMin - 0.01f && panel.xMax <= stage.xMax + 0.01f && panel.yMin >= stage.yMin - 0.01f && panel.yMax <= stage.yMax + 0.01f,
+                Is.True, "the popup fits the screen");
             for (int i = 0; i < p.SlotCount; i++)
             {
-                var s = World(p.SlotRect(i));
-                Assert.That(s.xMin >= left - 0.01f && s.xMax <= right + 0.01f, Is.True, $"slot {i} inside the wooden rim");
+                var r = World(p.SlotRect(i));
+                Assert.That(r.xMin >= panel.xMin && r.xMax <= panel.xMax && r.yMin >= panel.yMin && r.yMax <= panel.yMax, Is.True, $"slot {i} inside the popup");
+                var name = p.NameText(i);
+                Assert.That(name.preferredWidth, Is.LessThanOrEqualTo(name.rectTransform.rect.width + 1f), $"'{name.text}' fits under its slot");
             }
-            Assert.That(p.MoreText, Is.EqualTo("+" + (codes.Length - fit)));
-            var more = World(p.MoreRect);
-            Assert.That(more.xMax, Is.LessThanOrEqualTo(right + 0.01f), "+k inside the rim");
+        }
+
+        [UnityTest]
+        public IEnumerator SeenKindsInColourWithNames_UnseenAsNamelessSilhouettes()
+        {
+            Object.FindFirstObjectByType<Bootstrap>().Settings.MarkSeen('M');
+            yield return null;
+            var p = _run.WavePanel;
+            var codes = new[] { 'B', 'M', 'A' };
+            var boot = Object.FindFirstObjectByType<Bootstrap>();
+            p.Show(3, codes, new[] { 2, 2, 3 }, 0, c => !boot.Settings.HasSeen(c), c => Flow.Balance.Enemy(c).Name);
+            Assert.That(p.IsSilhouette(1), Is.False, "the monkey was met before");
+            Assert.That(p.NameText(1).text, Is.EqualTo("Monkey"));
+            Assert.That(p.IsSilhouette(2), Is.True, "the bat never was");
+            Assert.That(p.HasNewTag(2), Is.True);
+            Assert.That(p.NameText(2).text, Is.EqualTo("???"));
+        }
+
+        [UnityTest]
+        public IEnumerator EnemiesMetInBattle_AreRemembered()
+        {
+            var boot = Object.FindFirstObjectByType<Bootstrap>();
+            boot.Settings.Unlock(2);
+            boot.PlayLevel(2); // wave 1 brings a raccoon
+            yield return null;
+            Assert.That(boot.Settings.HasSeen('Q'), Is.False);
+            Flow.Run.Hp = 100000;
+            _run.BattleButton.onClick.Invoke();
+            for (int i = 0; i < 60 * 180 && Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);
+            yield return null;
+            Assert.That(boot.Settings.HasSeen('Q'), Is.True);
+            Assert.That(PlayerPrefs.GetString(GameSettings.SeenKey, ""), Does.Contain("Q"), "saved for the next session (and the collection later)");
+            var kinds = Flow.CurrentWave.SpawnCodes.Distinct().ToArray();
+            int q = System.Array.IndexOf(kinds, 'Q');
+            Assert.That(q, Is.GreaterThanOrEqualTo(0), "Night Flyers' wave 2 has a raccoon too");
+            Assert.That(_run.WavePanel.IsSilhouette(q), Is.False, "met in wave 1: in colour from wave 2 on");
+        }
+
+        [UnityTest]
+        public IEnumerator SummonedChildren_DoNotCountAsMet()
+        {
+            var boot = Object.FindFirstObjectByType<Bootstrap>();
+            boot.Settings.Unlock(4);
+            boot.PlayLevel(4); // wave 1: purple slimes that split
+            yield return null;
+            Flow.Run.Hp = 100000;
+            _run.BattleButton.onClick.Invoke();
+            for (int i = 0; i < 60 * 180 && Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);
+            yield return null;
+            Assert.That(boot.Settings.HasSeen('P'), Is.True);
+            Assert.That(boot.Settings.HasSeen('p'), Is.False, "a split child is not a kind of its own for the collection");
+        }
+
+        [UnityTest]
+        public IEnumerator ThreatLine_WaitsUntilThePopupHasFolded()
+        {
+            yield return null;
+            _run.WavePanel.CloseTap();
+            yield return null;
+            Assert.That(_run.ThreatText.gameObject.activeInHierarchy, Is.False, "not under the panel while it flies to its badge");
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.15f);
+            Assert.That(_run.ThreatText.gameObject.activeInHierarchy, Is.True);
         }
 
     }

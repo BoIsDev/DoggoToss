@@ -15,6 +15,9 @@ namespace DoggoToss.Core
         public const string LevelKey = "dt.level";
         public const string UnlockedKey = "dt.unlocked";
         public const string StarsKeyPrefix = "dt.stars.";
+        public const string SeenKey = "dt.seen";
+        /// <summary>Wave 1's slimes are the starting cast: never shown as unknown (user, M12).</summary>
+        public const string StartingCast = "BR";
         public const float DefaultMusic = 0.3f;
         public const float DefaultSfx = 0.7f;
 
@@ -30,6 +33,25 @@ namespace DoggoToss.Core
         float _lastMusic = DefaultMusic, _lastSfx = DefaultSfx;
 
         int _unlocked = 1, _level = 1;
+        readonly bool[] _seen = NewSeen();
+
+        static bool[] NewSeen()
+        {
+            var seen = new bool[128];
+            foreach (var c in StartingCast) seen[c] = true;
+            return seen;
+        }
+
+        /// <summary>M18: enemy kinds the player has met in a battle (any run). Unknown ones show as silhouettes.</summary>
+        public bool HasSeen(char code) => code < 128 && _seen[code];
+
+        /// <summary>Remembers a kind met in battle; true the first time. No allocation (called from battle frames).</summary>
+        public bool MarkSeen(char code)
+        {
+            if (code >= 128 || _seen[code]) return false;
+            _seen[code] = true;
+            return true;
+        }
         readonly int[] _stars = new int[Levels.Count];
 
         /// <summary>M14: highest level opened by winning (1..Levels.Count). Never goes backwards.</summary>
@@ -90,6 +112,8 @@ namespace DoggoToss.Core
             s.Unlock(store.GetInt(UnlockedKey, 1));
             s.Level = store.GetInt(LevelKey, 1);
             for (int l = 1; l <= Levels.Count; l++) s.RecordStars(l, store.GetInt(StarsKeyPrefix + l, 0));
+            var seen = store.GetString(SeenKey, "");
+            foreach (var c in seen) s.MarkSeen(c);
             return s;
         }
 
@@ -105,6 +129,9 @@ namespace DoggoToss.Core
             store.SetInt(UnlockedKey, _unlocked);
             store.SetInt(LevelKey, _level);
             for (int l = 1; l <= Levels.Count; l++) store.SetInt(StarsKeyPrefix + l, _stars[l - 1]);
+            var seen = new System.Text.StringBuilder();
+            for (int c = 33; c < 127; c++) if (_seen[c]) seen.Append((char)c);
+            store.SetString(SeenKey, seen.ToString());
         }
     }
 }

@@ -91,6 +91,7 @@ namespace DoggoToss.Presentation
         /// <summary>M14: a win opens the next level (remembered at once).</summary>
         void OnPhaseChanged()
         {
+            if (Flow.Phase != RunPhase.Battle) Settings.Save(Store); // M18: enemies met in that battle are remembered
             if (Flow.Phase == RunPhase.Prepare) { SaveRun(); PlayerPrefs.Save(); } // a new wave's shop: a safe point
             if (Flow.Phase == RunPhase.Battle && _prepareSave != null)
             {
