@@ -83,7 +83,7 @@ namespace DoggoToss.Presentation
             p._panel = UiFactory.Rect("Panel", dim.transform);
 
             p._body = UiFactory.Image("Body", p._panel, ItemPalette.Background);
-            UiSkin.Sliced(p._body, KitArt.Popup("body"), BodyEdge);
+            PopupFrame.Skin(p._body);
             p._body.raycastTarget = true;
             p._content = UiFactory.Rect("Content", p._panel);
             for (int i = 0; i < 3; i++)
@@ -167,10 +167,14 @@ namespace DoggoToss.Presentation
             label.color = Color.white;
             label.fontStyle = FontStyle.Bold;
             label.fontSize = 38;
+            // M34: a long word shrinks rather than touching the pill's rounded ends.
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 24;
+            label.resizeTextMaxSize = 38;
             // The pill has a darker lip at the bottom: centre the word on the face, not the whole sprite.
             var lr = label.rectTransform;
-            lr.offsetMin = new Vector2(lr.offsetMin.x + 8f, lr.offsetMin.y + 16f);
-            lr.offsetMax = new Vector2(lr.offsetMax.x - 8f, lr.offsetMax.y);
+            lr.offsetMin = new Vector2(lr.offsetMin.x + 22f, lr.offsetMin.y + 16f);
+            lr.offsetMax = new Vector2(lr.offsetMax.x - 22f, lr.offsetMax.y);
             var o = label.gameObject.AddComponent<Outline>();
             o.effectColor = sprite == "button-green" ? new Color32(0x2E, 0x6B, 0x12, 0xFF)
                 : sprite == "button-red" ? new Color32(0x8A, 0x1A, 0x14, 0xFF) : new Color32(0x9A, 0x4A, 0x10, 0xFF);
@@ -181,9 +185,7 @@ namespace DoggoToss.Presentation
         // ---- Layout -------------------------------------------------------------------------------------------------
 
         float W => Mathf.Min(_w - 2 * LayoutMath.Margin, 760f);
-        const float ButtonH = 104f;
-        /// <summary>Wood band thickness at BodyEdge (the sprite's 176 px border is 140 px wood + 36 px cream rim).</summary>
-        const float Wood = BodyEdge * 140f / 176f;
+        const float ButtonH = PopupFrame.ButtonH;
 
         float HeaderH(float w)
         {
@@ -201,7 +203,7 @@ namespace DoggoToss.Presentation
             if (W <= 0f) return; // not laid out yet: the first Relayout places it
             // The body is as tall as what it holds (M12b: Defeat had a hole under its last line).
             float contentH = _info.Won ? 4f + 112f + 22f + 62f + 46f + 162f + 44f + 8f : 14f + 70f + 52f + 16f + 46f + 162f + 44f + 8f;
-            _bodyH = contentH + 2 * BodyEdge + 12f;
+            _bodyH = PopupFrame.BodyHeight(contentH + 12f);
             float BodyH = _bodyH;
             float w = W, lift = HeaderLift(w), total = lift + BodyH;
             float scale = Mathf.Min(1f, (height - LayoutMath.HudHeight - 2 * LayoutMath.Margin) / total); // short screens
@@ -219,7 +221,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_body.rectTransform, 0f, lift, w, BodyH);
 
             // Cream inset: inside the body's top/bottom wooden bands.
-            float top = lift + BodyEdge + 6f, innerH = BodyH - 2 * BodyEdge - 12f;
+            float top = lift + BodyEdge + 6f, innerH = BodyH - PopupFrame.Top - PopupFrame.Bottom - 12f;
             UiFactory.Place(_content, 40f, top, w - 80f, innerH);
             float cw = w - 80f, y = 4f;
             if (_info.Won)
@@ -251,9 +253,11 @@ namespace DoggoToss.Presentation
 
             // Buttons sit in the bottom wooden band.
             // Bottom row: HOME (round) · PLAY AGAIN / NEXT LEVEL · VIEW BAG.
-            float hb = ButtonH * 1.1f, gap = 16f, pw = w * 0.44f, bw = w * 0.30f;
-            float by = lift + BodyH - Wood / 2f - ButtonH / 2f - 4f, row = hb + pw + bw + 2 * gap, x0 = (w - row) / 2f;
-            UiFactory.Place((RectTransform)HomeButton.transform, x0, by - (hb - ButtonH) / 2f, hb, hb);
+            // M34: the shared popup frame — the row on the bottom wood with equal margins, inset like the sides.
+            float side = PopupFrame.SideInset, gap = 16f, hb = PopupFrame.ButtonH;
+            float by = PopupFrame.ButtonY(lift, BodyH), avail = w - 2 * side - hb - 2 * gap;
+            float pw = avail * 0.55f, bw = avail - pw, x0 = side;
+            UiFactory.Place((RectTransform)HomeButton.transform, x0, by, hb, hb);
             float left = x0 + hb + gap;
             UiFactory.Place((RectTransform)ViewBag.transform, left + pw + gap, by, bw, ButtonH);
             _playX = left; _playY = by; _playW = pw;

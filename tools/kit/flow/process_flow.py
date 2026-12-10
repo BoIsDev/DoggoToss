@@ -124,6 +124,24 @@ def cut_below(im, thresh=38):
     return out
 
 
+def footer_body(body, extra=47):
+    """
+    M34 (review: STAY/QUIT, RESUME/RESTART, TRY AGAIN… squeezed between the cream's rim and the popup's bottom edge): the popup body
+    with a taller bottom wooden band — `extra` rows of the band's plain wood repeated — so a button row fits on the wood with a
+    margin above and below. 9-slice borders in KitImporter (bottom = 176 + extra).
+    """
+    w, h = body.size
+    top = body.crop((0, 0, w, h - 60))
+    wood_row = body.crop((0, h - 60, w, h - 59))
+    rest = body.crop((0, h - 60, w, h))
+    out = Image.new("RGBA", (w, h + extra), (0, 0, 0, 0))
+    out.paste(top, (0, 0))
+    for k in range(extra):
+        out.paste(wood_row, (0, h - 60 + k))
+    out.paste(rest, (0, h - 60 + extra))
+    return out
+
+
 def blank_bone(header):
     """
     M32 (review: "SO CLOSE!" after reaching only wave 1): the defeat header with its bone label emptied, so the game writes a
@@ -229,6 +247,7 @@ def main():
     body.paste(middle, (0, top.height))
     body.paste(bottom, (0, top.height + middle.height))
     made["body"] = save(trim(body, pad=0), "body", 600)
+    made["body-footer"] = save(footer_body(made["body"]), "body-footer", 700)
 
     # Isolated pieces.
     def piece(src, name, longest):
