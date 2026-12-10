@@ -76,6 +76,8 @@ namespace DoggoToss.Presentation
         public HomeScreen Home { get; private set; }
         /// <summary>M24: the enemy collection (from Home).</summary>
         public CollectionScreen Collection { get; private set; }
+        /// <summary>M29: "QUIT GAME?" for Android back on Home.</summary>
+        public QuitPopup QuitPopup { get; private set; }
         /// <summary>M14: "LEVEL n · name" when a run starts.</summary>
         public BannerView LevelBanner { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
@@ -149,6 +151,23 @@ namespace DoggoToss.Presentation
             int stars = 0;
             for (int l = 1; l <= Levels.Count; l++) stars += boot.Settings.BestStars(l);
             Home.Show(finished ? boot.Settings.Level : boot.Level, continuing, _flow.Wave, stars, 3 * Levels.Count);
+        }
+
+        /// <summary>
+        /// M29: Android back (Escape). Closes the top layer first — quit question, collection, map, settings/pause (resumes),
+        /// the wave popup — then: Home asks to quit, a finished run or preparing goes Home, a battle pauses.
+        /// </summary>
+        public void Back()
+        {
+            if (_flow == null) return;
+            if (QuitPopup.IsShown) { QuitPopup.Hide(); return; }
+            if (Collection.IsShown) { Collection.Hide(); return; }
+            if (LevelMap.gameObject.activeSelf) { LevelMap.Hide(); return; }
+            if (Settings.gameObject.activeSelf) { Settings.Hide(); return; } // in battle its closed callback resumes
+            if (Home.IsShown) { QuitPopup.Show(); return; }
+            if (WavePanel.Expanded) { WavePanel.CloseTap(); return; }
+            if (_flow.Phase == RunPhase.Battle) { Paused = true; return; }
+            ShowHome();
         }
 
         void PlayFromHome()
@@ -245,6 +264,7 @@ namespace DoggoToss.Presentation
             Settings.HomeRequested += ShowHome;
             Result.HomeButton.onClick.AddListener(ShowHome);
             LevelMap.CurrentChosen += () => { if (Home.IsShown) PlayFromHome(); }; // carry on with the run, popup and all
+            QuitPopup = QuitPopup.Create(stage);
             Collection = CollectionScreen.Create(stage, () => GetComponentInParent<Bootstrap>(), () => { });
             Home = HomeScreen.Create(stage, PlayFromHome, () => LevelMap.Show(), () => Collection.Show(),
                 () => Settings.Show(null, canReplayTutorial: false, overHome: true));
@@ -321,6 +341,7 @@ namespace DoggoToss.Presentation
             LevelMap.Layout(size.x, size.y);
             Home.Layout(size.x, size.y);
             Collection.Layout(size.x, size.y);
+            QuitPopup.Layout(size.x, size.y);
             LevelBanner.Place(size.x / 2f, size.y * 0.42f, Mathf.Min(size.x - 2 * LayoutMath.Margin, 760f), 190f);
             LevelBanner.SetFontSize(26); // three sized lines: spacing follows the base size // over the bag: the field is hidden while preparing
         }
@@ -539,6 +560,8 @@ namespace DoggoToss.Presentation
 
         void Update()
         {
+            var kb = UnityEngine.InputSystem.Keyboard.current; // Android's back button arrives as Escape
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) Back();
             if (_flow != null && _flow.Phase == RunPhase.Prepare)
             {
                 // The big preview is an overlay; the threat line under it would peek out at the left edge (M12b).
