@@ -50,6 +50,27 @@ namespace DoggoToss.Presentation
         /// <summary>The level named on the panel's tag ("LEVEL 2: NIGHT FLYERS").</summary>
         public string DetailName => _tagText.text;
         public string PlayLabel => _playLabel.text;
+        float _artTop, _artH, _artLeft, _artW;
+
+        /// <summary>The dirt's centre (fraction of the art's width) at each height (fraction of its height, 0.26..0.71 step 0.03), measured on map-trail.png.</summary>
+        static readonly float[] PathX = { 0.635f, 0.70f, 0.675f, 0.57f, 0.40f, 0.30f, 0.24f, 0.26f, 0.37f, 0.505f, 0.63f, 0.74f, 0.76f, 0.745f, 0.685f, 0.545f };
+
+        /// <summary>Where the dirt runs at a height of the art (user/M29: a coin squeezed vertically still sits on the path).</summary>
+        static float PathAt(float yFrac)
+        {
+            float t = Mathf.Clamp((yFrac - 0.26f) / 0.03f, 0f, PathX.Length - 1.001f);
+            int i = (int)t;
+            return Mathf.Lerp(PathX[i], PathX[i + 1], t - i);
+        }
+
+        /// <summary>Tests: how far a coin's centre is from the dirt at its height, as a fraction of the art's width.</summary>
+        public float OffPathBy(int level)
+        {
+            var b = (RectTransform)_nodes[level - 1].Button.transform;
+            float cx = b.anchoredPosition.x + b.sizeDelta.x / 2f, cy = -b.anchoredPosition.y + b.sizeDelta.y / 2f;
+            if (_artH <= 0f) return 1f;
+            return Mathf.Abs((cx - _artLeft) / _artW - PathAt((cy - _artTop) / _artH));
+        }
         /// <summary>The run behind the map is still going (CONTINUE); after a win or loss the next run starts fresh.</summary>
         bool _continuing;
 
@@ -172,7 +193,7 @@ namespace DoggoToss.Presentation
             var ts = _bg.sprite;
             float aspect = ts != null ? ts.rect.width / ts.rect.height : 0.5625f;
             float bw = Mathf.Max(width, height * aspect), bh = bw / aspect, bx = (width - bw) / 2f;
-            UiFactory.Place(_bg.rectTransform, bx, 0f, bw, bh);
+            float by = 0f; // set below: on wide screens the art slides up so the coins can sit on its path
 
             float m = LayoutMath.Margin;
             float back = Mathf.Min(130f, width * 0.13f);
@@ -201,8 +222,17 @@ namespace DoggoToss.Presentation
             ((RectTransform)_playLabel.transform).offsetMin = new Vector2(playH * 0.45f, ((RectTransform)_playLabel.transform).offsetMin.y);
 
             float node = Mathf.Min(210f, width * 0.19f, height * 0.16f), nh = node * 171f / 220f;
+            // M29 (iPad / open fold): the art is taller than the screen there. Slide it up so the path between the first and
+            // last coin falls between the title and the panel; then every coin sits on the dirt, not just in order.
+            {
+                float lo = height - m - dh - nh * 0.5f - node * 0.32f, hi = m + ph + nh * 0.5f;
+                float shift = Mathf.Min(0f, lo - Spots[0].y * bh);
+                if (Spots[4].y * bh + shift >= hi) by = shift;
+            }
+            UiFactory.Place(_bg.rectTransform, bx, by, bw, bh);
+            _artTop = by; _artH = bh; _artLeft = bx; _artW = bw;
             // On the path where the screen is tall enough; on short screens squeezed (in order) between the title and the panel.
-            float topY = Mathf.Max(m + ph + nh * 0.5f, Spots[4].y * bh), bottomY = Mathf.Min(height - m - dh - nh * 0.5f - node * 0.32f, Spots[0].y * bh);
+            float topY = Mathf.Max(m + ph + nh * 0.5f, by + Spots[4].y * bh), bottomY = Mathf.Min(height - m - dh - nh * 0.5f - node * 0.32f, by + Spots[0].y * bh);
             // Wide or short screens (review M23): keep the five nodes apart — widen the band upwards, then shrink them.
             float need = 4f * (nh + node * 0.3f);
             if (bottomY - topY < need) topY = Mathf.Max(m + ph + nh * 0.5f, bottomY - need);
@@ -215,8 +245,8 @@ namespace DoggoToss.Presentation
             {
                 var n = _nodes[i];
                 // The trail picture is top-aligned and may overflow sideways: place on it, then clamp to the screen.
-                float cx = Mathf.Clamp(bx + Spots[i].x * bw, node / 2f + m, width - node / 2f - m);
                 float cy = Mathf.Lerp(bottomY, topY, (Spots[0].y - Spots[i].y) / (Spots[0].y - Spots[4].y));
+                float cx = Mathf.Clamp(bx + PathAt((cy - by) / bh) * bw, node / 2f + m, width - node / 2f - m); // on the dirt at this height
                 UiFactory.Place((RectTransform)n.Button.transform, cx - node / 2f, cy - nh / 2f, node, nh);
                 var hr = n.Halo.rectTransform; // centred pivot: the halo breathes about the node (review M23)
                 hr.pivot = new Vector2(0.5f, 0.5f);
