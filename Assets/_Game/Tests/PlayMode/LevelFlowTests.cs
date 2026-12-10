@@ -303,6 +303,14 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.LevelMap.StarsShown(4), Is.True, "user: the current level must show its stars too");
             Assert.That(_run.LevelMap.CurrentTagShown, Is.False, "the Shiba + glow mark it; no CURRENT label over the stars");
             var shiba = World(_run.LevelMap.ShibaRect);
+            var coin = World((RectTransform)_run.LevelMap.Card(4).transform);
+            Assert.That(shiba.center.x, Is.InRange(coin.xMin, coin.xMax), "user: the Shiba sits ON its coin");
+            Assert.That(shiba.yMin, Is.InRange(coin.yMin, coin.yMax), "its feet on the coin");
+            var stage = ((RectTransform)_run.LevelMap.transform.parent).rect.size;
+            if (stage.x / stage.y > 0.8f) yield break; // the landscape test window squeezes the map; phones are checked by DeviceGallery shots
+            float shibaClear = shiba.height * 0.1f; // the bottom tenth (feet/tail) may overlap the coin's own rim only
+            shiba = new Rect(shiba.x, shiba.y + shibaClear, shiba.width, shiba.height - shibaClear);
+            Assert.That(Mathf.Abs(shiba.center.x - coin.center.x), Is.LessThan(coin.width * 0.2f), "sitting in the middle of its coin");
             for (int l = 1; l <= Levels.Count; l++)
             {
                 if (l == 4) continue;

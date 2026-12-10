@@ -17,7 +17,9 @@ namespace DoggoToss.Presentation
         static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
         /// <summary>Where each level sits on the trail art (fractions of the 756x1344 picture, from its top-left).</summary>
         /// Measured on the dirt (its centre at each height), above the bottom panel and spaced so stars never touch the next coin (user: the coins sat off the path).
-        static readonly Vector2[] Spots = { new Vector2(0.73f, 0.65f), new Vector2(0.52f, 0.545f), new Vector2(0.25f, 0.455f), new Vector2(0.46f, 0.355f), new Vector2(0.64f, 0.255f) };
+        /// Heights picked where the zig-zagging dirt puts each coin well to the side of the next one (M31: the Shiba sits on the
+        /// current coin and must not cover the one above); x comes from PathAt.
+        static readonly Vector2[] Spots = { new Vector2(0.545f, 0.71f), new Vector2(0.74f, 0.59f), new Vector2(0.26f, 0.47f), new Vector2(0.43f, 0.375f), new Vector2(0.66f, 0.27f) };
 
         sealed class Node
         {
@@ -56,6 +58,8 @@ namespace DoggoToss.Presentation
         /// <summary>The area of a coin's three stars (tests).</summary>
         public RectTransform StarsRect(int level) => _nodes[level - 1].Stars[1].rectTransform;
         float _artTop, _artH, _artLeft, _artW;
+        Image _sky;
+        readonly Image[] _sides = new Image[2];
 
         /// <summary>The dirt's centre (fraction of the art's width) at each height (fraction of its height, 0.26..0.71 step 0.03), measured on map-trail.png.</summary>
         static readonly float[] PathX = { 0.635f, 0.70f, 0.675f, 0.57f, 0.40f, 0.30f, 0.24f, 0.26f, 0.37f, 0.505f, 0.63f, 0.74f, 0.76f, 0.745f, 0.685f, 0.545f };
@@ -97,6 +101,15 @@ namespace DoggoToss.Presentation
             p._boot = boot;
             p._bg = UiFactory.Image("Trail", root, Color.white, raycast: true) /* white: a tint would dye the art (M25: the sky came out green) */;
             p._bg.sprite = KitArt.Popup("map-trail");
+            p._sky = UiFactory.Image("Sky", root, new Color32(0x6E, 0xC1, 0xEB, 0xFF)); // above the art on wide screens
+            p._sky.transform.SetSiblingIndex(0);
+            for (int i = 0; i < 2; i++) // mirrored copies either side when the art is narrower than the screen
+            {
+                p._sides[i] = UiFactory.Image("Side" + i, root, Color.white);
+                p._sides[i].sprite = p._bg.sprite;
+                p._sides[i].raycastTarget = false;
+                p._sides[i].transform.SetSiblingIndex(1);
+            }
             var halos = new Image[Levels.Count]; // every halo under every node (a glow never covers a neighbour)
             for (int i = 0; i < halos.Length; i++) halos[i] = Art(root, "Halo" + (i + 1), "map-halo");
             for (int level = 1; level <= Levels.Count; level++) p._nodes.Add(p.MakeNode(level, halos[level - 1]));
@@ -198,8 +211,6 @@ namespace DoggoToss.Presentation
             var ts = _bg.sprite;
             float aspect = ts != null ? ts.rect.width / ts.rect.height : 0.5625f;
             float bw = Mathf.Max(width, height * aspect), bh = bw / aspect, bx = (width - bw) / 2f;
-            float by = 0f; // set below: on wide screens the art slides up so the coins can sit on its path
-
             float m = LayoutMath.Margin;
             float back = Mathf.Min(130f, width * 0.13f);
             UiFactory.Place((RectTransform)CloseX.transform, m, m, back, back);
@@ -226,38 +237,46 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_playIcon.rectTransform, playW * 0.14f, playH * 0.2f, playH * 0.6f, playH * 0.6f);
             ((RectTransform)_playLabel.transform).offsetMin = new Vector2(playH * 0.45f, ((RectTransform)_playLabel.transform).offsetMin.y);
 
-            float node = Mathf.Min(210f, width * 0.19f, height * 0.16f), nh = node * 171f / 220f;
-            // M29 (iPad / open fold): the art is taller than the screen there. Slide it up so the path between the first and
-            // last coin falls between the title and the panel; then every coin sits on the dirt, not just in order.
+            // M31: the coins always sit on their spots of the path art. The art covers the screen (cover-fit, top-aligned) when the
+            // stretch of path from coin 5 to coin 1 fits between the title and the panel; on wide screens it is scaled down to fit
+            // that stretch, with mirrored copies on the sides and sky above.
+            float hi = m + ph + 60f, lo = height - m - dh - 120f, span = Spots[0].y - Spots[Spots.Length - 1].y;
+            float by = Mathf.Min(0f, lo - Spots[0].y * bh);
+            if (by + Spots[Spots.Length - 1].y * bh < hi)
             {
-                float lo = height - m - dh - nh * 0.5f - node * 0.32f, hi = m + ph + nh * 0.5f;
-                float shift = Mathf.Min(0f, lo - Spots[0].y * bh);
-                if (Spots[4].y * bh + shift >= hi) by = shift;
+                bh = Mathf.Max(1f, (lo - hi) / span);
+                bw = bh * aspect;
+                bx = (width - bw) / 2f;
+                by = hi - Spots[Spots.Length - 1].y * bh;
             }
             UiFactory.Place(_bg.rectTransform, bx, by, bw, bh);
-            _artTop = by; _artH = bh; _artLeft = bx; _artW = bw;
-            // On the path where the screen is tall enough; on short screens squeezed (in order) between the title and the panel.
-            float topY = Mathf.Max(m + ph + nh * 0.5f, by + Spots[4].y * bh), bottomY = Mathf.Min(height - m - dh - nh * 0.5f - node * 0.32f, by + Spots[0].y * bh);
-            // Wide or short screens (review M23): keep the five nodes apart — widen the band upwards, then shrink them.
-            float need = 4f * (nh + node * 0.3f);
-            if (bottomY - topY < need) topY = Mathf.Max(m + ph + nh * 0.5f, bottomY - need);
-            if (bottomY - topY < need)
+            for (int i = 0; i < 2; i++)
             {
-                float k = Mathf.Max(0.35f, (bottomY - topY) / need);
-                node *= k; nh *= k;
+                UiFactory.Place(_sides[i].rectTransform, i == 0 ? bx - bw : bx + bw, by, bw, bh);
+                _sides[i].rectTransform.pivot = new Vector2(0.5f, 1f);
+                _sides[i].rectTransform.anchoredPosition += new Vector2(bw / 2f, 0f);
+                _sides[i].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+                _sides[i].gameObject.SetActive(bw < width);
             }
+            UiFactory.Place(_sky.rectTransform, 0f, 0f, width, Mathf.Max(0f, by + 4f));
+            _artTop = by; _artH = bh; _artLeft = bx; _artW = bw;
+            float gap = float.MaxValue;
+            for (int i = 1; i < Spots.Length; i++) gap = Mathf.Min(gap, (Spots[i - 1].y - Spots[i].y) * bh);
+            float node = Mathf.Min(210f, width * 0.19f, gap / 1.1f), nh = node * 171f / 220f; // a coin and its stars fit each step
             for (int i = 0; i < _nodes.Count; i++)
             {
                 var n = _nodes[i];
                 // The trail picture is top-aligned and may overflow sideways: place on it, then clamp to the screen.
-                float cy = Mathf.Lerp(bottomY, topY, (Spots[0].y - Spots[i].y) / (Spots[0].y - Spots[4].y));
-                float cx = Mathf.Clamp(bx + PathAt((cy - by) / bh) * bw, node / 2f + m, width - node / 2f - m); // on the dirt at this height
+                float cy = by + Spots[i].y * bh;
+                float cx = Mathf.Clamp(bx + PathAt(Spots[i].y) * bw, node / 2f + m, width - node / 2f - m); // on the dirt
                 UiFactory.Place((RectTransform)n.Button.transform, cx - node / 2f, cy - nh / 2f, node, nh);
                 var hr = n.Halo.rectTransform; // centred pivot: the halo breathes about the node (review M23)
                 hr.pivot = new Vector2(0.5f, 0.5f);
-                hr.anchoredPosition = new Vector2(cx, -cy);
-                hr.sizeDelta = new Vector2(node * 1.5f, nh * 1.4f);
+                // A glow on the ground around the coin's foot (user: it floated above the coin): lower and flatter.
+                hr.anchoredPosition = new Vector2(cx, -(cy + nh * 0.18f));
+                hr.sizeDelta = new Vector2(node * 1.6f, nh * 1.05f);
                 UiFactory.Place(n.Number.rectTransform, 0f, -nh * 0.06f, node, nh * 0.8f);
+                n.Number.fontSize = Mathf.RoundToInt(Mathf.Min(64f, nh * 0.55f)); // follows the coin's size
                 UiFactory.Place(n.Lock.rectTransform, node * 0.62f, nh * 0.44f, node * 0.36f, node * 0.42f);
                 UiFactory.Place(n.CurrentTag.rectTransform, node * 0.08f, nh * 0.84f, node * 0.84f, node * 0.3f);
                 n.CurrentTag.GetComponentInChildren<Text>().fontSize = Mathf.RoundToInt(node * 0.12f);
@@ -268,6 +287,12 @@ namespace DoggoToss.Presentation
             PlaceShiba();
         }
 
+        static float Area(Rect a, Rect b)
+        {
+            float ix = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin), iy = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+            return ix > 0f && iy > 0f ? ix * iy : 0f;
+        }
+
         void PlaceShiba()
         {
             int cur = -1;
@@ -275,17 +300,41 @@ namespace DoggoToss.Presentation
             _shiba.gameObject.SetActive(cur >= 0 && _shiba.sprite != null);
             if (cur < 0) return;
             var b = (RectTransform)_nodes[cur].Button.transform;
-            // User: the Shiba sat on the coin and covered the next one. It now sits beside the coin, on the side with room,
-            // its feet level with the coin's middle.
-            float node = b.sizeDelta.x, sw = node * 0.6f, sh = sw * 430f / 337f;
-            float cx = b.anchoredPosition.x + node / 2f, cy = -b.anchoredPosition.y + b.sizeDelta.y / 2f;
-            bool left = cx > _lw / 2f;
-            float x = left ? cx - node * 0.5f - sw * 0.85f : cx + node * 0.5f - sw * 0.15f;
-            x = Mathf.Clamp(x, 4f, _lw - sw - 4f);
-            UiFactory.Place(_shiba.rectTransform, x, cy - sh * 0.8f, sw, sh);
-            _shiba.rectTransform.localScale = new Vector3(left ? 1f : -1f, 1f, 1f); // faces its coin
-            _shiba.rectTransform.pivot = new Vector2(0.5f, 1f);
-            _shiba.rectTransform.anchoredPosition += new Vector2(sw / 2f, 0f);
+            // User: the Shiba sits ON its coin (the mockup). If it would cover another coin or its stars, it slides toward the
+            // free side, then shrinks a little — never off its coin.
+            float node = b.sizeDelta.x, nhh = b.sizeDelta.y;
+            float cx = b.anchoredPosition.x + node / 2f, top = -b.anchoredPosition.y; // coin's top edge (y down)
+            // Other coins: never cover their face (number); their stars only as little as possible. A coin higher up is farther
+            // away, so a sliver of its stars behind the Shiba reads naturally.
+            var faces = new System.Collections.Generic.List<Rect>();
+            var stars = new System.Collections.Generic.List<Rect>();
+            for (int i = 0; i < _nodes.Count; i++)
+            {
+                if (i == cur) continue;
+                var o = (RectTransform)_nodes[i].Button.transform;
+                float ox = o.anchoredPosition.x, oy = -o.anchoredPosition.y, ow = o.sizeDelta.x, oh = o.sizeDelta.y;
+                faces.Add(new Rect(ox, oy, ow, oh));
+                stars.Add(new Rect(ox, oy + oh, ow, ow * 0.3f));
+            }
+            float Cost(Rect r)
+            {
+                float c = 0f;
+                foreach (var f in faces) c += 10f * Area(f, r);
+                foreach (var st in stars) c += Area(st, r);
+                return c;
+            }
+            float sw = 0f, sh = 0f, x = 0f, y = 0f, least = float.MaxValue;
+            foreach (float size in new[] { 0.6f, 0.52f })
+                foreach (float shift in new[] { 0f, 0.15f, -0.15f, 0.3f, -0.3f })
+                {
+                    float w = node * size, h = w * 430f / 337f;
+                    float tx = cx - w / 2f + shift * node, ty = top + nhh * 0.48f - h; // feet on the coin's face
+                    float c = Cost(new Rect(tx, ty, w, h * 0.92f));
+                    if (c < least - 1f) { least = c; sw = w; sh = h; x = tx; y = ty; }
+                }
+            _shiba.rectTransform.pivot = new Vector2(0f, 1f);
+            _shiba.rectTransform.localScale = Vector3.one;
+            UiFactory.Place(_shiba.rectTransform, x, y, sw, sh);
             _shiba.transform.SetAsLastSibling();
             _detail.SetAsLastSibling();
         }
