@@ -306,6 +306,10 @@ namespace DoggoToss.Tests.PlayMode
             var coin = World((RectTransform)_run.LevelMap.Card(4).transform);
             Assert.That(shiba.center.x, Is.InRange(coin.xMin, coin.xMax), "user: the Shiba sits ON its coin");
             Assert.That(shiba.yMin, Is.InRange(coin.yMin, coin.yMax), "its feet on the coin");
+            // M32 (review: the Shiba hid the "1"): the coin's face — where its number is — stays clear (bottom tenth = feet).
+            var face = new Rect(coin.x + coin.width * 0.3f, coin.y + coin.height * 0.3f, coin.width * 0.4f, coin.height * 0.4f);
+            var body = new Rect(shiba.x, shiba.y + shiba.height * 0.1f, shiba.width, shiba.height * 0.9f);
+            Assert.That(body.Overlaps(face), Is.False, "the coin's number shows");
             var stage = ((RectTransform)_run.LevelMap.transform.parent).rect.size;
             if (stage.x / stage.y > 0.8f) yield break; // the landscape test window squeezes the map; phones are checked by DeviceGallery shots
             float shibaClear = shiba.height * 0.1f; // the bottom tenth (feet/tail) may overlap the coin's own rim only

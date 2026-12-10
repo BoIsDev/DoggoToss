@@ -31,6 +31,7 @@ namespace DoggoToss.Presentation
         public string LevelLabel => _level.text;
         public string StarsLabel => _stars.text;
         public RectTransform RibbonRect => _ribbon.rectTransform;
+        public RectTransform TaglineRect => _tagline.rectTransform;
 
         public static HomeScreen Create(Transform parent, Action play, Action levels, Action collection, Action settings)
         {
@@ -40,8 +41,7 @@ namespace DoggoToss.Presentation
             h._bg.sprite = KitArt.Popup("home-bg") ?? KitArt.Meadow; // M25: the mockup's meadow (fences, daisies, bones)
             h._logo = Art(root, "Logo", "home-logo");
             h._tagline = Label(h._logo.transform, "Tagline", 26, Ink);
-            h._tagline.text = ""; // user: the line sat off the logo's ribbon — the ribbon art stays plain
-            h._tagline.gameObject.SetActive(false);
+            h._tagline.text = "TOY-TOSSING ADVENTURE!"; // M32: back, now measured onto the ribbon's band (it sat below it)
             h._shiba = Art(root, "Shiba", "home-shiba");
             h._shibaRt = h._shiba.rectTransform;
             h._shibaRt.pivot = new Vector2(0.5f, 0f);
@@ -135,8 +135,10 @@ namespace DoggoToss.Presentation
 
             float lw = Mathf.Min(width * 0.84f, 820f), lh = lw * 332f / 633f;
             UiFactory.Place(_logo.rectTransform, (width - lw) / 2f, height * 0.07f, lw, lh);
-            UiFactory.Place(_tagline.rectTransform, lw * 0.2f, lh * 0.8f, lw * 0.6f, lh * 0.14f); // on the logo's ribbon
-            _tagline.fontSize = Mathf.RoundToInt(lh * 0.08f);
+            // home-logo.png (633x332): the ribbon's flat band runs ~73 %–85 % of the height between ~24 % and 76 % of the width.
+            UiFactory.Place(_tagline.rectTransform, lw * 0.24f, lh * 0.735f, lw * 0.52f, lh * 0.11f);
+            _tagline.fontSize = Mathf.RoundToInt(lh * 0.068f);
+            while (_tagline.fontSize > 10 && _tagline.preferredWidth > lw * 0.5f) _tagline.fontSize -= 1;
 
             float bigH = Mathf.Min(140f, height * 0.08f), bigW = Mathf.Min(width * 0.62f, 620f);
             float playY = height * 0.66f;

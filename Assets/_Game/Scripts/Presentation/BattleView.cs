@@ -593,6 +593,11 @@ namespace DoggoToss.Presentation
                 if ((e.Def.Skills & EnemySkill.Boss) != 0) bossSlot = slot;
                 var pos = sim.EnemyPos(slot);
                 var at = _map.ToLocal(pos);
+                if ((e.Def.Skills & EnemySkill.Boss) == 0) // M32: a crowd in one lane fans out a little (drawn only)
+                {
+                    at.x += ((((e.Id * 5) % 3) + 3) % 3 - 1) * 0.025f * _map.Width;
+                    at.y += ((((e.Id * 7) % 5) + 5) % 5 - 2) * 0.022f * _map.Height;
+                }
                 float lift = 0f; // above the ground: the shadow stays down (M7 C1)
                 if (e.Def.Flying) lift = 0.03f * _map.Height;
                 if (e.Jumping)
@@ -603,6 +608,7 @@ namespace DoggoToss.Presentation
                 at.y -= lift;
                 bool boss = (e.Def.Skills & EnemySkill.Boss) != 0;
                 float size = _map.EnemyWidth(pos.Y, boss) * (boss ? 1f : EnemyLook.SizeFactor(e.Def));
+                if (boss) at.x = Mathf.Min(at.x, _map.Width - size * 0.55f); // M32 (review): the King is always whole on screen
                 // M7 C2: a slowed enemy bobs slower, a tied one stands still.
                 var status = EnemyLook.StatusOf(in e, sim.Time);
                 float bobRate = status == EnemyLook.Status.Control ? 0f : sim.Time < e.SlowUntil ? 8f * Mathf.Clamp(e.SlowMul, 0.3f, 1f) : 8f;

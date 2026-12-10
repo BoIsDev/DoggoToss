@@ -140,6 +140,7 @@ namespace DoggoToss.Presentation
                 nr.pivot = new Vector2(0f, 1f);
                 UiFactory.Place(nr, 0f, 2f, _slotW, _names[i].fontSize + 6f); // a name band on top: the icon sits below it
                 _names[i].horizontalOverflow = HorizontalWrapMode.Overflow;
+                FitName(i);
                 PlaceIcon(i); // after the name's font size: the name band depends on it
             }
             var rr = (RectTransform)RerollButton.transform;
@@ -169,6 +170,17 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)_icons[i].transform, (_slotW - w) / 2f, band, w, h);
         }
 
+        void FitName(int i)
+        {
+            var t = _names[i];
+            if (_cardH <= 0f) return;
+            t.fontSize = Mathf.Clamp(Mathf.RoundToInt(_cardH * 0.15f), 14, 28);
+            float room = _slotW - 8f;
+            while (t.fontSize > 10 && t.preferredWidth > room) t.fontSize -= 1;
+            var nr = t.rectTransform;
+            nr.sizeDelta = new Vector2(nr.sizeDelta.x, t.fontSize + 6f); // the band follows the size: the icon starts under it
+        }
+
         public void Refresh()
         {
             if (_flow == null) return;
@@ -178,7 +190,8 @@ namespace DoggoToss.Presentation
                 var card = shop.Cards[i];
                 bool kit = GameArt.HasKitItem(card.Item.Id);
                 _icons[i].sprite = GameArt.Item(card.Item.Id, 1);
-                _names[i].text = kit ? "" : ItemPalette.ShortName(card.Item);
+                _names[i].text = ItemPalette.ShortName(card.Item); // M32 (review): every offer says what it is
+                FitName(i);
                 PlaceIcon(i);
                 _prices[i].text = card.Item.Price.ToString();
                 _prices[i].color = card.Item.Price > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;

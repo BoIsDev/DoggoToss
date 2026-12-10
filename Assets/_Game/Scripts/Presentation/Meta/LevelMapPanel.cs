@@ -53,6 +53,7 @@ namespace DoggoToss.Presentation
         public string DetailName => _tagText.text;
         public string PlayLabel => _playLabel.text;
         public RectTransform ShibaRect => _shiba.rectTransform;
+        public RectTransform CoinRect(int level) => (RectTransform)_nodes[level - 1].Button.transform;
         public bool StarsShown(int level) => _nodes[level - 1].Stars[0].gameObject.activeSelf;
         public bool CurrentTagShown { get { foreach (var n in _nodes) if (n.CurrentTag.gameObject.activeSelf) return true; return false; } }
         /// <summary>The area of a coin's three stars (tests).</summary>
@@ -328,7 +329,7 @@ namespace DoggoToss.Presentation
                 foreach (float shift in new[] { 0f, 0.15f, -0.15f, 0.3f, -0.3f })
                 {
                     float w = node * size, h = w * 430f / 337f;
-                    float tx = cx - w / 2f + shift * node, ty = top + nhh * 0.48f - h; // feet on the coin's face
+                    float tx = cx - w / 2f + shift * node, ty = top + nhh * 0.14f - h; // M32: feet on the coin's top rim, its number shows
                     float c = Cost(new Rect(tx, ty, w, h * 0.92f));
                     if (c < least - 1f) { least = c; sw = w; sh = h; x = tx; y = ty; }
                 }

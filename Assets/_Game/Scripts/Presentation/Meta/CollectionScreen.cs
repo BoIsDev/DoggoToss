@@ -42,7 +42,9 @@ namespace DoggoToss.Presentation
         Func<Bootstrap> _boot;
         float _w, _h;
 
-        public Button BackButton { get; private set; }
+        /// <summary>M32 (review: two back buttons): the ◀ BACK pill is the one way back (kept under this name for callers).</summary>
+        public Button BackButton => BackPill;
+        Button _roundBack;
         /// <summary>M25 (mockup): ◀ BACK and MAIN MENU under the board (both return to Home: the collection opens from there).</summary>
         public Button BackPill { get; private set; }
         public Button MainMenuButton { get; private set; }
@@ -80,16 +82,16 @@ namespace DoggoToss.Presentation
             var bs = KitArt.Popup("body");
             if (bs != null) UiSkin.Sliced(c._board, bs, 150f);
             c._inner = UiFactory.Rect("Inner", root);
-            c._plaque = Art(root, "Plaque", "bone-banner"); // the mockup's cream bone banner with gears
-            if (c._plaque.sprite == null) { c._plaque.sprite = KitArt.Popup("map-plaque"); c._plaque.enabled = c._plaque.sprite != null; }
-            c._title = Bold(c._plaque.transform, "Title", 52, new Color32(0xE2, 0x55, 0x2A, 0xFF));
+            c._plaque = Art(root, "Plaque", "map-plaque"); // M32 (review): the LEVEL SELECT plaque — the gears read as Settings
+            c._title = Bold(c._plaque.transform, "Title", 52, Color.white);
             c._title.text = "COLLECTION";
             Outlined(c._title, 3f);
             c._peek = Art(root, "Shiba", "home-shiba"); // peeking over the banner's right end
-            c.BackButton = UiFactory.Button("Back", root, "", Color.white, () => { c.Hide(); back(); }, out var bl);
+            c._roundBack = UiFactory.Button("Back", root, "", Color.white, () => { c.Hide(); back(); }, out var bl);
+            c._roundBack.gameObject.SetActive(false);
             bl.text = "";
             var backs = KitArt.Popup("btn-back-green") ?? KitArt.Popup("btn-back");
-            if (backs != null) { c.BackButton.image.sprite = backs; c.BackButton.image.preserveAspect = true; }
+            if (backs != null) { c._roundBack.image.sprite = backs; c._roundBack.image.preserveAspect = true; }
             else bl.text = "<";
 
             c._track = UiFactory.Image("Track", root, new Color32(0x7A, 0x52, 0x30, 0xFF));
@@ -215,54 +217,55 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_bg.rectTransform, (width - bw) / 2f, 0f, bw, bh);
 
             float m = LayoutMath.Margin;
-            float pw = Mathf.Min(width * 0.7f, 680f), ph = pw * 117f / 417f;
-            UiFactory.Place(_plaque.rectTransform, (width - pw) / 2f, m + 10f, pw, ph);
-            UiFactory.Place(_title.rectTransform, pw * 0.14f, ph * 0.12f, pw * 0.72f, ph * 0.76f);
-            _title.fontSize = Mathf.RoundToInt(ph * 0.4f);
-            while (_title.fontSize > 14 && _title.preferredWidth > pw * 0.7f) _title.fontSize -= 2; // inside the bone, clear of the gears
-            float pk = ph * 1.25f, pkw = pk * 337f / 430f; // the Shiba sits on the banner's right end, all of it on screen
-            UiFactory.Place(_peek.rectTransform, Mathf.Min(width - m - pkw, (width + pw) / 2f - pkw * 0.7f), Mathf.Max(2f, m + 10f + ph * 0.55f - pk), pkw, pk);
+            // M32 (review): the LEVEL SELECT plaque, one back button (the pill), the grid centred and the board hugging it; the
+            // room left goes to the detail panel.
+            float pw = Mathf.Min(width * 0.58f, 560f), ph = pw * 233f / 534f;
+            UiFactory.Place(_plaque.rectTransform, (width - pw) / 2f, m, pw, ph);
+            WavePreviewPanel.OnPlank(_title.rectTransform, ph);
+            _title.fontSize = Mathf.RoundToInt(ph * 0.26f);
+            while (_title.fontSize > 14 && _title.preferredWidth > pw * 0.78f) _title.fontSize -= 2;
+            float pk = ph * 0.95f, pkw = pk * 337f / 430f; // the Shiba sits on the plaque's right end
+            UiFactory.Place(_peek.rectTransform, Mathf.Min(width - m - pkw, (width + pw) / 2f - pkw * 0.75f), m + ph * 0.62f - pk, pkw, pk);
 
-            float btnH = Mathf.Min(100f, height * 0.06f), dh = Mathf.Min(300f, height * 0.16f);
-            float buttonsY = height - m - btnH, detailY = buttonsY - 18f - dh;
-            float boardTop = m + ph + 6f, boardBottom = detailY - 30f;
-            UiFactory.Place(_board.rectTransform, m, boardTop, width - 2 * m, boardBottom - boardTop);
-            // The body art's cream inset sits ~60 in from the sides, ~70 below the top band and ~100 above the bottom one.
-            float ix = m + 60f, iy = boardTop + 70f, iw = width - 2 * m - 120f, ih = Mathf.Max(0f, boardBottom - boardTop - 170f);
-            UiFactory.Place(_inner, ix, iy, iw, ih);
-            float back = 84f;
-            UiFactory.Place((RectTransform)BackButton.transform, ix - 6f, iy - 4f, back, back); // the green back inside the board
+            float btnH = Mathf.Min(100f, height * 0.06f), buttonsY = height - m - btnH;
+            float boardTop = m + ph + 4f, ix = m + 60f, iw = width - 2 * m - 120f, iy = boardTop + 70f;
             float y = iy + 6f;
-            UiFactory.Place(_found.rectTransform, ix + back, y, iw - 2 * back, 44f);
+            UiFactory.Place(_found.rectTransform, ix, y, iw, 44f);
             y += 48f;
-            UiFactory.Place(_track.rectTransform, ix + back, y, iw - 2 * back, 32f);
+            UiFactory.Place(_track.rectTransform, ix + 20f, y, iw - 40f, 32f);
             y += 54f;
             PlaceFill();
 
-            float gap = 18f;
-            // 3 columns (the mockup) unless 4 give bigger cards (wide screens such as an iPad).
+            float gap = 18f, dhMin = Mathf.Min(300f, height * 0.16f);
+            float gridRoom = Mathf.Max(0f, buttonsY - 18f - dhMin - 30f - 100f - y); // above the panel and the board's bottom band
+            // 3 columns (the mockup) unless 4 give clearly bigger cards (wide screens such as an iPad).
             Columns = 3;
             float best = 0f;
             for (int tryCols = 3; tryCols <= 4; tryCols++)
             {
                 int tr = Mathf.Max(1, (_cards.Count + tryCols - 1) / tryCols);
-                float size = Mathf.Min((iw - (tryCols - 1) * gap) / tryCols, (iy + ih - y - (tr - 1) * gap) / (tr * 1.05f));
-                if (best <= 0f || size > best * 1.1f) { best = size; Columns = tryCols; } // 4 only when clearly bigger
+                float size = Mathf.Min((iw - (tryCols - 1) * gap) / tryCols, (gridRoom - (tr - 1) * gap) / (tr * 1.05f));
+                if (best <= 0f || size > best * 1.1f) { best = size; Columns = tryCols; }
             }
             int rows = Mathf.Max(1, (_cards.Count + Columns - 1) / Columns);
-            float card = Mathf.Max(0f, Mathf.Min((iw - (Columns - 1) * gap) / Columns, (iy + ih - y - (rows - 1) * gap) / (rows * 1.05f)));
+            float card = Mathf.Max(0f, Mathf.Min((iw - (Columns - 1) * gap) / Columns, (gridRoom - (rows - 1) * gap) / (rows * 1.05f)));
             float cardH = card * 1.05f, gridW = Columns * card + (Columns - 1) * gap, x0 = ix + (iw - gridW) / 2f;
+            float gridBottom = y + rows * cardH + (rows - 1) * gap;
+            float boardBottom = gridBottom + 100f, detailY = boardBottom + 30f;
+            float dh = Mathf.Min(420f, buttonsY - 18f - detailY);
+            UiFactory.Place(_board.rectTransform, m, boardTop, width - 2 * m, boardBottom - boardTop);
+            UiFactory.Place(_inner, ix, iy, iw, Mathf.Max(0f, boardBottom - 100f - iy));
             for (int i = 0; i < _cards.Count; i++)
             {
                 int r = i / Columns, c = i % Columns;
                 var cv = _cards[i];
                 UiFactory.Place((RectTransform)cv.Button.transform, x0 + c * (card + gap), y + r * (cardH + gap), card, cardH);
-                UiFactory.Place((RectTransform)cv.Icon.rectTransform.parent, card * 0.2f, cardH * 0.12f, card * 0.6f, cardH * 0.5f);
-                UiFactory.Place(cv.Name.rectTransform, card * 0.08f, cardH * 0.64f, card * 0.84f, cardH * 0.15f); // on the cream, above the rim
-                cv.Name.fontSize = Mathf.RoundToInt(Mathf.Clamp(card * 0.12f, 18f, 32f));
-                UiFactory.Place(cv.Question.rectTransform, 0f, cardH * 0.1f, card, cardH * 0.5f);
+                UiFactory.Place((RectTransform)cv.Icon.rectTransform.parent, card * 0.2f, cardH * 0.12f, card * 0.6f, cardH * 0.46f);
+                UiFactory.Place(cv.Name.rectTransform, card * 0.1f, cardH * 0.6f, card * 0.8f, cardH * 0.14f); // on the cream, clear of the rim
+                cv.Name.fontSize = Mathf.RoundToInt(Mathf.Clamp(card * 0.11f, 16f, 30f));
+                UiFactory.Place(cv.Question.rectTransform, 0f, cardH * 0.08f, card, cardH * 0.5f);
                 cv.Question.fontSize = Mathf.RoundToInt(card * 0.34f);
-                UiFactory.Place(cv.Lock.rectTransform, card * 0.76f, cardH * 0.74f, card * 0.16f, card * 0.19f); // the mockup's bottom-right corner
+                UiFactory.Place(cv.Lock.rectTransform, card * 0.74f, cardH * 0.7f, card * 0.15f, card * 0.18f);
             }
 
             float dw = width - 2 * m;

@@ -28,7 +28,8 @@ namespace DoggoToss.Presentation
         public const float SummaryHeight = 40f;
         /// <summary>M10: the wave preview panel (plaque over a framed row of enemy slots).</summary>
         public const float PreviewHeight = 214f;
-        public const float ThreatHeight = 44f;
+        /// <summary>M32: the "New: …" line wraps to two lines inside the info card.</summary>
+        public const float ThreatHeight = 64f;
         /// <summary>M11: the row under the HUD where the wave preview's badge waits (the big preview overlays below it).</summary>
         public const float BadgeHeight = 76f;
         /// <summary>M7c: the bag's power row (damage, speed, crit, anti-air) right above the backpack panel.</summary>
@@ -109,9 +110,10 @@ namespace DoggoToss.Presentation
             l.ShopW = panelW - 2 * pad;
 
             // Info strip between HUD and dock (prepare only).
-            l.SummaryY = HudHeight;
-            l.PreviewY = l.SummaryY + SummaryHeight;
-            l.ThreatY = l.PreviewY + BadgeHeight;
+            // M32 (review): one card under the HUD — the WAVE n badge with the summary to its right, the "New: …" line under them.
+            l.PreviewY = HudHeight + 44f; // under the HUD's DEV / speed chips
+            l.SummaryY = l.PreviewY + (BadgeHeight - SummaryHeight) / 2f;
+            l.ThreatY = l.PreviewY + BadgeHeight + 2f;
             l.DetailY = HudHeight;
             l.DetailHeight = dockTop - Gap - HudHeight;
             l.DebugY = HudHeight;

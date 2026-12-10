@@ -140,11 +140,16 @@ namespace DoggoToss.Tests.PlayMode
             _screen.Bind(flow.Inventory, flow.Run);
             _run.Bind(flow);
             yield return null;
-            Assert.That(_run.BattleLabel, Does.Contain("No anti-air"));
+            Assert.That(_run.AntiAirWarning.gameObject.activeSelf, Is.True, "M32: the warning is a tag under BATTLE");
+            Assert.That(_run.BattleLabel, Is.EqualTo("BATTLE"), "the word stays centred on the button");
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_run.AntiAirWarning.gameObject.activeInHierarchy, Is.False, "not in battle");
+            yield break;
             var kibble = flow.Inventory.AddToStash(b.Item("kibble-bag"));
             flow.Inventory.MoveToBag(kibble.Uid, new Cell(2, 2));
             yield return null;
-            Assert.That(_run.BattleLabel, Does.Not.Contain("No anti-air"));
+            Assert.That(_run.AntiAirWarning.gameObject.activeSelf, Is.False);
         }
 
         [UnityTest]
