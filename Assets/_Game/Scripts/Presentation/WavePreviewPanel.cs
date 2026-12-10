@@ -23,6 +23,8 @@ namespace DoggoToss.Presentation
         Text _title, _more, _hint;
         RectTransform _panel;
         readonly RectTransform[] _slots = new RectTransform[MaxSlots];
+        readonly RectTransform[] _rings = new RectTransform[MaxSlots];
+        readonly Image[] _backs = new Image[MaxSlots];
         readonly Image[] _icons = new Image[MaxSlots];
         readonly Image[] _newTags = new Image[MaxSlots];
         readonly Text[] _counts = new Text[MaxSlots];
@@ -56,6 +58,9 @@ namespace DoggoToss.Presentation
         public bool IsSilhouette(int i) => _isNew[i] && _icons[i].color == Silhouette;
         public bool HasNewTag(int i) => _newTags[i].gameObject.activeSelf;
         public RectTransform SlotRect(int i) => _slots[i];
+        /// <summary>M21: the wooden ring (with its count chip) and the tan backing that wraps it.</summary>
+        public RectTransform RingRect(int i) => _rings[i];
+        public RectTransform BackRect(int i) => _backs[i].rectTransform;
         public RectTransform IconRect(int i) => (RectTransform)_icons[i].rectTransform.parent;
         public RectTransform ChipRect(int i) => (RectTransform)_counts[i].transform;
         /// <summary>Always empty since M18 (every kind has a slot); kept for older callers.</summary>
@@ -88,15 +93,21 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < MaxSlots; i++)
             {
                 p._slots[i] = UiFactory.Rect("Slot" + i, p._panel);
-                UiFactory.Stretch(Art(p._slots[i], "Tile", "enemy-slot", false).rectTransform); // the slot is the tile
+                // M21 (user): a tan backing that wraps the whole ring, then the ring + count chip on it.
+                p._backs[i] = Art(p._slots[i], "Back", "enemy-slot-bg", false);
+                var bgs = KitArt.Popup("enemy-slot-bg");
+                if (bgs != null) UiSkin.Sliced(p._backs[i], bgs, 22f);
+                UiFactory.Stretch(p._backs[i].rectTransform);
+                p._rings[i] = UiFactory.Rect("Ring", p._slots[i]);
+                UiFactory.Stretch(Art(p._rings[i], "Tile", "enemy-ring", false).rectTransform);
                 // The holder keeps the place; the icon inside mirrors about its centre (right-facing art faces Doggo).
-                var holder = UiFactory.Rect("IconHolder", p._slots[i]);
+                var holder = UiFactory.Rect("IconHolder", p._rings[i]);
                 p._icons[i] = UiFactory.Image("Icon", holder, Color.white);
                 UiFactory.Stretch(p._icons[i].rectTransform);
                 p._icons[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 p._icons[i].preserveAspect = true;
                 p._icons[i].raycastTarget = false;
-                p._counts[i] = Bold(p._slots[i], "Count", 28, Ink);
+                p._counts[i] = Bold(p._rings[i], "Count", 28, Ink);
                 p._newTags[i] = Art(p._slots[i], "New", "tag-new", true);
                 p._names[i] = Bold(p._panel, "Name" + i, 26, Ink);
                 p._slots[i].gameObject.SetActive(false);
@@ -208,11 +219,14 @@ namespace DoggoToss.Presentation
                 float rowW = inRow * slot + (inRow - 1) * Gap;
                 float sx = (pw - rowW) / 2f + c * (slot + Gap), sy = top + r * cell;
                 UiFactory.Place(_slots[i], sx, sy, slot, slot);
-                // Inside the ring: its cream disc is ~20%–80% wide, ~13.5%–71% tall, centred at (50%, 42%) (user: the ring wraps the icon).
-                UiFactory.Place((RectTransform)_icons[i].rectTransform.parent, slot * 0.27f, slot * 0.195f, slot * 0.46f, slot * 0.46f);
-                // enemy-slot art: the chip is ~25%–76% wide with its paw at ~32%–45%: the count sits after the paw (user).
-                UiFactory.Place((RectTransform)_counts[i].transform, slot * 0.45f, slot * 0.72f, slot * 0.30f, slot * 0.21f);
-                UiFactory.Place(_newTags[i].rectTransform, slot * 0.56f, -slot * 0.1f, slot * 0.5f, slot * 0.5f);
+                // The ring (168x184 art) sits inside its backing with a margin all round.
+                float rh = slot * 0.9f, rw = rh * 168f / 184f;
+                UiFactory.Place(_rings[i], (slot - rw) / 2f, slot * 0.05f, rw, rh);
+                // Icon in the ring's cream disc (~12%–87% wide, ~12%–72% tall, centred at 49%, 42%) — user: the ring wraps it.
+                UiFactory.Place((RectTransform)_icons[i].rectTransform.parent, rw * 0.21f, rh * 0.16f, rw * 0.57f, rh * 0.52f);
+                // The chip is ~16%–82% wide with its paw at ~28%–43%: the count sits after the paw (user).
+                UiFactory.Place((RectTransform)_counts[i].transform, rw * 0.45f, rh * 0.74f, rw * 0.34f, rh * 0.2f);
+                UiFactory.Place(_newTags[i].rectTransform, slot * 0.58f, -slot * 0.08f, slot * 0.48f, slot * 0.48f);
                 UiFactory.Place(_names[i].rectTransform, sx - Gap / 2f, sy + slot + 2f, slot + Gap, NameH);
             }
             UiFactory.Place(_hint.rectTransform, 0f, top + rows * cell, pw, HintH);
