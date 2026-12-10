@@ -138,15 +138,48 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(round == null || !round.gameObject.activeSelf, Is.True, "one back button (the pill)");
         }
 
-        // 8) the quit popup hugs its buttons.
+        // 8) M33: the quit buttons sit on the bottom wooden band (like pause), the body ends right under them.
         [UnityTest]
-        public IEnumerator Quit_BodyHugsItsButtons()
+        public IEnumerator Quit_ButtonsOnTheWoodBand_BodyHugsThem()
         {
             _run.QuitPopup.Show();
             yield return null;
             var body = World((RectTransform)_run.QuitPopup.transform.Find("Panel/Body"));
             var stay = World((RectTransform)_run.QuitPopup.StayButton.transform);
-            Assert.That(stay.yMin - body.yMin, Is.LessThan(body.height * 0.3f), "no empty wood strip under the buttons");
+            var line = World((RectTransform)_run.QuitPopup.transform.Find("Panel/Line"));
+            float band = body.height * 150f / (2f * 150f + 116f); // the bottom 9-slice band's share of the body
+            float wood = band * 140f / 176f;
+            Assert.That(stay.yMin, Is.GreaterThanOrEqualTo(body.yMin - 0.01f), "inside the body");
+            Assert.That(stay.yMax, Is.LessThanOrEqualTo(body.yMin + wood + stay.height * 0.25f), "on the wood, off the cream's dashed rim");
+            Assert.That(stay.center.y, Is.LessThan(body.yMin + band), "on the wood band, not on the cream");
+            Assert.That(stay.yMin - body.yMin, Is.LessThan(band * 0.5f), "no empty wood under them");
+            Assert.That(line.yMin, Is.GreaterThan(stay.yMax), "the line above the buttons");
+        }
+
+        // M33: status words float above the bodies, briefly, a few at a time.
+        [UnityTest]
+        public IEnumerator Words_AboveTheBodies_FewAndShort()
+        {
+            yield return null;
+            var pool = _run.Battle.GetComponentInChildren<FloatingTextPool>(true);
+            for (int i = 0; i < 6; i++) pool.Spawn("DODGE", new Vector2(300f + i * 5f, 700f), Color.white, 30);
+            Assert.That(pool.LiveWords(), Is.EqualTo(FloatingTextPool.MaxLiveWords));
+            Assert.That(FloatingTextPool.WordLife, Is.LessThan(0.6f));
+            pool.Clear();
+            pool.WordFloor = 400f;
+            pool.Spawn("SQUEAK!", new Vector2(500f, 900f), Color.white, 34);
+            bool above = false;
+            for (int i = FloatingTextPool.HitSlotCount; i < FloatingTextPool.HitSlotCount + 8; i++)
+                if (pool.IsLive(i)) above |= pool.Box(i).center.y <= 400f + 1f;
+            Assert.That(above, Is.True, "a word in the crowd floats over the front lane's heads");
+            pool.Clear();
+            pool.Spawn("DODGE", new Vector2(500f, 900f), Color.white, 36);
+            pool.Spawn("TIED!", new Vector2(500f, 900f), Color.white, 30);
+            for (int a = FloatingTextPool.HitSlotCount; a < FloatingTextPool.HitSlotCount + 8; a++)
+                for (int b = a + 1; b < FloatingTextPool.HitSlotCount + 8; b++)
+                    if (pool.IsLive(a) && pool.IsLive(b)) Assert.That(pool.Box(a).Overlaps(pool.Box(b)), Is.False, "words never stack");
+            for (int a = FloatingTextPool.HitSlotCount; a < FloatingTextPool.HitSlotCount + 8; a++)
+                if (pool.IsLive(a)) Assert.That(pool.Box(a).center.y, Is.LessThanOrEqualTo(400f + 1f), "no word below the floor (on the bodies)");
         }
     }
 }

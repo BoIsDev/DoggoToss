@@ -20,3 +20,13 @@ minors fixed: splash ring scale, defeat-line fit + tests, blank card on wave 1. 
 warning tag over the Supplies rim then left on in battle, the King cut at the edge, a squashed tag.
 Final: minor (deferred): boss hit numbers use the unclamped x near the edge; a future ad band would cover the warning tag.
 Scenes: docs/superpowers/evidence/m32-review/ (23 shots).
+
+## M33 — Windows review of m32-review (2 left)
+1 QUIT popup: built like pause — the body uses the same 150 px bands, STAY / QUIT sit on the bottom wooden band (off the cream's
+  dashed rim), the body is 2 bands + the line (no empty wood). Test: Quit_ButtonsOnTheWoodBand_BodyHugsThem.
+2 Status words (DODGE, SQUEAK!, SLIP!, TIED!…): DODGE was spawned at the enemy's feet — now over the head like the others; every word
+  lifts 46 px, never sits below a floor over the front lane's heads (BattleView sets FloatingTextPool.WordFloor), lives 0.42 s
+  instead of 0.7, at most 3 at once, and is skipped rather than stacked or pushed back onto the bodies.
+  Test: Words_AboveTheBodies_FewAndShort (cap, floor, no stacking).
+Self-review rounds: DODGE over a monkey (spawn point), DODGE on TIED! (stacked), SQUEAK!/SLIP! pushed back down by the free-spot
+search — all fixed and re-shot. Scenes: docs/superpowers/evidence/m33-review/.

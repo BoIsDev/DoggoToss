@@ -372,6 +372,11 @@ namespace DoggoToss.Presentation
         void PlaceStatic()
         {
             _map = new FieldMapper(_rect.width, _rect.height);
+            if (_texts != null && _c != null) // M33: words float above the top lane's heads
+            {
+                var top = Field.EnemyPos(_c, 0f, 0);
+                _texts.WordFloor = _map.ToLocal(top).y - _map.EnemyWidth(top.Y, false) * 1.15f;
+            }
             // Doggo stands with his feet on his logical point (demo: hero pivot at the feet).
             float d = _map.HeroHeight(_c.DoggoPos.Y);
             var dp = _map.ToLocal(_c.DoggoPos);
@@ -458,7 +463,8 @@ namespace DoggoToss.Presentation
                     }
                     case CombatEventType.Dodge:
                         AudioPlayer.Play(Sfx.Dodge);
-                        _texts.Spawn("DODGE", at, new Color32(0xBF, 0xE4, 0xFF, 0xFF), 36); // light blue, dark outline (M7 A8)
+                        // M33 (review): over the head like the other words, not on the body.
+                        _texts.Spawn("DODGE", at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.2f), new Color32(0xBF, 0xE4, 0xFF, 0xFF), 36);
                         break;
                     case CombatEventType.Kill:
                         // M7 D1: kills close together climb a semitone each (up to +6) - a combo you can hear.
