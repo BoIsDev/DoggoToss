@@ -52,7 +52,7 @@ namespace DoggoToss.Presentation
         public Text ThreatText { get; private set; }
         /// <summary>M32 (review): the cream card holding the WAVE badge, the wave summary and the "New: …" line.</summary>
         public Image InfoCard { get; private set; }
-        /// <summary>M32: "No anti-air!" now sits on a tag above BATTLE (it pushed the word to the button's top edge).</summary>
+        /// <summary>M32: "No anti-air toy!" on a tag under BATTLE (inside the label it pushed the word to the button's top edge).</summary>
         public Text AntiAirWarning { get; private set; }
         Image _warnTag;
         /// <summary>Full "Next: Blue Slime ×5, …" list (the screen shows "Wave N" + enemy icons, like the demo).</summary>
@@ -254,9 +254,9 @@ namespace DoggoToss.Presentation
             ThreatText.resizeTextMinSize = 14;
             ThreatText.resizeTextMaxSize = 26;
             var warnTag = UiFactory.Image("AntiAirTag", stage, new Color32(0xF6, 0xE7, 0xC8, 0xFF));
-            if (card != null) UiSkin.Sliced(warnTag, card, 24f);
+            if (card != null) UiSkin.Sliced(warnTag, card, 40f);
             warnTag.raycastTarget = false;
-            AntiAirWarning = UiFactory.Text("AntiAir", warnTag.transform, "⚠ No anti-air toy!", 28, TextAnchor.MiddleCenter, new Color32(0xB0, 0x2A, 0x1A, 0xFF));
+            AntiAirWarning = UiFactory.Text("AntiAir", warnTag.transform, "No anti-air toy!", 26, TextAnchor.MiddleCenter, new Color32(0xB0, 0x2A, 0x1A, 0xFF));
             AntiAirWarning.fontStyle = FontStyle.Bold;
             UiFactory.Stretch(AntiAirWarning.rectTransform);
             _warnTag = warnTag;
@@ -350,7 +350,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(InfoCard.rectTransform, m - 6f, l.PreviewY - 6f, size.x - 2 * m + 12f, l.ThreatY + LayoutMath.ThreatHeight + 8f - (l.PreviewY - 6f));
             UiFactory.Place((RectTransform)ThreatText.transform, m + pad, l.ThreatY, size.x - 2 * m - 2 * pad, LayoutMath.ThreatHeight);
             UiFactory.Place((RectTransform)SummaryText.transform, m + badge, l.SummaryY, size.x - 2 * m - badge - pad, LayoutMath.SummaryHeight);
-            UiFactory.Place(_warnTag.rectTransform, l.BattleX + l.BattleW * 0.15f, l.BattleY + l.BattleH + 4f, l.BattleW * 0.7f, 46f); // a tag under BATTLE
+            UiFactory.Place(_warnTag.rectTransform, l.BattleX + l.BattleW * 0.12f, l.BattleY + l.BattleH + 4f, l.BattleW * 0.76f, 58f); // a tag under BATTLE
             Shop.Layout(l.ShopX, l.ShopY, l.ShopW, l.ShopCardSize);
             Battle.Layout(0f, 0f, size.x, l.ArenaHeight);
             ClearBanner.Place(size.x / 2f, BattleView.BannerCenterY, Mathf.Min(size.x * 0.8f, 640f), 110f);
@@ -503,6 +503,7 @@ namespace DoggoToss.Presentation
             ShowPreviewIcons();
             ThreatText.text = EnemyHints.ThreatLine(_flow.NewThreats);
             SummaryText.text = EnemyHints.SummaryLine(_flow.LastSummary);
+            if (SummaryText.text.Length == 0) SummaryText.text = "Buy toys, place them in the bag, then BATTLE!"; // wave 1 (review: blank card)
             // GD 5.2: warn in place, never block Battle.
             _battleLabel.text = "BATTLE";
             bool warn = _flow.NeedsAntiAirWarning && _flow.Phase == RunPhase.Prepare;

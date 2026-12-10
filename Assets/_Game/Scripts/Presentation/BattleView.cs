@@ -496,13 +496,13 @@ namespace DoggoToss.Presentation
                         var d = ItemOf(sim, e.ItemUid);
                         if (d == null) break;
                         // Real radii from GD 4.2 in screen pixels (x scale), drawn as a ground ellipse.
-                        if (d.Id == "water-balloon") Rings.Spawn(at, 0.18f * _map.Width, WaterRing, d.Id);
+                        if (d.Id == "water-balloon") Rings.Spawn(at, 0.18f * FieldMapper.XSpan * _map.Width, WaterRing, d.Id);
                         else if (d.Id == "rubber-chicken")
                         {
-                            Rings.Spawn(at, 0.12f * _map.Width, ChickenRing, d.Id);
+                            Rings.Spawn(at, 0.12f * FieldMapper.XSpan * _map.Width, ChickenRing, d.Id);
                             _texts.Spawn(WeaponFx.Squeak, at - new Vector2(0f, 0.06f * _map.Height), WeaponFx.For(d.Id).Spark, 34);
                         }
-                        else if (d.Id == "mud-ball") Rings.Spawn(at, 0.06f * _map.Width, MudRing, d.Id);
+                        else if (d.Id == "mud-ball") Rings.Spawn(at, 0.06f * FieldMapper.XSpan * _map.Width, MudRing, d.Id);
                         break;
                     }
                     case CombatEventType.TrapTriggered:
@@ -593,11 +593,8 @@ namespace DoggoToss.Presentation
                 if ((e.Def.Skills & EnemySkill.Boss) != 0) bossSlot = slot;
                 var pos = sim.EnemyPos(slot);
                 var at = _map.ToLocal(pos);
-                if ((e.Def.Skills & EnemySkill.Boss) == 0) // M32: a crowd in one lane fans out a little (drawn only)
-                {
-                    at.x += ((((e.Id * 5) % 3) + 3) % 3 - 1) * 0.025f * _map.Width;
-                    at.y += ((((e.Id * 7) % 5) + 5) % 5 - 2) * 0.022f * _map.Height;
-                }
+                if ((e.Def.Skills & EnemySkill.Boss) == 0) // M32: a crowd in one lane fans out a little (drawn only, small: hits still land on it)
+                    at.x += ((((e.Id * 5) % 3) + 3) % 3 - 1) * 0.015f * _map.Width;
                 float lift = 0f; // above the ground: the shadow stays down (M7 C1)
                 if (e.Def.Flying) lift = 0.03f * _map.Height;
                 if (e.Jumping)

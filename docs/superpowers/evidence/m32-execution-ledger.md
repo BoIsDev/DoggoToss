@@ -1,0 +1,22 @@
+# M32 ledger — the Windows review of evidence/m31-review (8 points, user: "Gửi sang Mac", then "tự review lại… hoàn thiện")
+1 Info under the HUD: one cream card — WAVE n badge, the wave summary on its right (wave 1: "Buy toys, place them in the bag, then
+  BATTLE!"), the "New: …" line under them (two lines). "Wave cleared!" leaves when the wave popup folds. Card starts under the DEV chips.
+2 "No anti-air!" left the BATTLE label (it pushed the word to the top edge): a red-on-cream tag under the button, Prepare only.
+3 Battle: logical x drawn at 4 % + 86 % of the width (a hittable enemy is whole on screen, the spawn is at the edge); crowds fan out a
+  little in x; the King is clamped on screen; plain hit numbers capped at 8 live (crits always), merge window 0.5 s; labels already up
+  when the boss banner comes are cleared. Splash rings scaled to the drawn width.
+4 Collection: LEVEL SELECT-style plaque (no gears), one back button (the BACK pill), grid centred, board hugging the grid, the detail
+  panel takes the rest; names above the cards' bottom rim.
+5 Map: the Shiba's feet on the coin's top rim — the number shows. "Level 1 CONTINUE with level 2 starred" came from the seeded shot
+  (a run of level 1 in progress); the logic is right.
+6 Shop offers named (ShortName), the name band sized with its font.
+7 Defeat: the header's baked "SO CLOSE!" removed (process_flow.blank_bone → header-defeat-blank); the bone says KEEP GOING! / NICE TRY! /
+  GOOD EFFORT! / SO CLOSE! by the wave reached.
+8 Home tagline back, measured onto the logo ribbon's band; QUIT popup body hugs its buttons.
+Tests: ReviewFixTests 6, ShopTests (tag, gone in battle), LevelFlowTests (number clear), HomeTests (tagline on the ribbon),
+FieldMapperTests, PrepareLayoutTests, PopupDesignTests updated. Opus review: no critical; fixed — a test made unreachable by a stray
+`yield break`, the y-jitter drew enemies away from their hits (x only, smaller now), negative detail height on landscape windows;
+minors fixed: splash ring scale, defeat-line fit + tests, blank card on wave 1. Self-review rounds caught: card over the DEV chips,
+warning tag over the Supplies rim then left on in battle, the King cut at the edge, a squashed tag.
+Final: minor (deferred): boss hit numbers use the unclamped x near the edge; a future ad band would cover the warning tag.
+Scenes: docs/superpowers/evidence/m32-review/ (23 shots).

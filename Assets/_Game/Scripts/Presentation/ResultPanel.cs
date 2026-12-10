@@ -214,6 +214,7 @@ namespace DoggoToss.Presentation
             // On the bone of header-defeat-blank (720x364): centre (50 %, 84.5 %), the label band ~27 % x 11 %.
             UiFactory.Place(_headerLine.rectTransform, hw * 0.34f, hh * 0.775f, hw * 0.32f, hh * 0.135f);
             _headerLine.fontSize = Mathf.RoundToInt(hh * 0.095f);
+            while (_headerLine.fontSize > 10 && _headerLine.preferredWidth > hw * 0.32f) _headerLine.fontSize -= 1;
             UiFactory.Place(_fallback.rectTransform, 0f, lift - 110f, w, 100f);
             UiFactory.Place(_body.rectTransform, 0f, lift, w, BodyH);
 
@@ -293,6 +294,8 @@ namespace DoggoToss.Presentation
             var blank = info.Won ? null : KitArt.Popup("header-defeat-blank");
             _header.sprite = info.Won ? KitArt.Popup("header-victory") : blank ?? KitArt.Popup("header-defeat");
             _headerLine.text = DefeatLine(info.Wave, info.WaveCount);
+            if (_w > 0f) { float hw = _header.rectTransform.rect.width; _headerLine.fontSize = Mathf.RoundToInt(_header.rectTransform.rect.height * 0.095f);
+                while (_headerLine.fontSize > 10 && hw > 0f && _headerLine.preferredWidth > hw * 0.32f) _headerLine.fontSize -= 1; }
             _headerLine.gameObject.SetActive(!info.Won && blank != null);
             _header.gameObject.SetActive(_header.sprite != null);
             _fallback.text = info.Won ? "VICTORY!" : "DEFEAT";

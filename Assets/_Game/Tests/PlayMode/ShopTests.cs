@@ -131,6 +131,22 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Warning_IsAPrepareTag_GoneInBattle()
+        {
+            var b = Flow.Balance;
+            var custom = new BalanceDef(b.Version, b.Items, b.Enemies,
+                new[] { new WaveDef(1, "BAB") }.Concat(b.Waves.Skip(1)), b.Economy, b.Combat, b.Shop);
+            var flow = new RunFlow(custom, 1);
+            _screen.Bind(flow.Inventory, flow.Run);
+            _run.Bind(flow);
+            yield return null;
+            Assert.That(_run.AntiAirWarning.gameObject.activeInHierarchy, Is.True);
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_run.AntiAirWarning.gameObject.activeInHierarchy, Is.False, "M32: it stayed up into the battle");
+        }
+
+        [UnityTest]
         public IEnumerator Warning_ClearsWhenKibblePlaced()
         {
             var b = Flow.Balance;
@@ -142,10 +158,6 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             Assert.That(_run.AntiAirWarning.gameObject.activeSelf, Is.True, "M32: the warning is a tag under BATTLE");
             Assert.That(_run.BattleLabel, Is.EqualTo("BATTLE"), "the word stays centred on the button");
-            _run.BattleButton.onClick.Invoke();
-            yield return null;
-            Assert.That(_run.AntiAirWarning.gameObject.activeInHierarchy, Is.False, "not in battle");
-            yield break;
             var kibble = flow.Inventory.AddToStash(b.Item("kibble-bag"));
             flow.Inventory.MoveToBag(kibble.Uid, new Cell(2, 2));
             yield return null;

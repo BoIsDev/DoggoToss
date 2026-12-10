@@ -248,11 +248,12 @@ namespace DoggoToss.Presentation
                 if (best <= 0f || size > best * 1.1f) { best = size; Columns = tryCols; }
             }
             int rows = Mathf.Max(1, (_cards.Count + Columns - 1) / Columns);
+            if (gridRoom < (rows - 1) * gap) gap = 0f; // review M32: tiny / landscape windows — no gaps eating the panel's room
             float card = Mathf.Max(0f, Mathf.Min((iw - (Columns - 1) * gap) / Columns, (gridRoom - (rows - 1) * gap) / (rows * 1.05f)));
             float cardH = card * 1.05f, gridW = Columns * card + (Columns - 1) * gap, x0 = ix + (iw - gridW) / 2f;
             float gridBottom = y + rows * cardH + (rows - 1) * gap;
             float boardBottom = gridBottom + 100f, detailY = boardBottom + 30f;
-            float dh = Mathf.Min(420f, buttonsY - 18f - detailY);
+            float dh = Mathf.Max(0f, Mathf.Min(420f, buttonsY - 18f - detailY));
             UiFactory.Place(_board.rectTransform, m, boardTop, width - 2 * m, boardBottom - boardTop);
             UiFactory.Place(_inner, ix, iy, iw, Mathf.Max(0f, boardBottom - 100f - iy));
             for (int i = 0; i < _cards.Count; i++)

@@ -104,6 +104,10 @@ namespace DoggoToss.Tests.PlayMode
         {
             Assert.That(ResultPanel.DefeatLine(1, 5), Is.Not.EqualTo("SO CLOSE!"));
             Assert.That(ResultPanel.DefeatLine(5, 5), Is.EqualTo("SO CLOSE!"));
+            Assert.That(ResultPanel.DefeatLine(4, 5), Is.EqualTo("SO CLOSE!"));
+            Assert.That(ResultPanel.DefeatLine(3, 5), Is.EqualTo("GOOD EFFORT!"));
+            Assert.That(ResultPanel.DefeatLine(2, 5), Is.EqualTo("NICE TRY!"));
+            Assert.That(ResultPanel.DefeatLine(1, 5), Is.EqualTo("KEEP GOING!"));
             _run.Result.Show(new ResultInfo { Won = false, Title = "Defeat", Wave = 1, WaveCount = 5, Coins = 3 });
             yield return null;
             Assert.That(_run.Result.HeaderLine, Is.EqualTo(ResultPanel.DefeatLine(1, 5)));
