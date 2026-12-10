@@ -283,6 +283,37 @@ def white_key(im, light=232):
     return out
 
 
+def largest_only(im):
+    """Keeps the biggest opaque blob (drops stray sparkles that fall inside a crop box)."""
+    a = im.getchannel("A")
+    w, h = a.size
+    px = a.load()
+    seen = bytearray(w * h)
+    best = []
+    for y in range(h):
+        for x in range(w):
+            if px[x, y] > 40 and not seen[y * w + x]:
+                stack, blob = [(x, y)], []
+                seen[y * w + x] = 1
+                while stack:
+                    cx, cy = stack.pop()
+                    blob.append((cx, cy))
+                    for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if 0 <= nx < w and 0 <= ny < h and px[nx, ny] > 40 and not seen[ny * w + nx]:
+                            seen[ny * w + nx] = 1
+                            stack.append((nx, ny))
+                if len(blob) > len(best):
+                    best = blob
+    keep = Image.new("L", (w, h), 0)
+    kp = keep.load()
+    for x, y in best:
+        kp[x, y] = 255
+    keep = keep.filter(ImageFilter.MaxFilter(5)) # keep the soft edge around it
+    out = im.copy()
+    out.putalpha(Image.composite(a, Image.new("L", (w, h), 0), keep))
+    return out
+
+
 def cut_step4_parts():
     """
     M22 (step 4 UI): parts from the Flow sheets made after the approved mockups (Home A, trail map, collection).
@@ -292,13 +323,16 @@ def cut_step4_parts():
     made = {}
     home = cut_bg(load("home_parts.png"))
     for name, box, longest in [
-        ("home-logo", (360, 67, 985, 391), 900), ("home-shiba", (51, 300, 362, 707), 520),
+        ("home-logo", (360, 67, 985, 391), 900), ("home-shiba", (51, 285, 380, 707), 520),
         ("btn-levels", (459, 525, 611, 683), 200), ("btn-collection", (629, 525, 782, 684), 200),
         ("btn-settings", (800, 525, 952, 684), 200), ("btn-home", (970, 525, 1122, 683), 200),
         ("btn-back", (1140, 525, 1293, 683), 200),
     ]:
         l, t, r, b = box
-        made[name] = save(trim(home.crop((l - 6, t - 6, r + 6, b + 6))), name, longest)
+        part = home.crop((l - 6, t - 6, r + 6, b + 6))
+        if name == "home-shiba":
+            part = largest_only(part) # a sparkle of the logo fell inside the box (user: keep the whole dog, not a cut one)
+        made[name] = save(trim(part), name, longest)
     parts = cut_bg(load("map_parts.png"))
     for name, box, longest in [
         ("map-plaque", (409, 40, 935, 265), 600), ("col-card", (797, 291, 1019, 524), 256),

@@ -37,6 +37,7 @@ namespace DoggoToss.Editor
             { "home-frame", new Vector4(60, 60, 60, 60) },
             { "home-bar", new Vector4(70, 60, 70, 60) },
             { "cream-pill", new Vector4(46, 40, 46, 40) },
+            { "select-frame", new Vector4(48, 48, 48, 48) },
             { "col-detail", new Vector4(40, 40, 40, 40) },
         };
 

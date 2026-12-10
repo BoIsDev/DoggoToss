@@ -62,7 +62,11 @@ namespace DoggoToss.Presentation
         public RectTransform DetailInnerRect => _detailInner;
         public int SelectedIndex => _selected;
         public int ColumnCount => Columns;
-        public bool IsHighlighted(int i) => _cards[i].Glow.enabled;
+        /// <summary>User playtest: a clear gold frame drawn on top of the selected card (the outline hid under its neighbours).</summary>
+        public RectTransform SelectionFrame => _select.rectTransform;
+        public bool SelectionFrameShown => _select.gameObject.activeSelf;
+        Image _select;
+        public bool IsHighlighted(int i) => i == _selected && _select != null && _select.gameObject.activeSelf;
         public RectTransform DetailIconRect => _detailIcon.rectTransform;
 
         public static CollectionScreen Create(Transform parent, Func<Bootstrap> boot, Action back)
@@ -192,6 +196,12 @@ namespace DoggoToss.Presentation
                 cv.Lock = Art(cv.Button.transform, "Lock", "map-lock");
                 _cards.Add(cv);
             }
+            _select = UiFactory.Image("Selected", transform, Color.white);
+            _select.sprite = KitArt.Popup("select-frame");
+            if (_select.sprite != null) UiSkin.Sliced(_select, _select.sprite, 60f); // a thick gold rim: easy to see
+            else _select.color = new Color32(0xFF, 0xCE, 0x2E, 0x80);
+            _select.raycastTarget = false;
+            _select.gameObject.SetActive(false);
             _detail.SetAsLastSibling();
         }
 
@@ -210,7 +220,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_title.rectTransform, pw * 0.14f, ph * 0.12f, pw * 0.72f, ph * 0.76f);
             _title.fontSize = Mathf.RoundToInt(ph * 0.4f);
             while (_title.fontSize > 14 && _title.preferredWidth > pw * 0.7f) _title.fontSize -= 2; // inside the bone, clear of the gears
-            float pk = ph * 1.25f, pkw = pk * 321f / 417f; // the Shiba sits on the banner's right end, all of it on screen
+            float pk = ph * 1.25f, pkw = pk * 337f / 430f; // the Shiba sits on the banner's right end, all of it on screen
             UiFactory.Place(_peek.rectTransform, Mathf.Min(width - m - pkw, (width + pw) / 2f - pkw * 0.7f), Mathf.Max(2f, m + 10f + ph * 0.55f - pk), pkw, pk);
 
             float btnH = Mathf.Min(100f, height * 0.06f), dh = Mathf.Min(300f, height * 0.16f);
@@ -278,6 +288,19 @@ namespace DoggoToss.Presentation
             _dText.fontSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.4f / 2.7f, 10f, 27f));
             _dStats.fontSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.24f * 0.72f, 10f, 25f));
             FitNames();
+            PlaceSelection();
+        }
+
+        /// <summary>The gold frame sits over the selected card (a little bigger) and above every other card.</summary>
+        void PlaceSelection()
+        {
+            if (_select == null || _selected < 0 || _selected >= _cards.Count) return;
+            var card = (RectTransform)_cards[_selected].Button.transform;
+            float grow = card.sizeDelta.x * 0.13f;
+            UiFactory.Place(_select.rectTransform, card.anchoredPosition.x - grow, -card.anchoredPosition.y - grow,
+                card.sizeDelta.x + 2 * grow, card.sizeDelta.y + 2 * grow);
+            _select.gameObject.SetActive(true);
+            _select.transform.SetSiblingIndex(_detail.GetSiblingIndex()); // above the cards, under the detail panel and buttons
         }
 
         void PlaceFill()
@@ -336,8 +359,9 @@ namespace DoggoToss.Presentation
         void Select(int index)
         {
             _selected = index;
-            for (int i = 0; i < _cards.Count; i++) _cards[i].Glow.enabled = i == index;
+            for (int i = 0; i < _cards.Count; i++) _cards[i].Glow.enabled = false; // replaced by the frame on top
             var cv = _cards[index];
+            PlaceSelection();
             var boot = _boot();
             _detailIcon.sprite = cv.Icon.sprite;
             _detailIcon.color = cv.Icon.color;

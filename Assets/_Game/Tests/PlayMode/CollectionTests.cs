@@ -123,6 +123,9 @@ namespace DoggoToss.Tests.PlayMode
                 Assert.That(Col.SelectedIndex, Is.EqualTo(bat));
                 Assert.That(Col.IsHighlighted(bat), Is.True, "the card the panel talks about is marked");
                 Assert.That(Col.IsHighlighted(0), Is.False);
+                var card = (RectTransform)Col.Card(bat).transform;
+                Assert.That(Col.SelectionFrameShown, Is.True, "user: a clear frame on top of the selected card");
+                Assert.That(Col.SelectionFrame.GetSiblingIndex(), Is.GreaterThan(card.GetSiblingIndex()), "drawn above every card");
             }
             finally { System.Threading.Thread.CurrentThread.CurrentCulture = was; }
         }

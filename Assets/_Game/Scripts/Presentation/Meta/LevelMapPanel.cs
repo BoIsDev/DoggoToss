@@ -16,7 +16,8 @@ namespace DoggoToss.Presentation
     {
         static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
         /// <summary>Where each level sits on the trail art (fractions of the 756x1344 picture, from its top-left).</summary>
-        static readonly Vector2[] Spots = { new Vector2(0.40f, 0.735f), new Vector2(0.74f, 0.625f), new Vector2(0.46f, 0.505f), new Vector2(0.22f, 0.39f), new Vector2(0.60f, 0.275f) };
+        /// Measured on the dirt (its centre at each height), above the bottom panel and spaced so stars never touch the next coin (user: the coins sat off the path).
+        static readonly Vector2[] Spots = { new Vector2(0.73f, 0.65f), new Vector2(0.52f, 0.545f), new Vector2(0.25f, 0.455f), new Vector2(0.46f, 0.355f), new Vector2(0.64f, 0.255f) };
 
         sealed class Node
         {
@@ -199,7 +200,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_playIcon.rectTransform, playW * 0.14f, playH * 0.2f, playH * 0.6f, playH * 0.6f);
             ((RectTransform)_playLabel.transform).offsetMin = new Vector2(playH * 0.45f, ((RectTransform)_playLabel.transform).offsetMin.y);
 
-            float node = Mathf.Min(220f, width * 0.22f, height * 0.16f), nh = node * 171f / 220f;
+            float node = Mathf.Min(210f, width * 0.19f, height * 0.16f), nh = node * 171f / 220f;
             // On the path where the screen is tall enough; on short screens squeezed (in order) between the title and the panel.
             float topY = Mathf.Max(m + ph + nh * 0.5f, Spots[4].y * bh), bottomY = Mathf.Min(height - m - dh - nh * 0.5f - node * 0.32f, Spots[0].y * bh);
             // Wide or short screens (review M23): keep the five nodes apart — widen the band upwards, then shrink them.
@@ -239,7 +240,7 @@ namespace DoggoToss.Presentation
             _shiba.gameObject.SetActive(cur >= 0 && _shiba.sprite != null);
             if (cur < 0) return;
             var b = (RectTransform)_nodes[cur].Button.transform;
-            float sw = b.sizeDelta.x * 0.62f, sh = sw * 417f / 321f;
+            float sw = b.sizeDelta.x * 0.62f, sh = sw * 430f / 337f;
             UiFactory.Place(_shiba.rectTransform, b.anchoredPosition.x + b.sizeDelta.x * 0.19f, -b.anchoredPosition.y - sh * 0.78f, sw, sh);
             _shiba.transform.SetAsLastSibling();
             _detail.SetAsLastSibling();
