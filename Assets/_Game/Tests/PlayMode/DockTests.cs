@@ -99,7 +99,12 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             var icon = _run.BattleButton.transform.Find("PlayIcon")?.GetComponent<Image>();
             Assert.That(icon, Is.Not.Null);
-            Assert.That(icon.sprite, Is.SameAs(KitArt.Gui(KitGui.Play)));
+            Assert.That(icon.sprite, Is.SameAs(KitArt.Popup("icon-play")), "M28: the white ▶ of Home's PLAY");
+            var label = _run.BattleButton.GetComponentInChildren<Text>();
+            var ic = new Vector3[4]; ((RectTransform)icon.transform).GetWorldCorners(ic);
+            var lc = new Vector3[4]; label.rectTransform.GetWorldCorners(lc);
+            float textLeft = lc[0].x; // left-aligned after the icon
+            Assert.That(ic[2].x, Is.LessThanOrEqualTo(textLeft + 0.01f), "▶ before the word, not after it");
             Assert.That(_run.BattleLabel, Does.Contain("BATTLE"));
         }
     
