@@ -269,7 +269,7 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             var s = _run.Settings;
             float rows = 5 * SettingsPanel.RowHeight;
-            Assert.That(s.BodyHeight, Is.LessThanOrEqualTo(rows + 2 * SettingsPanel.EdgeBand + 40f), "no empty strip under Language");
+            Assert.That(s.BodyHeight, Is.LessThanOrEqualTo(rows + PopupFrame.Top + PopupFrame.Bottom + 40f), "no empty strip under Language");
         }
     }
 }

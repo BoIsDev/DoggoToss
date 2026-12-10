@@ -14,7 +14,7 @@ namespace DoggoToss.Presentation
     public sealed class SettingsPanel : MonoBehaviour
     {
         static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
-        const float BoxW = 720f, RowH = 96f, ButtonH = 100f, Edge = 150f, Wood = Edge * 140f / 176f;
+        const float BoxW = 720f, RowH = 96f, ButtonH = PopupFrame.ButtonH, Edge = PopupFrame.Top;
         public const float RowHeight = RowH, EdgeBand = Edge;
 
         RectTransform _panel, _content;
@@ -67,7 +67,7 @@ namespace DoggoToss.Presentation
             p._boot = boot;
             p._panel = UiFactory.Rect("Panel", dim.transform);
             p._body = UiFactory.Image("Body", p._panel, ItemPalette.Background, raycast: true);
-            UiSkin.Sliced(p._body, KitArt.Popup("body"), Edge);
+            PopupFrame.Skin(p._body);
             p._content = UiFactory.Rect("Content", p._panel);
 
             p.MusicToggle = p.Row("icon-music", "MUSIC", () => p.Change(s => s.ToggleMusic())); // back to its last level
@@ -159,7 +159,7 @@ namespace DoggoToss.Presentation
         float _lw, _lh;
         /// <summary>Body height: shorter on the pause screen, where Replay tutorial is hidden.</summary>
         /// <summary>Body height hugging its rows: 5 rows (+ Replay tutorial while preparing) inside the wooden bands (M12c).</summary>
-        public float BodyHeight => 2 * Edge + 20f + 5 * RowH + (BattleMode ? 0f : 14f + ButtonH * 0.9f) + 8f;
+        public float BodyHeight => PopupFrame.BodyHeight(20f + 5 * RowH + (BattleMode ? 0f : 14f + ButtonH * 0.9f) + 8f);
 
         public void Layout(float width, float height)
         {
@@ -178,7 +178,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)CloseX.transform, w - 96f, lift - 40f, 104f, 104f);
 
             float cw = w - 96f, y = 0f;
-            UiFactory.Place(_content, 48f, lift + Edge + 10f, cw, BodyH - 2 * Edge - 20f);
+            UiFactory.Place(_content, 48f, lift + Edge + 10f, cw, BodyH - PopupFrame.Top - PopupFrame.Bottom - 20f);
             foreach (var (row, label, toggle, line) in _rows)
             {
                 UiFactory.Place(row, 0f, y, cw, RowH);
@@ -196,11 +196,13 @@ namespace DoggoToss.Presentation
             float bw = (cw - 24f) / 2f; // LEVELS | TUTORIAL side by side
             UiFactory.Place((RectTransform)LevelsButton.transform, 0f, y, bw, ButtonH * 0.9f);
             UiFactory.Place((RectTransform)ReplayTutorial.transform, bw + 24f, y, bw, ButtonH * 0.9f);
-            float by = lift + BodyH - Wood / 2f - ButtonH / 2f - 4f;
-            UiFactory.Place((RectTransform)CloseButton.transform, (w - w * 0.5f) / 2f, by, w * 0.5f, ButtonH);
-            float hb = ButtonH * 1.1f; // the round HOME button sits at the left of the bottom row
-            UiFactory.Place((RectTransform)HomeButton.transform, 24f, by - (hb - ButtonH) / 2f, hb, hb);
-            float x0 = 24f + hb + 16f, half = (w - x0 - 24f - 16f) / 2f; // battle: HOME · RESUME | RESTART
+            float by = PopupFrame.ButtonY(lift, BodyH); // M34: on the bottom wood, equal margins
+            float side = PopupFrame.SideInset, hb = ButtonH; // the round HOME button sits at the left of the bottom row, same height
+            UiFactory.Place((RectTransform)HomeButton.transform, side, by, hb, hb);
+            float cx0 = side + hb + 16f;
+            float cw2 = Mathf.Min(w * 0.5f, w - 2f * cx0); // centred on the popup, clear of HOME
+            UiFactory.Place((RectTransform)CloseButton.transform, (w - cw2) / 2f, by, cw2, ButtonH);
+            float x0 = cx0, half = (w - x0 - side - 16f) / 2f; // battle: HOME · RESUME | RESTART
             UiFactory.Place((RectTransform)ResumeButton.transform, x0, by, half, ButtonH);
             UiFactory.Place((RectTransform)RestartButton.transform, x0 + half + 16f, by, half, ButtonH);
         }

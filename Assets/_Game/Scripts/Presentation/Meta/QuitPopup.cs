@@ -24,8 +24,7 @@ namespace DoggoToss.Presentation
             var q = dim.gameObject.AddComponent<QuitPopup>();
             q._panel = UiFactory.Rect("Panel", dim.transform);
             q._body = UiFactory.Image("Body", q._panel, ItemPalette.Background, raycast: true);
-            var bs = KitArt.Popup("body");
-            if (bs != null) UiSkin.Sliced(q._body, bs, 150f);
+            PopupFrame.Skin(q._body);
             q._plaque = UiFactory.Image("Plaque", q._panel, Color.white);
             q._plaque.sprite = KitArt.Popup("map-plaque");
             q._plaque.preserveAspect = true;
@@ -56,20 +55,19 @@ namespace DoggoToss.Presentation
         public void Layout(float width, float height)
         {
             _w = width; _h = height;
-            // M33 (review): built like the pause popup — the line on the cream, STAY / QUIT on the bottom wooden band, the body
-            // as tall as that and no more — the same body bands as Settings / pause (150, ~80 % of each band is wood).
-            const float edge = 150f, wood = edge * 140f / 176f, buttonH = 100f, lineH = 96f;
+            // M34: the shared popup frame — the line on the cream, STAY / QUIT on the bottom wood with equal margins.
+            const float lineH = 110f;
             float w = Mathf.Min(width - 2 * LayoutMath.Margin, 680f), ph = 150f, lift = ph * 0.55f;
-            float bh = 2f * edge + lineH + 20f;
+            float bh = PopupFrame.BodyHeight(lineH + 24f);
             UiFactory.Place(_panel, (width - w) / 2f, (height - bh - lift) / 2f, w, bh + lift);
             UiFactory.Place(_body.rectTransform, 0f, lift, w, bh);
             float pw = ph * 534f / 233f;
             UiFactory.Place(_plaque.rectTransform, (w - pw) / 2f, 0f, pw, ph);
             WavePreviewPanel.OnPlank(_title.rectTransform, ph);
-            UiFactory.Place(_line.rectTransform, 70f, lift + edge + 10f, w - 140f, lineH);
-            float bw = (w - 3 * 40f) / 2f, by = lift + bh - wood / 2f - buttonH / 2f - 4f;
-            UiFactory.Place((RectTransform)StayButton.transform, 40f, by, bw, buttonH);
-            UiFactory.Place((RectTransform)QuitButton.transform, 80f + bw, by, bw, buttonH);
+            UiFactory.Place(_line.rectTransform, 70f, lift + PopupFrame.Top + 12f, w - 140f, lineH);
+            float side = PopupFrame.SideInset, gap = 24f, bw = (w - 2 * side - gap) / 2f, by = PopupFrame.ButtonY(lift, bh);
+            UiFactory.Place((RectTransform)StayButton.transform, side, by, bw, PopupFrame.ButtonH);
+            UiFactory.Place((RectTransform)QuitButton.transform, side + bw + gap, by, bw, PopupFrame.ButtonH);
         }
 
         public void Show()

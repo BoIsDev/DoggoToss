@@ -138,22 +138,72 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(round == null || !round.gameObject.activeSelf, Is.True, "one back button (the pill)");
         }
 
-        // 8) M33: the quit buttons sit on the bottom wooden band (like pause), the body ends right under them.
+        // 8) M34: every wooden popup uses one frame — its buttons sit on the bottom wood, the same gap above and below,
+        //    clear of the sides and of each other, under the content.
+        static void AssertFrame(string what, RectTransform bodyRt, params Button[] buttons)
+        {
+            var img = bodyRt.GetComponent<Image>();
+            Assert.That(img.sprite, Is.Not.Null.And.SameAs(KitArt.Popup(PopupFrame.Sprite)), what + ": the shared frame");
+            Assert.That(img.sprite.border, Is.EqualTo(PopupFrame.Border), what + ": the bands the constants were measured on");
+            Assert.That(img.pixelsPerUnitMultiplier, Is.EqualTo(PopupFrame.Border.y / PopupFrame.Bottom).Within(0.01f), what + ": drawn at the frame's scale");
+            var body = World(bodyRt);
+            float s = body.height / bodyRt.rect.height; // world per layout unit
+            float woodFrom = body.yMin + PopupFrame.WoodFrom * s, woodTo = body.yMin + PopupFrame.WoodTo * s;
+            Rect? prev = null;
+            foreach (var bt in buttons.Where(x => x != null && x.gameObject.activeInHierarchy))
+            {
+                var r = World((RectTransform)bt.transform);
+                string n = what + " " + bt.name;
+                Assert.That(r.yMin - woodFrom, Is.GreaterThanOrEqualTo(10f * s), n + ": a gap above the bottom rim");
+                Assert.That(woodTo - r.yMax, Is.GreaterThanOrEqualTo(10f * s), n + ": a gap under the cream's rim");
+                Assert.That(Mathf.Abs((r.yMin - woodFrom) - (woodTo - r.yMax)), Is.LessThan(2f * s), n + ": centred on the wood");
+                Assert.That(r.xMin - body.xMin, Is.GreaterThanOrEqualTo(40f * s), n + ": clear of the left side");
+                Assert.That(body.xMax - r.xMax, Is.GreaterThanOrEqualTo(40f * s), n + ": clear of the right side");
+                if (prev.HasValue) Assert.That(r.Overlaps(prev.Value), Is.False, n + ": not over its neighbour");
+                var t = bt.GetComponentInChildren<Text>();
+                if (t != null && t.text.Length > 0)
+                {
+                    Canvas.ForceUpdateCanvases();
+                    int size = t.resizeTextForBestFit ? t.cachedTextGenerator.fontSizeUsedForBestFit : t.fontSize;
+                    var gs = t.GetGenerationSettings(t.rectTransform.rect.size);
+                    gs.fontSize = size; gs.resizeTextForBestFit = false;
+                    float need = new TextGenerator().GetPreferredWidth(t.text, gs) / t.pixelsPerUnit;
+                    Assert.That(need, Is.LessThanOrEqualTo(t.rectTransform.rect.width + 0.5f), n + ": the word fits inside the pill's ends");
+                    Assert.That(t.cachedTextGenerator.lineCount, Is.EqualTo(1), n + ": one line, not wrapped");
+                    Assert.That(t.rectTransform.rect.width, Is.LessThanOrEqualTo(((RectTransform)bt.transform).rect.width - 40f), n + ": padded off the ends");
+                }
+                prev = r;
+            }
+        }
+
         [UnityTest]
-        public IEnumerator Quit_ButtonsOnTheWoodBand_BodyHugsThem()
+        public IEnumerator Popups_ButtonsOnTheBottomWood_EvenMargins()
         {
             _run.QuitPopup.Show();
             yield return null;
-            var body = World((RectTransform)_run.QuitPopup.transform.Find("Panel/Body"));
-            var stay = World((RectTransform)_run.QuitPopup.StayButton.transform);
-            var line = World((RectTransform)_run.QuitPopup.transform.Find("Panel/Line"));
-            float band = body.height * 150f / (2f * 150f + 116f); // the bottom 9-slice band's share of the body
-            float wood = band * 140f / 176f;
-            Assert.That(stay.yMin, Is.GreaterThanOrEqualTo(body.yMin - 0.01f), "inside the body");
-            Assert.That(stay.yMax, Is.LessThanOrEqualTo(body.yMin + wood + stay.height * 0.25f), "on the wood, off the cream's dashed rim");
-            Assert.That(stay.center.y, Is.LessThan(body.yMin + band), "on the wood band, not on the cream");
-            Assert.That(stay.yMin - body.yMin, Is.LessThan(band * 0.5f), "no empty wood under them");
-            Assert.That(line.yMin, Is.GreaterThan(stay.yMax), "the line above the buttons");
+            var q = _run.QuitPopup;
+            AssertFrame("quit", (RectTransform)q.transform.Find("Panel/Body"), q.StayButton, q.QuitButton);
+            Assert.That(World((RectTransform)q.transform.Find("Panel/Line")).yMin, Is.GreaterThan(World((RectTransform)q.StayButton.transform).yMax),
+                "the line above the buttons");
+            q.Hide();
+
+            foreach (bool battle in new[] { false, true })
+            {
+                _run.Settings.Show(null, battle: battle);
+                yield return null;
+                var p = _run.Settings;
+                AssertFrame(battle ? "pause" : "settings", (RectTransform)p.transform.Find("Panel/Body"),
+                    p.HomeButton, p.CloseButton, p.ResumeButton, p.RestartButton);
+                p.HideSilently();
+            }
+
+            foreach (bool won in new[] { true, false })
+            {
+                _run.Result.Show(new ResultInfo { Won = won, Title = won ? "Victory" : "Defeat", Wave = 3, WaveCount = 5, Coins = 3 });
+                yield return new WaitForSecondsRealtime(1.5f); // past the pop-in (PLAY AGAIN follows the panel's scale)
+                var r = _run.Result;
+                AssertFrame(won ? "victory" : "defeat", (RectTransform)r.Panel.Find("Body"), r.HomeButton, r.PlayAgain, r.ViewBag);
+            }
         }
 
         // M33: status words float above the bodies, briefly, a few at a time.
