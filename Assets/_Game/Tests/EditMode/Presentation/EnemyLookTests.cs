@@ -55,8 +55,11 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(EnemyLook.NativeFacing('C'), Is.EqualTo(1), "kit chicken is drawn facing right");
             Assert.That(EnemyLook.NativeFacing('F'), Is.EqualTo(1), "Flow fish is drawn facing right");
             Assert.That(EnemyLook.Mirror('F'), Is.True);
-            Assert.That(EnemyLook.NativeFacing('A'), Is.EqualTo(0), "Flow bat faces the camera");
-            Assert.That(EnemyLook.NativeFacing('I'), Is.EqualTo(0), "Flow ice cube faces the camera");
+            // User playtest 10/12: the Flow bat and ice cube look right (eyes) — they must be flipped to face Doggo.
+            Assert.That(EnemyLook.NativeFacing('A'), Is.EqualTo(1));
+            Assert.That(EnemyLook.Mirror('A'), Is.True);
+            Assert.That(EnemyLook.NativeFacing('I'), Is.EqualTo(1));
+            Assert.That(EnemyLook.Mirror('I'), Is.True);
             Assert.That(EnemyLook.Mirror('C'), Is.True);
         }
 
