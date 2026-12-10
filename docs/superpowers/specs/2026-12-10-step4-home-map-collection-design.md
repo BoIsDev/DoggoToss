@@ -16,6 +16,6 @@ the battle paused; CONTINUE returns to it. Tests can skip Home (static switch se
 **M23 Trail map** — the level map becomes a full screen: Flow meadow path background, 5 gold coins along the path (stone + padlock
 when locked), stars under cleared levels, the current one glowing with the Shiba head, back button, plaque title "LEVELS", level
 name + twist of the selected node and PLAY. Opened from Home, the HUD chip and Settings.
-**M24 Collection** — full screen: plaque "COLLECTION", "n/11 found" bar, 3-column grid of the 11 enemy kinds (summons excluded):
+**M24 Collection** — full screen: plaque "COLLECTION", "n/12 found" bar, 3-column grid of the 12 enemy kinds (summons excluded):
 met = colour + name in the card frame, unknown = dark card + silhouette + "???"; tapping a met card fills the detail panel (big
 picture, name, what it does, HP / speed / damage); back button. Data: GameSettings.HasSeen (M18).

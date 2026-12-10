@@ -107,6 +107,43 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(icon.xMin >= panel.xMin - 0.01f && icon.xMax <= panel.xMax + 0.01f, Is.True, $"picture {icon} inside the panel {panel}");
         }
 
+        [UnityTest]
+        public IEnumerator Fix_Stats_ReadTheSameInEveryLanguage_AndTheSelectedCardShows()
+        {
+            var was = System.Threading.Thread.CurrentThread.CurrentCulture;
+            System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("vi-VN");
+            try
+            {
+                _boot.Settings.MarkSeen('A');
+                _run.Home.CollectionButton.onClick.Invoke();
+                yield return null;
+                int bat = Enumerable.Range(0, Col.CardCount).First(i => Col.CodeOf(i) == 'A');
+                Col.Card(bat).onClick.Invoke();
+                StringAssert.Contains("x0.45", Col.DetailStats, "not 'x0,45' on a Vietnamese phone");
+                Assert.That(Col.SelectedIndex, Is.EqualTo(bat));
+                Assert.That(Col.IsHighlighted(bat), Is.True, "the card the panel talks about is marked");
+                Assert.That(Col.IsHighlighted(0), Is.False);
+            }
+            finally { System.Threading.Thread.CurrentThread.CurrentCulture = was; }
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_CardsStayOnTheCreamBoard_PictureInsideTheDetailFrame()
+        {
+            _run.Home.CollectionButton.onClick.Invoke();
+            yield return null;
+            var inner = World(Col.BoardInnerRect);
+            for (int i = 0; i < Col.CardCount; i++)
+            {
+                var c = World((RectTransform)Col.Card(i).transform);
+                Assert.That(c.yMin >= inner.yMin - 0.01f && c.yMax <= inner.yMax + 0.01f && c.xMin >= inner.xMin - 0.01f && c.xMax <= inner.xMax + 0.01f,
+                    Is.True, $"card {i} {c} on the cream inset {inner}");
+            }
+            var frame = World(Col.DetailInnerRect);
+            var icon = World((RectTransform)Col.DetailIconRect.parent);
+            Assert.That(frame.Contains(icon.min) && frame.Contains(icon.max), Is.True, $"picture {icon} inside the detail frame {frame}");
+        }
+
         static Rect World(RectTransform rt)
         {
             var c = new Vector3[4];

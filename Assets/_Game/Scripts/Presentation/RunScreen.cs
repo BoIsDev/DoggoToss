@@ -124,6 +124,7 @@ namespace DoggoToss.Presentation
             if (Settings != null && Settings.gameObject.activeSelf) Settings.HideSilently();
             if (LevelMap != null) LevelMap.Hide();
             if (Home != null) Home.Hide(); // a new run plays at once (the launch shows Home after binding)
+            if (Collection != null) Collection.Hide();
             Relayout();
             OnPhaseChanged();
             StartTutorialIfNeeded();

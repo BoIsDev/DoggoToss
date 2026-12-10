@@ -24,6 +24,7 @@ namespace DoggoToss.Presentation
             public Image Frame;
             public Image Icon;
             public Text Name;
+            public Outline Glow;
             public char Code;
             public bool Known;
         }
@@ -31,7 +32,8 @@ namespace DoggoToss.Presentation
         readonly List<CardView> _cards = new List<CardView>();
         Image _bg, _board, _plaque, _track, _fill, _detailBg, _detailIcon;
         Text _title, _found, _dName, _dText, _dStats;
-        RectTransform _detail;
+        RectTransform _detail, _inner, _detailInner;
+        int _selected;
         Func<Bootstrap> _boot;
         float _w, _h;
 
@@ -47,6 +49,11 @@ namespace DoggoToss.Presentation
         public string DetailText => _dText.text;
         public string DetailStats => _dStats.text;
         public RectTransform DetailRect => _detail;
+        /// <summary>The board's cream inset and the detail panel's inner frame (cards and the picture stay inside).</summary>
+        public RectTransform BoardInnerRect => _inner;
+        public RectTransform DetailInnerRect => _detailInner;
+        public int SelectedIndex => _selected;
+        public bool IsHighlighted(int i) => _cards[i].Glow.enabled;
         public RectTransform DetailIconRect => _detailIcon.rectTransform;
 
         public static CollectionScreen Create(Transform parent, Func<Bootstrap> boot, Action back)
@@ -59,6 +66,7 @@ namespace DoggoToss.Presentation
             c._board = UiFactory.Image("Board", root, ItemPalette.Background);
             var bs = KitArt.Popup("body");
             if (bs != null) UiSkin.Sliced(c._board, bs, 150f);
+            c._inner = UiFactory.Rect("Inner", root);
             c._plaque = Art(root, "Plaque", "map-plaque");
             c._title = Bold(c._plaque.transform, "Title", 52, Color.white);
             c._title.text = "COLLECTION";
@@ -79,6 +87,7 @@ namespace DoggoToss.Presentation
             var ds = KitArt.Popup("col-detail");
             if (ds != null) UiSkin.Sliced(c._detailBg, ds, 40f);
             UiFactory.Stretch(c._detailBg.rectTransform);
+            c._detailInner = UiFactory.Rect("Inner", c._detail);
             var dholder = UiFactory.Rect("IconHolder", c._detail); // the holder keeps the place; the icon mirrors about its centre
             c._detailIcon = UiFactory.Image("Icon", dholder, Color.white);
             UiFactory.Stretch(c._detailIcon.rectTransform);
@@ -142,6 +151,13 @@ namespace DoggoToss.Presentation
                 cv.Icon.preserveAspect = true;
                 cv.Icon.raycastTarget = false;
                 cv.Name = Bold(cv.Button.transform, "Name", 24, Ink);
+                var no = cv.Name.gameObject.AddComponent<Outline>(); // readable over the frame's wood too (review M24)
+                no.effectColor = new Color(1f, 0.96f, 0.88f, 1f);
+                no.effectDistance = new Vector2(2f, -2f);
+                cv.Glow = cv.Frame.gameObject.AddComponent<Outline>(); // the selected card (review M24)
+                cv.Glow.effectColor = new Color32(0xFF, 0xD2, 0x2E, 0xFF);
+                cv.Glow.effectDistance = new Vector2(7f, -7f);
+                cv.Glow.enabled = false;
                 _cards.Add(cv);
             }
             _detail.SetAsLastSibling();
@@ -165,35 +181,44 @@ namespace DoggoToss.Presentation
 
             float boardTop = m + ph - 10f, dh = Mathf.Min(320f, height * 0.18f), boardBottom = height - m - dh - 16f;
             UiFactory.Place(_board.rectTransform, m, boardTop, width - 2 * m, boardBottom - boardTop);
-            float pad = 70f, y = boardTop + 60f;
-            UiFactory.Place(_found.rectTransform, pad, y, width - 2 * pad, 44f);
+            // The body art's cream inset sits ~60 in from the sides, ~70 below the top band and ~100 above the bottom one.
+            float ix = m + 60f, iy = boardTop + 70f, iw = width - 2 * m - 120f, ih = Mathf.Max(0f, boardBottom - boardTop - 170f);
+            UiFactory.Place(_inner, ix, iy, iw, ih);
+            float y = iy + 6f;
+            UiFactory.Place(_found.rectTransform, ix, y, iw, 44f);
+            y += 48f;
+            UiFactory.Place(_track.rectTransform, ix + 30f, y, iw - 60f, 32f);
             y += 50f;
-            UiFactory.Place(_track.rectTransform, pad + 40f, y, width - 2 * pad - 80f, 34f);
-            y += 58f;
             PlaceFill();
 
             int rows = Mathf.Max(1, (_cards.Count + Columns - 1) / Columns);
-            float gap = 18f, inner = width - 2 * pad;
-            float card = Mathf.Min((inner - (Columns - 1) * gap) / Columns, (boardBottom - 70f - y - (rows - 1) * gap) / (rows * 1.05f));
-            float cardH = card * 1.05f, gridW = Columns * card + (Columns - 1) * gap, x0 = (width - gridW) / 2f;
+            float gap = 18f;
+            float card = Mathf.Max(0f, Mathf.Min((iw - (Columns - 1) * gap) / Columns, (iy + ih - y - (rows - 1) * gap) / (rows * 1.05f)));
+            float cardH = card * 1.05f, gridW = Columns * card + (Columns - 1) * gap, x0 = ix + (iw - gridW) / 2f;
             for (int i = 0; i < _cards.Count; i++)
             {
                 int r = i / Columns, c = i % Columns;
                 var cv = _cards[i];
                 UiFactory.Place((RectTransform)cv.Button.transform, x0 + c * (card + gap), y + r * (cardH + gap), card, cardH);
-                UiFactory.Place((RectTransform)cv.Icon.rectTransform.parent, card * 0.18f, cardH * 0.12f, card * 0.64f, cardH * 0.56f);
-                UiFactory.Place(cv.Name.rectTransform, card * 0.06f, cardH * 0.7f, card * 0.88f, cardH * 0.16f);
+                UiFactory.Place((RectTransform)cv.Icon.rectTransform.parent, card * 0.2f, cardH * 0.12f, card * 0.6f, cardH * 0.5f);
+                UiFactory.Place(cv.Name.rectTransform, card * 0.08f, cardH * 0.64f, card * 0.84f, cardH * 0.15f); // on the cream, above the rim
                 cv.Name.fontSize = Mathf.RoundToInt(Mathf.Clamp(card * 0.12f, 18f, 32f));
             }
 
             float dw = width - 2 * m;
             UiFactory.Place(_detail, m, height - m - dh, dw, dh);
-            float ip = 44f, icon = dh - 2 * ip;
+            const float frame = 50f; // col-detail's wooden border + its inner line
+            UiFactory.Place(_detailInner, frame, frame, Mathf.Max(0f, dw - 2 * frame), Mathf.Max(0f, dh - 2 * frame));
+            float ip = frame + 8f, icon = Mathf.Max(0f, dh - 2 * ip);
             UiFactory.Place((RectTransform)_detailIcon.rectTransform.parent, ip, ip, icon, icon);
-            float tx = ip + icon + 24f, tw = dw - tx - ip;
-            UiFactory.Place(_dName.rectTransform, tx, dh * 0.14f, tw, dh * 0.22f);
-            UiFactory.Place(_dText.rectTransform, tx, dh * 0.38f, tw, dh * 0.3f);
-            UiFactory.Place(_dStats.rectTransform, tx, dh * 0.66f, tw, dh * 0.2f);
+            float tx = ip + icon + 24f, tw = Mathf.Max(0f, dw - tx - ip), th = Mathf.Max(0f, dh - 2 * ip);
+            UiFactory.Place(_dName.rectTransform, tx, ip, tw, th * 0.32f);
+            UiFactory.Place(_dText.rectTransform, tx, ip + th * 0.34f, tw, th * 0.4f);
+            UiFactory.Place(_dStats.rectTransform, tx, ip + th * 0.76f, tw, th * 0.24f);
+            // Sizes follow the panel (short screens shrink it): name, two lines of text, one line of stats.
+            _dName.fontSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.32f * 0.78f, 12f, 42f));
+            _dText.fontSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.4f / 2.7f, 10f, 27f));
+            _dStats.fontSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.24f * 0.72f, 10f, 25f));
             FitNames();
         }
 
@@ -210,8 +235,9 @@ namespace DoggoToss.Presentation
         {
             foreach (var cv in _cards)
             {
-                float room = cv.Name.rectTransform.rect.width;
-                while (cv.Name.fontSize > 10 && room > 0f && cv.Name.preferredWidth > room) cv.Name.fontSize -= 1;
+                var r = cv.Name.rectTransform.rect;
+                while (cv.Name.fontSize > 10 && r.width > 0f && (cv.Name.preferredWidth > r.width || cv.Name.preferredHeight > r.height))
+                    cv.Name.fontSize -= 1;
             }
         }
 
@@ -246,6 +272,8 @@ namespace DoggoToss.Presentation
 
         void Select(int index)
         {
+            _selected = index;
+            for (int i = 0; i < _cards.Count; i++) _cards[i].Glow.enabled = i == index;
             var cv = _cards[index];
             var boot = _boot();
             _detailIcon.sprite = cv.Icon.sprite;
@@ -262,8 +290,9 @@ namespace DoggoToss.Presentation
             _dName.text = e.Name;
             string hint = EnemyHints.For(cv.Code);
             _dText.text = hint.Length > 0 ? char.ToUpperInvariant(hint[0]) + hint.Substring(1) + "." : "A plain monster: toss it back home.";
-            string hp = e.FixedHp > 0 ? e.FixedHp.ToString() : "x" + e.HpFactor.ToString("0.##");
-            _dStats.text = $"HP {hp} · SPEED x{e.SpeedFactor:0.##}" + (e.Armor > 0 ? $" · ARMOR {e.Armor}" : "") + $" · DAMAGE {e.LeakDamage}";
+            var inv = System.Globalization.CultureInfo.InvariantCulture; // "x1.3" on every phone, not "x1,3" (review M24)
+            string hp = e.FixedHp > 0 ? e.FixedHp.ToString(inv) : "x" + e.HpFactor.ToString("0.##", inv);
+            _dStats.text = $"HP {hp} · SPEED x{e.SpeedFactor.ToString("0.##", inv)}" + (e.Armor > 0 ? $" · ARMOR {e.Armor}" : "") + $" · DAMAGE {e.LeakDamage}";
         }
     }
 }
