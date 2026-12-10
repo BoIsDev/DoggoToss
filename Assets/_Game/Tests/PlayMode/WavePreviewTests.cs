@@ -179,7 +179,12 @@ namespace DoggoToss.Tests.PlayMode
             AssertOnThePlank((RectTransform)p.Badge.transform, p.BadgeTextRect, "corner badge");
             _run.LevelMap.Show();
             yield return null;
-            AssertOnThePlank(_run.LevelMap.TitleRect.parent as RectTransform, _run.LevelMap.TitleRect, "LEVELS title");
+            // M25 (mockup): two lines on the plank — "DOGGO TOSS" over "LEVEL SELECT".
+            var plaque = World(_run.LevelMap.TitleRect.parent as RectTransform);
+            var title = World(_run.LevelMap.TitleRect);
+            float fromTop = (plaque.yMax - title.center.y) / plaque.height;
+            Assert.That(fromTop, Is.InRange(0.5f, 0.8f), "LEVEL SELECT on the plank's lower half");
+            Assert.That(title.yMax, Is.LessThanOrEqualTo(plaque.yMax - plaque.height * 0.27f + 0.01f), "under the bone");
         }
 
 
