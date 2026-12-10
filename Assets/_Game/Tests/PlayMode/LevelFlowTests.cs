@@ -290,6 +290,27 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare));
         }
 
+        [UnityTest]
+        public IEnumerator Playtest_CurrentLevelShowsItsStars_ShibaCoversNoOtherCoin()
+        {
+            _boot.Settings.Unlock(5);
+            for (int l = 1; l <= 4; l++) _boot.Settings.RecordStars(l, 2);
+            _boot.PlayLevel(4);
+            yield return null;
+            _run.LevelMap.Show();
+            yield return null;
+            Assert.That(_run.LevelMap.IsCurrent(4), Is.True);
+            Assert.That(_run.LevelMap.StarsShown(4), Is.True, "user: the current level must show its stars too");
+            Assert.That(_run.LevelMap.CurrentTagShown, Is.False, "the Shiba + glow mark it; no CURRENT label over the stars");
+            var shiba = World(_run.LevelMap.ShibaRect);
+            for (int l = 1; l <= Levels.Count; l++)
+            {
+                if (l == 4) continue;
+                Assert.That(shiba.Overlaps(World((RectTransform)_run.LevelMap.Card(l).transform)), Is.False, $"the Shiba does not cover coin {l}");
+                Assert.That(shiba.Overlaps(World(_run.LevelMap.StarsRect(l))), Is.False, $"…nor its stars");
+            }
+        }
+
         static Rect World(RectTransform rt)
         {
             var c = new Vector3[4];

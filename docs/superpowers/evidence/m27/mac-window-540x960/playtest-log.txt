@@ -1,0 +1,8 @@
+screenshot docs/superpowers/evidence/m27/mac-window-540x960/01-home.png
+screenshot docs/superpowers/evidence/m27/mac-window-540x960/02-map.png
+screenshot docs/superpowers/evidence/m27/mac-window-540x960/03-collection.png
+screenshot docs/superpowers/evidence/m27/mac-window-540x960/04-prepare-wave-popup.png
+screenshot docs/superpowers/evidence/m27/mac-window-540x960/05-prepare.png
+screenshot docs/superpowers/evidence/m27/mac-window-540x960/06-battle.png
+screenshot docs/superpowers/evidence/m27/mac-window-540x960/07-pause.png
+screenshot docs/superpowers/evidence/m27/mac-window-540x960/08-victory.png

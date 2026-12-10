@@ -10,3 +10,10 @@ Done:
 Tests first (Step4FinishTests): Back_ClosesTheTopLayer_ThenAsksToQuit (RED: compile), Map_WideScreen_NodesStayOnThePathArt
 (RED: 0.36 off). Device shots re-captured (m27/*/…-map.png).
 Suites: EditMode 436/436, PlayMode see merge. Step 4 is code-complete; next: step 5 (gameplay feel).
+
+## M30 — user playtest of the map: "the current level can't show its stars? the dog covers level 5"
+- CURRENT label removed: the Shiba + glow mark the current level, and its stars now show like every other opened level.
+- The Shiba sits beside its coin (on the side with room, facing it) instead of on top — it no longer covers the next coin or its stars.
+Test first: Playtest_CurrentLevelShowsItsStars_ShibaCoversNoOtherCoin (RED: compile). DeviceGallery now captures the user's case
+(level 4 played) and the Mac window size 540x960.
+BATTLE ▶: checked at rest on the Mac window — icon and word aligned; the user's shot was most likely mid slide-in.
