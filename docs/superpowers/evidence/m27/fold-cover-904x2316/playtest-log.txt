@@ -1,0 +1,8 @@
+screenshot docs/superpowers/evidence/m27/fold-cover-904x2316/01-home.png
+screenshot docs/superpowers/evidence/m27/fold-cover-904x2316/02-map.png
+screenshot docs/superpowers/evidence/m27/fold-cover-904x2316/03-collection.png
+screenshot docs/superpowers/evidence/m27/fold-cover-904x2316/04-prepare-wave-popup.png
+screenshot docs/superpowers/evidence/m27/fold-cover-904x2316/05-prepare.png
+screenshot docs/superpowers/evidence/m27/fold-cover-904x2316/06-battle.png
+screenshot docs/superpowers/evidence/m27/fold-cover-904x2316/07-pause.png
+screenshot docs/superpowers/evidence/m27/fold-cover-904x2316/08-victory.png

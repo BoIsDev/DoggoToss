@@ -1,0 +1,8 @@
+screenshot docs/superpowers/evidence/m27/small-720x1280/01-home.png
+screenshot docs/superpowers/evidence/m27/small-720x1280/02-map.png
+screenshot docs/superpowers/evidence/m27/small-720x1280/03-collection.png
+screenshot docs/superpowers/evidence/m27/small-720x1280/04-prepare-wave-popup.png
+screenshot docs/superpowers/evidence/m27/small-720x1280/05-prepare.png
+screenshot docs/superpowers/evidence/m27/small-720x1280/06-battle.png
+screenshot docs/superpowers/evidence/m27/small-720x1280/07-pause.png
+screenshot docs/superpowers/evidence/m27/small-720x1280/08-victory.png

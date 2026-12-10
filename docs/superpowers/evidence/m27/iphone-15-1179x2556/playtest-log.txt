@@ -1,0 +1,8 @@
+screenshot docs/superpowers/evidence/m27/iphone-15-1179x2556/01-home.png
+screenshot docs/superpowers/evidence/m27/iphone-15-1179x2556/02-map.png
+screenshot docs/superpowers/evidence/m27/iphone-15-1179x2556/03-collection.png
+screenshot docs/superpowers/evidence/m27/iphone-15-1179x2556/04-prepare-wave-popup.png
+screenshot docs/superpowers/evidence/m27/iphone-15-1179x2556/05-prepare.png
+screenshot docs/superpowers/evidence/m27/iphone-15-1179x2556/06-battle.png
+screenshot docs/superpowers/evidence/m27/iphone-15-1179x2556/07-pause.png
+screenshot docs/superpowers/evidence/m27/iphone-15-1179x2556/08-victory.png
