@@ -197,13 +197,14 @@ namespace DoggoToss.Presentation
         {
             _screen = GetComponent<PrepareScreen>();
             var stage = _screen.Stage;
-            BattleButton = UiFactory.Button("BattleButton", stage, "BATTLE", ItemPalette.Valid, StartBattle, out _battleLabel);
+            // M28 (user): the same Flow pill as Home's ▶ PLAY — green, white ▶ before the word (was the old kit button, ▶ after).
+            BattleButton = ResultPanel.PillButton(stage, "BattleButton", "BATTLE", "button-green", StartBattle, out _battleLabel);
             _battleLabel.fontSize = 64;
             var play = UiFactory.Image("PlayIcon", BattleButton.transform, Color.white);
-            play.sprite = KitArt.Gui(KitGui.Play);
+            play.sprite = KitArt.Popup("icon-play") ?? KitArt.Gui(KitGui.Play);
             play.preserveAspect = true;
+            play.raycastTarget = false;
             play.enabled = play.sprite != null;
-            UiSkin.Primary(BattleButton);
             // M7 E4: a soft glow breathes on BATTLE when the bag is ready to fight (under the label and icon).
             BattleGlow = UiFactory.Image("Glow", BattleButton.transform, new Color(1f, 1f, 0.85f, 0f));
             BattleGlow.sprite = BattleButton.image.sprite;
@@ -293,13 +294,15 @@ namespace DoggoToss.Presentation
             float m = LayoutMath.Margin;
             UiFactory.Place((RectTransform)BattleButton.transform, l.BattleX, l.BattleY, l.BattleW, l.BattleH);
             StatsBar.Layout(LayoutMath.GridSize(4, l.Cell, LayoutMath.Spacing), l.BagY - l.StatsY);
-            // Label left of centre, ▶ icon to its right (demo "BATTLE ▶").
+            // "▶ BATTLE" as one group centred on the pill's face (its lip is at the bottom), like Home's PLAY.
+            _battleLabel.fontSize = Mathf.RoundToInt(Mathf.Min(64f, l.BattleH * 0.42f));
+            _battleLabel.alignment = TextAnchor.MiddleLeft;
+            float iconS = l.BattleH * 0.46f, gapI = l.BattleH * 0.14f, textW = _battleLabel.preferredWidth;
+            float start = (l.BattleW - (iconS + gapI + textW)) / 2f, face = l.BattleH * 0.06f;
+            UiFactory.Place((RectTransform)BattleButton.transform.Find("PlayIcon"), start, (l.BattleH - iconS) / 2f - face, iconS, iconS);
             var bl = (RectTransform)_battleLabel.transform;
-            bl.offsetMin = new Vector2(0f, 0f);
-            bl.offsetMax = new Vector2(-l.BattleH * 0.7f, 0f);
-            _battleLabel.fontSize = Mathf.RoundToInt(l.BattleH * 0.4f);
-            float ps = l.BattleH * 0.46f;
-            UiFactory.Place((RectTransform)BattleButton.transform.Find("PlayIcon"), l.BattleW / 2f + l.BattleH * 0.55f, (l.BattleH - ps) / 2f - 4f, ps, ps);
+            bl.offsetMin = new Vector2(start + iconS + gapI, l.BattleH * 0.12f);
+            bl.offsetMax = Vector2.zero;
             WavePanel.Layout(m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight, size.x, size.y);
             if (_flow.Phase == RunPhase.Prepare) ShowPreviewIcons(); // a new width can fit a different number of slots
             UiFactory.Place((RectTransform)ThreatText.transform, m, l.ThreatY, size.x - 2 * m, LayoutMath.ThreatHeight);

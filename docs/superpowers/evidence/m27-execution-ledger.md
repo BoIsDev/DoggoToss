@@ -11,3 +11,9 @@ Found and fixed:
 Tests: DeviceLayoutTests (stats + labels fit on the wide test window — RED seen; dims cover the notch bands).
 OK as is: Home, map, collection, popups and HUD on all 8; on the open fold the bag is smaller (height-bound portrait layout).
 Suites: EditMode 436/436, PlayMode see merge.
+
+## M28 — user: "cái nút battle có đúng k??"
+BATTLE was the old kit button with an orange ▶ after the word; every other main button is the Flow green pill with a white ▶
+in front (Home PLAY, map PLAY). Now: ResultPanel.PillButton("button-green") + icon-play, "▶ BATTLE" centred as one group on
+the pill's face; the breathing glow still uses the button's sprite. Tests: DockTests (white ▶ before the word), KitArtPlayTests
+(Flow pill). Device shots re-captured (m27/*/05-prepare.png).

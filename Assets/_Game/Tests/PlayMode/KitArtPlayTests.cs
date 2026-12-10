@@ -90,7 +90,7 @@ namespace DoggoToss.Tests.PlayMode
         public IEnumerator Skin_UsesKitGui()
         {
             yield return null;
-            Assert.That(SpriteOf(_run.BattleButton), Is.SameAs(KitArt.Gui(KitGui.ButtonPrimary)));
+            Assert.That(SpriteOf(_run.BattleButton), Is.SameAs(KitArt.Popup("button-green")), "M28: the Flow pill, like Home's PLAY");
             Assert.That(SpriteOf(_screen.Detail.BuyButton), Is.SameAs(KitArt.Gui(KitGui.ButtonPrimary)));
             Assert.That(SpriteOf(_run.Hud.SettingsButton), Is.SameAs(KitArt.Gui(KitGui.Control)), "demo square wooden button");
             Assert.That(SpriteOf(_screen.Supplies), Is.SameAs(KitArt.Gui(KitGui.SuppliesPanel)));
