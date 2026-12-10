@@ -40,6 +40,7 @@ namespace DoggoToss.Presentation
         const float BadgeW = 196f;
         public Button Badge { get; private set; }
         public string BadgeText => _badgeText.text;
+        public RectTransform BadgeTextRect => (RectTransform)_badgeText.transform;
         /// <summary>The popup is up (not folding, not the badge).</summary>
         public bool Expanded => _box.gameObject.activeSelf && _shrink < 0f;
         /// <summary>Up or still folding (anything under it is covered).</summary>
@@ -122,13 +123,24 @@ namespace DoggoToss.Presentation
             else p.Badge.image.color = new Color32(0xF0, 0x9A, 0x40, 0xFF);
             p._badgeText = Bold(p.Badge.transform, "Title", 30, Color.white);
             UiFactory.Stretch((RectTransform)p._badgeText.transform);
-            ((RectTransform)p._badgeText.transform).offsetMin = new Vector2(0f, 2f);
+
             var bo = p._badgeText.gameObject.AddComponent<Outline>();
             bo.effectColor = new Color32(0x9A, 0x4A, 0x10, 0xFF);
             bo.effectDistance = new Vector2(2f, -2f);
             p._badgeNew = Art(p.Badge.transform, "New", "tag-new", true);
             p.Badge.gameObject.SetActive(false);
             return p;
+        }
+
+        /// <summary>
+        /// The Flow plaque has a bone on its top edge: its plank is ~27%–92% of the height. Text goes on the plank
+        /// (user: "WAVE" sat too high). Also used by the LEVELS title.
+        /// </summary>
+        public static void OnPlank(RectTransform text, float plaqueHeight)
+        {
+            UiFactory.Stretch(text);
+            text.offsetMax = new Vector2(0f, -plaqueHeight * 0.27f);
+            text.offsetMin = new Vector2(0f, plaqueHeight * 0.08f);
         }
 
         static Image Art(Transform parent, string name, string sprite, bool keepAspect)
@@ -159,6 +171,7 @@ namespace DoggoToss.Presentation
             _x = x; _y = y; _w = w; _h = h; _stageW = stageW; _stageH = stageH;
             UiFactory.Place((RectTransform)transform, x, y, w, h);
             UiFactory.Place((RectTransform)Badge.transform, 0f, 0f, _badgeW, LayoutMath.BadgeHeight - 6f);
+            OnPlank((RectTransform)_badgeText.transform, LayoutMath.BadgeHeight - 6f);
             UiFactory.Place(_badgeNew.rectTransform, _badgeW - 34f, -14f, 46f, 46f);
             UiFactory.Place(_box, -x, -y, stageW, stageH);
             PlacePanel();
@@ -182,7 +195,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_frame.rectTransform, 0f, FrameTop, pw, ph - FrameTop);
             float plw = PlaqueH * 2.8f;
             UiFactory.Place(_plaque.rectTransform, (pw - plw) / 2f, 0f, plw, PlaqueH);
-            ((RectTransform)_title.transform).offsetMin = new Vector2(0f, 6f);
+            OnPlank((RectTransform)_title.transform, PlaqueH);
             UiFactory.Place(_dog.rectTransform, (pw - plw) / 2f - 70f, 4f, 84f, 86f);
             UiFactory.Place(_previewTag.rectTransform, pw - 230f, FrameTop - 26f, 110f, 58f);
             UiFactory.Place(_closeX.rectTransform, pw - 96f, FrameTop - 36f, 84f, 84f);
@@ -196,7 +209,8 @@ namespace DoggoToss.Presentation
                 float sx = (pw - rowW) / 2f + c * (slot + Gap), sy = top + r * cell;
                 UiFactory.Place(_slots[i], sx, sy, slot, slot);
                 UiFactory.Place((RectTransform)_icons[i].rectTransform.parent, slot * 0.18f, slot * 0.08f, slot * 0.64f, slot * 0.64f);
-                UiFactory.Place((RectTransform)_counts[i].transform, slot * 0.22f, slot * 0.74f, slot * 0.56f, slot * 0.22f);
+                // enemy-slot art: the chip is ~25%–76% wide with its paw at ~32%–45%: the count sits after the paw (user).
+                UiFactory.Place((RectTransform)_counts[i].transform, slot * 0.45f, slot * 0.72f, slot * 0.30f, slot * 0.21f);
                 UiFactory.Place(_newTags[i].rectTransform, slot * 0.56f, -slot * 0.1f, slot * 0.5f, slot * 0.5f);
                 UiFactory.Place(_names[i].rectTransform, sx - Gap / 2f, sy + slot + 2f, slot + Gap, NameH);
             }
