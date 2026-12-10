@@ -34,6 +34,10 @@ namespace DoggoToss.Editor
             { "button-red", new Vector4(94, 0, 94, 0) },
             { "wave-frame", new Vector4(100, 100, 100, 100) },
             { "enemy-slot-bg", new Vector4(32, 32, 32, 32) },
+            { "home-frame", new Vector4(60, 60, 60, 60) },
+            { "home-bar", new Vector4(70, 60, 70, 60) },
+            { "cream-pill", new Vector4(46, 40, 46, 40) },
+            { "col-detail", new Vector4(40, 40, 40, 40) },
         };
 
         void OnPreprocessTexture()

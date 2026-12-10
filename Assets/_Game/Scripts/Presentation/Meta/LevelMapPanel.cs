@@ -22,7 +22,7 @@ namespace DoggoToss.Presentation
         {
             public Button Button;
             public Text Number;
-            public Image Lock, Halo;
+            public Image Lock, Halo, CurrentTag;
             public Image[] Stars;
             public bool Locked, Current;
             public int Lit;
@@ -31,7 +31,8 @@ namespace DoggoToss.Presentation
         readonly List<Node> _nodes = new List<Node>();
         RectTransform _root, _detail;
         Image _bg, _plaque, _shiba, _detailBg;
-        Text _title, _name, _twist, _playLabel;
+        Text _title, _subtitle, _twist, _playLabel, _starsText, _tagText;
+        Image _starsChip, _starsIcon, _nameTag, _playIcon;
         Func<Bootstrap> _boot;
         float _lw, _lh, _t;
 
@@ -45,14 +46,15 @@ namespace DoggoToss.Presentation
         public bool IsCurrent(int level) => _nodes[level - 1].Current;
         public int StarsLit(int level) => _nodes[level - 1].Lit;
         public int Selected { get; private set; } = 1;
-        public string DetailName => _name.text;
+        /// <summary>The level named on the panel's tag ("LEVEL 2: NIGHT FLYERS").</summary>
+        public string DetailName => _tagText.text;
         public string PlayLabel => _playLabel.text;
         /// <summary>The run behind the map is still going (CONTINUE); after a win or loss the next run starts fresh.</summary>
         bool _continuing;
 
         /// <summary>The texts the selected level shows (its number on the node, its name and twist in the panel).</summary>
         public Text[] Texts(int level) => level == Selected
-            ? new[] { _nodes[level - 1].Number, _name, _twist, _playLabel }
+            ? new[] { _nodes[level - 1].Number, _tagText, _twist, _playLabel }
             : new[] { _nodes[level - 1].Number };
 
         /// <summary>PLAY on another opened level.</summary>
@@ -66,7 +68,7 @@ namespace DoggoToss.Presentation
             var p = root.gameObject.AddComponent<LevelMapPanel>();
             p._root = root;
             p._boot = boot;
-            p._bg = UiFactory.Image("Trail", root, new Color32(0x9C, 0xD8, 0x6A, 0xFF), raycast: true);
+            p._bg = UiFactory.Image("Trail", root, Color.white, raycast: true) /* white: a tint would dye the art (M25: the sky came out green) */;
             p._bg.sprite = KitArt.Popup("map-trail");
             var halos = new Image[Levels.Count]; // every halo under every node (a glow never covers a neighbour)
             for (int i = 0; i < halos.Length; i++) halos[i] = Art(root, "Halo" + (i + 1), "map-halo");
@@ -75,8 +77,17 @@ namespace DoggoToss.Presentation
 
             p._plaque = Art(root, "Plaque", "map-plaque");
             p._title = Bold(p._plaque.transform, "Title", 58, Color.white);
-            p._title.text = "LEVELS";
+            p._title.text = "LEVEL SELECT"; // the mockup's two lines: DOGGO TOSS over LEVEL SELECT
             Outlined(p._title, 3f);
+            p._subtitle = Bold(p._plaque.transform, "Subtitle", 26, new Color32(0xFF, 0xF2, 0xD8, 0xFF));
+            p._subtitle.text = "DOGGO TOSS";
+            Outlined(p._subtitle, 2f);
+
+            p._starsChip = UiFactory.Image("Stars", root, new Color32(0xE9, 0xB9, 0x7A, 0xFF)); // "8/15 ★" top right
+            UiSkin.Sliced(p._starsChip, KitArt.Gui(KitGui.Plaque), 22f);
+            p._starsText = Bold(p._starsChip.transform, "Count", 32, Color.white);
+            Outlined(p._starsText, 2f);
+            p._starsIcon = Art(p._starsChip.transform, "Star", "map-star");
 
             p.CloseX = UiFactory.Button("Back", root, "", Color.white, p.Hide, out var bl);
             bl.text = "";
@@ -86,16 +97,20 @@ namespace DoggoToss.Presentation
 
             p._detail = UiFactory.Rect("Detail", root);
             p._detailBg = UiFactory.Image("Bg", p._detail, ItemPalette.Background, raycast: true);
-            var ds = KitArt.Popup("col-detail");
-            if (ds != null) UiSkin.Sliced(p._detailBg, ds, 40f);
+            var ds = KitArt.Popup("home-bar") ?? KitArt.Popup("col-detail"); // the mockup's cream panel with bone corners
+            if (ds != null) UiSkin.Sliced(p._detailBg, ds, 60f);
             UiFactory.Stretch(p._detailBg.rectTransform);
-            p._name = Bold(p._detail, "Name", 44, Ink);
-            p._name.alignment = TextAnchor.MiddleLeft;
             p._twist = Bold(p._detail, "Twist", 28, new Color32(0x7A, 0x52, 0x30, 0xFF));
             p._twist.fontStyle = FontStyle.Normal;
             p._twist.alignment = TextAnchor.UpperLeft;
             p._twist.horizontalOverflow = HorizontalWrapMode.Wrap;
             p.PlayButton = ResultPanel.PillButton(p._detail, "Play", "PLAY", "button-green", p.Play, out p._playLabel);
+            p._playIcon = Art(p.PlayButton.transform, "Icon", "icon-play");
+            p._nameTag = UiFactory.Image("Tag", p._detail, new Color32(0xF6, 0xE7, 0xC8, 0xFF)); // "LEVEL 2 · NIGHT FLYERS" on the panel's top edge
+            var ps = KitArt.Popup("cream-pill");
+            if (ps != null) UiSkin.Sliced(p._nameTag, ps, 40f);
+            p._tagText = Bold(p._nameTag.transform, "Text", 30, Ink);
+            UiFactory.Stretch(p._tagText.rectTransform);
             root.gameObject.SetActive(false);
             return p;
         }
@@ -137,6 +152,13 @@ namespace DoggoToss.Presentation
             n.Number.text = level.ToString();
             Outlined(n.Number, 3f);
             n.Lock = Art(n.Button.transform, "Lock", "map-lock");
+            n.CurrentTag = UiFactory.Image("Current", n.Button.transform, new Color32(0xF6, 0xE7, 0xC8, 0xFF)); // "CURRENT" under the node
+            var cs = KitArt.Popup("cream-pill");
+            if (cs != null) UiSkin.Sliced(n.CurrentTag, cs, 30f);
+            n.CurrentTag.raycastTarget = false;
+            var ct = Bold(n.CurrentTag.transform, "Text", 22, Ink);
+            ct.text = "CURRENT";
+            UiFactory.Stretch(ct.rectTransform);
             n.Stars = new Image[3];
             for (int i = 0; i < 3; i++) n.Stars[i] = Art(n.Button.transform, "Star" + i, "map-star");
             return n;
@@ -156,15 +178,26 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)CloseX.transform, m, m, back, back);
             float pw = Mathf.Min(width * 0.58f, 560f), ph = pw * 233f / 534f;
             UiFactory.Place(_plaque.rectTransform, (width - pw) / 2f, m, pw, ph);
-            WavePreviewPanel.OnPlank(_title.rectTransform, ph);
+            UiFactory.Place(_subtitle.rectTransform, 0f, ph * 0.3f, pw, ph * 0.2f);
+            UiFactory.Place(_title.rectTransform, 0f, ph * 0.48f, pw, ph * 0.36f);
+            _subtitle.fontSize = Mathf.RoundToInt(ph * 0.13f);
+            _title.fontSize = Mathf.RoundToInt(ph * 0.24f);
+            float cw = Mathf.Min(200f, width * 0.19f), ch = cw * 0.36f;
+            UiFactory.Place(_starsChip.rectTransform, width - m - cw, m + 6f, cw, ch);
+            UiFactory.Place(_starsText.rectTransform, 10f, 0f, cw - ch - 14f, ch);
+            UiFactory.Place(_starsIcon.rectTransform, cw - ch * 1.1f, -ch * 0.1f, ch * 1.2f, ch * 1.2f);
 
             float dh = Mathf.Min(300f, height * 0.17f), dw = width - 2 * m;
             UiFactory.Place(_detail, m, height - m - dh, dw, dh);
-            float playW = Mathf.Min(dw * 0.34f, 320f), pad = 66f; // inside the wooden border
-            UiFactory.Place((RectTransform)PlayButton.transform, dw - pad - playW, (dh - 104f) / 2f, playW, 104f);
-            float tw = dw - 2 * pad - playW - 20f;
-            UiFactory.Place(_name.rectTransform, pad, dh * 0.16f, tw, dh * 0.3f);
-            UiFactory.Place(_twist.rectTransform, pad, dh * 0.48f, tw, dh * 0.42f);
+            // The mockup's panel: a tag on its top edge, a line about the level, a big ▶ PLAY in the middle.
+            float tagW = Mathf.Min(dw * 0.7f, 640f), tagH = 84f;
+            UiFactory.Place(_nameTag.rectTransform, (dw - tagW) / 2f, -tagH * 0.45f, tagW, tagH);
+            float playW = Mathf.Min(dw * 0.5f, 440f), playH = Mathf.Min(110f, dh * 0.42f);
+            UiFactory.Place(_twist.rectTransform, 60f, tagH * 0.6f, dw - 120f, dh * 0.22f);
+            _twist.alignment = TextAnchor.MiddleCenter;
+            UiFactory.Place((RectTransform)PlayButton.transform, (dw - playW) / 2f, dh - 46f - playH, playW, playH);
+            UiFactory.Place(_playIcon.rectTransform, playW * 0.14f, playH * 0.2f, playH * 0.6f, playH * 0.6f);
+            ((RectTransform)_playLabel.transform).offsetMin = new Vector2(playH * 0.45f, ((RectTransform)_playLabel.transform).offsetMin.y);
 
             float node = Mathf.Min(220f, width * 0.22f, height * 0.16f), nh = node * 171f / 220f;
             // On the path where the screen is tall enough; on short screens squeezed (in order) between the title and the panel.
@@ -190,6 +223,8 @@ namespace DoggoToss.Presentation
                 hr.sizeDelta = new Vector2(node * 1.5f, nh * 1.4f);
                 UiFactory.Place(n.Number.rectTransform, 0f, -nh * 0.06f, node, nh * 0.8f);
                 UiFactory.Place(n.Lock.rectTransform, node * 0.62f, nh * 0.44f, node * 0.36f, node * 0.42f);
+                UiFactory.Place(n.CurrentTag.rectTransform, node * 0.08f, nh * 0.84f, node * 0.84f, node * 0.3f);
+                n.CurrentTag.GetComponentInChildren<Text>().fontSize = Mathf.RoundToInt(node * 0.12f);
                 float st = node * 0.28f;
                 for (int s = 0; s < 3; s++)
                     UiFactory.Place(n.Stars[s].rectTransform, node / 2f - 1.5f * st + s * st, nh - st * 0.15f + (s == 1 ? st * 0.12f : 0f), st, st);
@@ -234,6 +269,9 @@ namespace DoggoToss.Presentation
         {
             var boot = _boot();
             var s = boot.Settings;
+            int total = 0;
+            for (int l = 1; l <= Levels.Count; l++) total += s.BestStars(l);
+            _starsText.text = $"{total}/{3 * Levels.Count}";
             for (int level = 1; level <= _nodes.Count; level++)
             {
                 var n = _nodes[level - 1];
@@ -246,10 +284,11 @@ namespace DoggoToss.Presentation
                 n.Number.color = n.Locked ? new Color32(0xE8, 0xE4, 0xDE, 0xFF) : Color.white;
                 n.Lock.gameObject.SetActive(n.Locked && n.Lock.sprite != null);
                 n.Halo.gameObject.SetActive(n.Current && n.Halo.sprite != null);
+                n.CurrentTag.gameObject.SetActive(n.Current); // the mockup's CURRENT label replaces its stars
                 for (int i = 0; i < 3; i++)
                 {
                     n.Stars[i].sprite = KitArt.Popup(i < n.Lit ? "map-star" : "map-star-empty");
-                    n.Stars[i].gameObject.SetActive(!n.Locked && n.Stars[i].sprite != null);
+                    n.Stars[i].gameObject.SetActive(!n.Locked && !n.Current && n.Stars[i].sprite != null);
                 }
             }
         }
@@ -258,7 +297,7 @@ namespace DoggoToss.Presentation
         {
             Selected = level;
             var n = _nodes[level - 1];
-            _name.text = Levels.Name(level);
+            _tagText.text = $"LEVEL {level}: {Levels.Name(level).ToUpperInvariant()}";
             _twist.text = Levels.Twist(level);
             _playLabel.text = n.Current && _continuing ? "CONTINUE" : "PLAY";
         }
