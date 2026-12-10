@@ -25,7 +25,48 @@ MAGIC = (255, 0, 255)
 
 
 def load(name):
-    return Image.open(os.path.join(RAW, name)).convert("RGBA")
+    return remove_watermark(Image.open(os.path.join(RAW, name)).convert("RGBA"))
+
+
+def remove_watermark(im):
+    """
+    M31 (user: the back button had a sparkle): Google Flow stamps a faint white 4-point sparkle ~127 px from the bottom-right
+    corner of every 1K image (254 px at 2K). It landed inside the back button, the grey star, the paw marker, the purple slime,
+    a treat jar and both meadow backgrounds. Measured on the plain meadow: white at ~32 % opacity inside the star, fading over
+    its last ~18 %. The blend is undone exactly — base = (seen − a·255) / (1 − a) — so the art underneath keeps its detail.
+    """
+    w, h = im.size
+    k = 2 if max(w, h) > 2000 else 1
+    amap = _watermark_alpha()
+    R = len(amap) // 2
+    cx, cy = w - 127 * k, h - 127 * k
+    if cx - R * k < 0 or cy - R * k < 0:
+        return im
+    out = im.copy()
+    px = out.load()
+    for dy in range(-R * k, R * k + 1):
+        for dx in range(-R * k, R * k + 1):
+            a = amap[dy // k + R][dx // k + R] if k == 1 else amap[int(dy / k) + R][int(dx / k) + R]
+            if a <= 0.0:
+                continue
+            a = min(a, 0.6)
+            c = px[cx + dx, cy + dy]
+            if c[3] == 0:
+                continue
+            px[cx + dx, cy + dy] = tuple(max(0, min(255, round((c[i] - a * 255) / (1 - a)))) for i in range(3)) + (c[3],)
+    return out
+
+
+_WM = None
+
+
+def _watermark_alpha():
+    """The sparkle's measured opacity map (tools/kit/flow/watermark_alpha.json, 69x69 around its centre at 1K)."""
+    global _WM
+    if _WM is None:
+        import json
+        _WM = json.load(open(os.path.join(HERE, "watermark_alpha.json")))["alpha"]
+    return _WM
 
 
 def cut_bg(im, thresh=40, step=8, seed_test=None):
@@ -346,7 +387,7 @@ def cut_step4_parts():
         if name == "map-halo":
             im = white_key(im)
         made[name] = save(im, name, longest)
-    bg = Image.open(os.path.join(RAW, "trail_bg.png")).convert("RGB")
+    bg = load("trail_bg.png").convert("RGB")
     bg.save(os.path.join(OUT, "map-trail.png"))
     for k, v in made.items():
         print(k, v.size)
@@ -371,7 +412,7 @@ def cut_step4_parts2():
         if key:
             im = white_key(im)
         made[name] = save(im, name, longest)
-    Image.open(os.path.join(RAW, "home_bg.png")).convert("RGB").save(os.path.join(OUT, "home-bg.png"))
+    load("home_bg.png").convert("RGB").save(os.path.join(OUT, "home-bg.png"))
     for k, v in made.items():
         print(k, v.size)
     return made
