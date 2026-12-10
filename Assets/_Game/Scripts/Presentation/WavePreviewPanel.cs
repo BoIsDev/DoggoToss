@@ -42,6 +42,10 @@ namespace DoggoToss.Presentation
         public string BadgeText => _badgeText.text;
         /// <summary>The popup is up (not folding, not the badge).</summary>
         public bool Expanded => _box.gameObject.activeSelf && _shrink < 0f;
+        /// <summary>Up or still folding (anything under it is covered).</summary>
+        public bool Open => _box.gameObject.activeSelf;
+        /// <summary>The popup has folded into its badge.</summary>
+        public event System.Action Folded;
 
         public string Title => _title.text;
         public Text TitleText => _title;
@@ -160,9 +164,6 @@ namespace DoggoToss.Presentation
             PlacePanel();
         }
 
-        /// <summary>Older callers (tests): a region the width of the stage.</summary>
-        public void Layout(float x, float y, float w, float h) => Layout(x, y, w, h, w + 2 * x, Mathf.Max(h + y, 1920f));
-
         void PlacePanel()
         {
             if (_stageW <= 0f) return;
@@ -264,6 +265,7 @@ namespace DoggoToss.Presentation
             _shrink = -1f;
             _box.gameObject.SetActive(false);
             Badge.gameObject.SetActive(true);
+            Folded?.Invoke();
         }
 
         void SetDim(float a)

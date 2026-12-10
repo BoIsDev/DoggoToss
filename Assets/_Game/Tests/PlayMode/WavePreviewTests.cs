@@ -128,7 +128,34 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(PlayerPrefs.GetString(GameSettings.SeenKey, ""), Does.Contain("Q"), "saved for the next session (and the collection later)");
             var kinds = Flow.CurrentWave.SpawnCodes.Distinct().ToArray();
             int q = System.Array.IndexOf(kinds, 'Q');
-            if (q >= 0) Assert.That(_run.WavePanel.IsSilhouette(q), Is.False, "met in wave 1: in colour from wave 2 on");
+            Assert.That(q, Is.GreaterThanOrEqualTo(0), "Night Flyers' wave 2 has a raccoon too");
+            Assert.That(_run.WavePanel.IsSilhouette(q), Is.False, "met in wave 1: in colour from wave 2 on");
+        }
+
+        [UnityTest]
+        public IEnumerator SummonedChildren_DoNotCountAsMet()
+        {
+            var boot = Object.FindFirstObjectByType<Bootstrap>();
+            boot.Settings.Unlock(4);
+            boot.PlayLevel(4); // wave 1: purple slimes that split
+            yield return null;
+            Flow.Run.Hp = 100000;
+            _run.BattleButton.onClick.Invoke();
+            for (int i = 0; i < 60 * 180 && Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);
+            yield return null;
+            Assert.That(boot.Settings.HasSeen('P'), Is.True);
+            Assert.That(boot.Settings.HasSeen('p'), Is.False, "a split child is not a kind of its own for the collection");
+        }
+
+        [UnityTest]
+        public IEnumerator ThreatLine_WaitsUntilThePopupHasFolded()
+        {
+            yield return null;
+            _run.WavePanel.CloseTap();
+            yield return null;
+            Assert.That(_run.ThreatText.gameObject.activeInHierarchy, Is.False, "not under the panel while it flies to its badge");
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.15f);
+            Assert.That(_run.ThreatText.gameObject.activeInHierarchy, Is.True);
         }
 
     }
