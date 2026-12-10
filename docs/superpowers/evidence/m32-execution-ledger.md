@@ -30,3 +30,7 @@ Scenes: docs/superpowers/evidence/m32-review/ (23 shots).
   Test: Words_AboveTheBodies_FewAndShort (cap, floor, no stacking).
 Self-review rounds: DODGE over a monkey (spawn point), DODGE on TIED! (stacked), SQUEAK!/SLIP! pushed back down by the free-spot
 search — all fixed and re-shot. Scenes: docs/superpowers/evidence/m33-review/.
+M33b: the M33 merge went out with 5 PlayMode failures (a command chain merged without checking the suite result — my mistake):
+the word cap/floor/skip also dropped messages the player needs (IMMUNE, the King's shout) and broke two older label tests. Now only
+flavour words (DODGE, SQUEAK!, SLIP!, TIED!, weapon words) follow those rules (Spawn(…, flavor: true)); everything else shows as before.
+Test added: IMMUNE ×4 all shown. Suites: EditMode 436/436, PlayMode 244/244. Scenes re-shot in m33-review.

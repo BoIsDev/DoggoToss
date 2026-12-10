@@ -174,20 +174,30 @@ namespace DoggoToss.Presentation
             return n;
         }
 
-        public void Spawn(string text, Vector2 at, Color color, int fontSize)
+        /// <param name="flavor">
+        /// M33: flavour words (DODGE, SQUEAK!, SLIP!, TIED!…) lift over the crowd, live shorter, at most 3, and are skipped rather
+        /// than stacked. Messages the player needs (IMMUNE, the King's shout, heals, leaks) always show, as before.
+        /// </param>
+        public void Spawn(string text, Vector2 at, Color color, int fontSize, bool flavor = false)
         {
-            if (LiveWords() >= MaxLiveWords) return;
-            at.y -= WordLift;
-            if (WordFloor > 0f) at.y = Mathf.Min(at.y, WordFloor);
+            if (flavor)
+            {
+                if (LiveWords() >= MaxLiveWords) return;
+                at.y -= WordLift;
+                if (WordFloor > 0f) at.y = Mathf.Min(at.y, WordFloor);
+            }
             int i = HitSlots + _next;
             _next = (_next + 1) % (Size - HitSlots);
             // Words keep clear of live numbers as well ("SQUEAK!" sat on "CRIT 136" in a crowd).
             var spot = ClearSpot(i, ClampToField(at, text, fontSize, false), Width(text, fontSize), fontSize);
-            _texts[i].text = ""; // this slot's old word must not block itself
-            if (!Free(i, spot, Width(text, fontSize), fontSize)) return;
-            if (WordFloor > 0f && spot.y > WordFloor + 1f) return; // pushed back down onto the bodies: skip it // M33: no room in the sky band — skip rather than stack ("DODGE" on "TIED!")
+            if (flavor)
+            {
+                _texts[i].text = ""; // this slot's old word must not block itself
+                if (!Free(i, spot, Width(text, fontSize), fontSize)) return; // no room in the sky band: skip rather than stack
+                if (WordFloor > 0f && spot.y > WordFloor + 1f) return; // pushed back down onto the bodies: skip it
+            }
             Show(i, text, color, fontSize, spot);
-            _age[i] = Life - WordLife; // a word starts part-way through its life: gone sooner, off the bodies
+            if (flavor) _age[i] = Life - WordLife; // starts part-way through its life: gone sooner
         }
 
         /// <summary>Keeps the whole label on screen: a crit at the right edge was cut off ("CRIT 90…").</summary>
