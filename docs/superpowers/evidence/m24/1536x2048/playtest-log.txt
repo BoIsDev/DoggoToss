@@ -1,0 +1,4 @@
+screenshot docs/superpowers/evidence/m24/1536x2048/01-home.png
+screenshot docs/superpowers/evidence/m24/1536x2048/02-collection.png
+screenshot docs/superpowers/evidence/m24/1536x2048/03-collection-bat.png
+screenshot docs/superpowers/evidence/m24/1536x2048/04-collection-unknown-boss.png
