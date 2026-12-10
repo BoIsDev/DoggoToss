@@ -162,19 +162,22 @@ namespace DoggoToss.Tests.PlayMode
         {
             yield return null;
             var pool = _run.Battle.GetComponentInChildren<FloatingTextPool>(true);
-            for (int i = 0; i < 6; i++) pool.Spawn("DODGE", new Vector2(300f + i * 5f, 700f), Color.white, 30);
+            for (int i = 0; i < 6; i++) pool.Spawn("DODGE", new Vector2(300f + i * 5f, 700f), Color.white, 30, flavor: true);
             Assert.That(pool.LiveWords(), Is.EqualTo(FloatingTextPool.MaxLiveWords));
             Assert.That(FloatingTextPool.WordLife, Is.LessThan(0.6f));
             pool.Clear();
+            for (int i = 0; i < 4; i++) pool.Spawn("IMMUNE", new Vector2(300f + i * 200f, 700f), Color.white, 30);
+            Assert.That(pool.LiveWords(), Is.EqualTo(4), "messages the player needs are never dropped");
+            pool.Clear();
             pool.WordFloor = 400f;
-            pool.Spawn("SQUEAK!", new Vector2(500f, 900f), Color.white, 34);
+            pool.Spawn("SQUEAK!", new Vector2(500f, 900f), Color.white, 34, flavor: true);
             bool above = false;
             for (int i = FloatingTextPool.HitSlotCount; i < FloatingTextPool.HitSlotCount + 8; i++)
                 if (pool.IsLive(i)) above |= pool.Box(i).center.y <= 400f + 1f;
             Assert.That(above, Is.True, "a word in the crowd floats over the front lane's heads");
             pool.Clear();
-            pool.Spawn("DODGE", new Vector2(500f, 900f), Color.white, 36);
-            pool.Spawn("TIED!", new Vector2(500f, 900f), Color.white, 30);
+            pool.Spawn("DODGE", new Vector2(500f, 900f), Color.white, 36, flavor: true);
+            pool.Spawn("TIED!", new Vector2(500f, 900f), Color.white, 30, flavor: true);
             for (int a = FloatingTextPool.HitSlotCount; a < FloatingTextPool.HitSlotCount + 8; a++)
                 for (int b = a + 1; b < FloatingTextPool.HitSlotCount + 8; b++)
                     if (pool.IsLive(a) && pool.IsLive(b)) Assert.That(pool.Box(a).Overlaps(pool.Box(b)), Is.False, "words never stack");

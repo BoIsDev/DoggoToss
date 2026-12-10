@@ -447,7 +447,7 @@ namespace DoggoToss.Presentation
                             else Impacts.Hit(mid, fx.Spark, w * fx.SparkScale);
                             // The toy's own debris: tennis fuzz, water drops, mud, kibble crumbs (M7 B).
                             if (!Juice.ReduceMotion) Particles.Burst(mid, fx.Bits, fx.BitCount, fx.BitSpeed);
-                            if (hd != null && hd.Id == "rope-knot" && !immune) _texts.Spawn(WeaponFx.Tied, mid - new Vector2(0f, w * 0.9f), fx.Spark, 30);
+                            if (hd != null && hd.Id == "rope-knot" && !immune) _texts.Spawn(WeaponFx.Tied, mid - new Vector2(0f, w * 0.9f), fx.Spark, 30, flavor: true);
                         }
                         if (e.Code != '\0' && _immuneTick != sim.TickCount && (sim.Balance.Enemy(e.Code).Skills & EnemySkill.ImmuneControl) != 0
                             && IsControl(hd))
@@ -464,7 +464,7 @@ namespace DoggoToss.Presentation
                     case CombatEventType.Dodge:
                         AudioPlayer.Play(Sfx.Dodge);
                         // M33 (review): over the head like the other words, not on the body.
-                        _texts.Spawn("DODGE", at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.2f), new Color32(0xBF, 0xE4, 0xFF, 0xFF), 36);
+                        _texts.Spawn("DODGE", at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.2f), new Color32(0xBF, 0xE4, 0xFF, 0xFF), 36, flavor: true);
                         break;
                     case CombatEventType.Kill:
                         // M7 D1: kills close together climb a semitone each (up to +6) - a combo you can hear.
@@ -506,7 +506,7 @@ namespace DoggoToss.Presentation
                         else if (d.Id == "rubber-chicken")
                         {
                             Rings.Spawn(at, 0.12f * FieldMapper.XSpan * _map.Width, ChickenRing, d.Id);
-                            _texts.Spawn(WeaponFx.Squeak, at - new Vector2(0f, 0.06f * _map.Height), WeaponFx.For(d.Id).Spark, 34);
+                            _texts.Spawn(WeaponFx.Squeak, at - new Vector2(0f, 0.06f * _map.Height), WeaponFx.For(d.Id).Spark, 34, flavor: true);
                         }
                         else if (d.Id == "mud-ball") Rings.Spawn(at, 0.06f * FieldMapper.XSpan * _map.Width, MudRing, d.Id);
                         break;
@@ -516,7 +516,7 @@ namespace DoggoToss.Presentation
                         // Banana: the victim slips - a word and a little burst of stars.
                         var bd = ItemOf(sim, e.ItemUid);
                         var bfx = WeaponFx.For(bd?.Id);
-                        if (bfx.Word.Length > 0) _texts.Spawn(bfx.Word, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.2f), bfx.Spark, 34);
+                        if (bfx.Word.Length > 0) _texts.Spawn(bfx.Word, at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.2f), bfx.Spark, 34, flavor: true);
                         Impacts.Sparkle(at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 0.5f), bfx.Spark, 3, _map.EnemyWidth(e.Pos.Y, false) * 0.25f);
                         break;
                     }
