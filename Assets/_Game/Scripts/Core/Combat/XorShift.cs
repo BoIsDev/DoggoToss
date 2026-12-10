@@ -7,6 +7,9 @@ namespace DoggoToss.Core
 
         public XorShift(uint seed) { _state = seed == 0 ? 1u : seed; }
 
+        /// <summary>M15 run save: the generator's position.</summary>
+        internal uint State { get => _state; set => _state = value == 0 ? 1u : value; }
+
         public uint Next()
         {
             uint x = _state;

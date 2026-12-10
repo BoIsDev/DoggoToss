@@ -1,0 +1,138 @@
+using System.Linq;
+using DoggoToss.Core;
+using DoggoToss.Tests.Balance;
+using NUnit.Framework;
+
+namespace DoggoToss.Tests.Core
+{
+    /// <summary>M15: a run saved while preparing comes back exactly — and plays on exactly as the original would.</summary>
+    public class RunSnapshotTests
+    {
+        static readonly BalanceDef Gd = GdV1.Build();
+        static BalanceDef ForLevel(int level) => Levels.Build(Gd, level);
+
+        static string Describe(RunFlow f) =>
+            $"wave {f.Wave} hp {f.Run.Hp} coins {f.Run.Coins} reroll {f.Shop.RerollCost} " +
+            "bag " + string.Join(",", f.Run.Bag.Items.OrderBy(i => i.Uid).Select(i =>
+            {
+                f.Run.Bag.TryGetAnchor(i.Uid, out var a);
+                return $"{i.Uid}:{i.Def.Id}{i.Level}/{i.Invested}@{a.X},{a.Y}";
+            })) +
+            " stash " + string.Join(",", Enumerable.Range(0, Stash.Capacity).Select(s =>
+            {
+                var i = f.Run.Stash.Get(s);
+                return i == null ? "-" : $"{i.Uid}:{i.Def.Id}{i.Level}/{i.Invested}";
+            })) +
+            " shop " + string.Join(",", f.Shop.Cards.Select(c => c.Item.Id + (c.Sold ? "*" : "")));
+
+        static void PlayBattle(RunFlow f)
+        {
+            Assert.That(f.StartBattle(), Is.True);
+            for (int i = 0; i < 60 * 180 && f.Phase == RunPhase.Battle; i++) f.Tick();
+        }
+
+        [Test]
+        public void RoundTrip_AfterBuyRerollAndMoves_IsIdentical()
+        {
+            var f = new RunFlow(ForLevel(2), 777);
+            Assert.That(f.Shop.Buy(0), Is.EqualTo(ShopResult.Ok));
+            f.Shop.Reroll();
+            var water = f.Run.Stash.Get(0);
+            Assert.That(f.Inventory.MoveToBag(water.Uid, new Cell(0, 2)).Ok, Is.True);
+            string data = RunSnapshot.Capture(f, level: 2);
+            Assert.That(data, Is.Not.Null.And.Not.Empty);
+
+            var back = RunSnapshot.Restore(data, ForLevel, unlockedLevel: 2, out int level, out bool inBattle);
+            Assert.That(inBattle, Is.False);
+            Assert.That(back, Is.Not.Null);
+            Assert.That(level, Is.EqualTo(2));
+            Assert.That(Describe(back), Is.EqualTo(Describe(f)));
+            Assert.That(back.Phase, Is.EqualTo(RunPhase.Prepare));
+
+            // Same shop RNG and uid counter: the next reroll and the next purchase match too.
+            f.Shop.Reroll(); back.Shop.Reroll();
+            Assert.That(Describe(back), Is.EqualTo(Describe(f)));
+            Assert.That(f.Shop.Buy(1), Is.EqualTo(back.Shop.Buy(1)));
+            Assert.That(Describe(back), Is.EqualTo(Describe(f)));
+        }
+
+        [Test]
+        public void RestoredMidRun_PlaysOnExactlyLikeTheOriginal()
+        {
+            var f = new RunFlow(ForLevel(1), 4242);
+            BuyerBot.Prepare(f);
+            PlayBattle(f);
+            Assert.That(f.Phase, Is.EqualTo(RunPhase.Prepare), "wave 1 cleared");
+            Assert.That(f.Wave, Is.EqualTo(2));
+            var back = RunSnapshot.Restore(RunSnapshot.Capture(f, 1), ForLevel, 1, out _, out _);
+            Assert.That(Describe(back), Is.EqualTo(Describe(f)));
+
+            foreach (var run in new[] { f, back })
+                while (run.Phase == RunPhase.Prepare)
+                {
+                    BuyerBot.Prepare(run);
+                    PlayBattle(run);
+                }
+            Assert.That(back.Phase, Is.EqualTo(f.Phase));
+            Assert.That(back.Wave, Is.EqualTo(f.Wave));
+            Assert.That(back.Run.Hp, Is.EqualTo(f.Run.Hp));
+            Assert.That(back.Run.Coins, Is.EqualTo(f.Run.Coins));
+        }
+
+        [Test]
+        public void BattleMark_ResumesIntoThatBattle_NotItsPrepare()
+        {
+            var f = new RunFlow(ForLevel(1), 77);
+            string prep = RunSnapshot.Capture(f, 1);
+            string marked = RunSnapshot.MarkBattle(prep);
+            Assert.That(marked, Is.Not.EqualTo(prep));
+            Assert.That(RunSnapshot.MarkBattle(marked), Is.EqualTo(marked), "marking twice changes nothing");
+            var back = RunSnapshot.Restore(marked, ForLevel, 1, out _, out bool inBattle);
+            Assert.That(back, Is.Not.Null);
+            Assert.That(inBattle, Is.True, "closing the app mid-battle is no undo: the same battle starts again");
+            Assert.That(RunSnapshot.MarkBattle(null), Is.Null);
+        }
+
+        [Test]
+        public void OnlyPrepareIsSaved()
+        {
+            var f = new RunFlow(ForLevel(1), 1);
+            f.StartBattle();
+            Assert.That(RunSnapshot.Capture(f, 1), Is.Null, "battles replay from their Prepare");
+            f.DebugFinish(won: false);
+            Assert.That(RunSnapshot.Capture(f, 1), Is.Null, "a finished run has nothing to resume");
+        }
+
+        [Test]
+        public void BadSaves_AreIgnored_NeverThrow()
+        {
+            string good = RunSnapshot.Capture(new RunFlow(ForLevel(1), 5), 1);
+            Assert.That(RunSnapshot.Restore(good, ForLevel, 1, out _, out _), Is.Not.Null);
+            var bad = new[]
+            {
+                null, "", "garbage", "v0" + good.Substring(2), good.Replace("tennis-ball", "laser-cannon"),
+                good.Substring(0, good.Length / 2), good + "|extra|fields",
+            };
+            foreach (var s in bad)
+                Assert.That(RunSnapshot.Restore(s, ForLevel, 1, out _, out _), Is.Null, s ?? "null");
+            Assert.That(RunSnapshot.Restore(RunSnapshot.Capture(new RunFlow(ForLevel(3), 5), 3), ForLevel, unlockedLevel: 2, out _, out _),
+                Is.Null, "a save for a level that is not open");
+        }
+
+        [Test]
+        public void OverlappingOrOutOfBoundsItems_AreRejected()
+        {
+            var f = new RunFlow(ForLevel(1), 9);
+            string good = RunSnapshot.Capture(f, 1);
+            // The starter bone sits at 0,0 and the tennis ball at 2,0: move the ball onto the bone, then off the grid.
+            f.Run.Bag.TryGetAnchor(f.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Uid, out var a);
+            string onBone = good.Replace($"tennis-ball,1,{f.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Invested},{a.X},{a.Y}",
+                $"tennis-ball,1,{f.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Invested},0,0");
+            Assert.That(onBone, Is.Not.EqualTo(good), "the test edits the ball's place");
+            Assert.That(RunSnapshot.Restore(onBone, ForLevel, 1, out _, out _), Is.Null);
+            string offGrid = onBone.Replace($"tennis-ball,1,{f.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Invested},0,0",
+                $"tennis-ball,1,{f.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball").Invested},9,9");
+            Assert.That(RunSnapshot.Restore(offGrid, ForLevel, 1, out _, out _), Is.Null);
+        }
+    }
+}

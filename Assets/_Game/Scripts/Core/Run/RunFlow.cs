@@ -32,15 +32,25 @@ namespace DoggoToss.Core
 
         public event Action PhaseChanged;
 
-        public RunFlow(BalanceDef balance, uint runSeed)
+        public RunFlow(BalanceDef balance, uint runSeed) : this(balance, runSeed, RunFactory.NewRun(balance), 1)
+        {
+            Shop.Open(1, firstShop: true);
+        }
+
+        /// <summary>M15 run save: a run put back at the Prepare of <paramref name="wave"/> (the caller restores the shop).</summary>
+        RunFlow(BalanceDef balance, uint runSeed, RunState run, int wave)
         {
             _balance = balance;
             _runSeed = runSeed;
-            Run = RunFactory.NewRun(balance);
+            Run = run;
+            Wave = wave;
             Inventory = new InventoryService(Run);
             Shop = new ShopService(balance, Run, Inventory, runSeed);
-            Shop.Open(1, firstShop: true);
         }
+
+        internal static RunFlow Resume(BalanceDef balance, uint runSeed, RunState run, int wave) => new RunFlow(balance, runSeed, run, wave);
+
+        internal uint RunSeed => _runSeed;
 
         public bool CanStartBattle => Phase == RunPhase.Prepare && Inventory.HasAttackItemInBag();
 
