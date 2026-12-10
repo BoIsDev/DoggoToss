@@ -217,7 +217,12 @@ namespace DoggoToss.Tests.PlayMode
         public IEnumerator Playtest_NoTaglineOrOuterFrame_RibbonClearOfPlay_ShibaWhole()
         {
             yield return null;
-            foreach (var t in Home.GetComponentsInChildren<Text>()) StringAssert.DoesNotContain("TOY-TOSSING", t.text, "user: the tagline sat off its ribbon — removed");
+            // M32: the tagline is back, inside the logo ribbon's band (it used to sit below it).
+            var tag = Home.TaglineRect;
+            var logo = (RectTransform)tag.parent;
+            float top = -tag.anchoredPosition.y / logo.rect.height, bottom = top + tag.rect.height / logo.rect.height;
+            Assert.That(top, Is.GreaterThanOrEqualTo(0.72f), "on the ribbon, not on the bone");
+            Assert.That(bottom, Is.LessThanOrEqualTo(0.86f), "not below the ribbon");
             var frame = Home.transform.Find("Frame");
             Assert.That(frame == null || !frame.gameObject.activeSelf, Is.True, "user: no outer wooden frame");
             var play = W((RectTransform)Home.PlayButton.transform);

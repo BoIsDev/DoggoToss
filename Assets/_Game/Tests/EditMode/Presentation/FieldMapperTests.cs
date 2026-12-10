@@ -12,13 +12,16 @@ namespace DoggoToss.Tests.Presentation
         static readonly CombatDef C = GdV1.Build().Combat;
 
         [Test]
-        public void ToLocal_IsXTimesWidth_YTimesArenaHeight()
+        public void ToLocal_MapsXIntoTheView_YTimesArenaHeight()
         {
             var map = new FieldMapper(1000f, 600f);
             var doggo = map.ToLocal(C.DoggoPos);
-            Assert.That(doggo.x, Is.EqualTo(160f).Within(1e-3f));
+            Assert.That(doggo.x, Is.EqualTo((0.04f + 0.16f * 0.86f) * 1000f).Within(1e-3f));
             Assert.That(doggo.y, Is.EqualTo(420f).Within(1e-3f));
-            Assert.That(map.ToLocal(new Vec2(1.08f, 0.53f)).x, Is.GreaterThan(1000f), "spawns just off the right edge");
+            // M32 (review): where enemies can be hit (x = 1.0) a whole enemy shows; the spawn point is at the very edge.
+            float atOne = map.ToLocal(new Vec2(1f, 0.53f)).x, half = map.EnemyWidth(0.53f, false) / 2f;
+            Assert.That(atOne + half, Is.LessThanOrEqualTo(1000f), "a hittable enemy is fully on screen");
+            Assert.That(map.ToLocal(new Vec2(1.08f, 0.53f)).x, Is.GreaterThan(950f), "spawns at the right edge (walks in)");
         }
 
         [Test]

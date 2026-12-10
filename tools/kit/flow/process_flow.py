@@ -124,6 +124,24 @@ def cut_below(im, thresh=38):
     return out
 
 
+def blank_bone(header):
+    """
+    M32 (review: "SO CLOSE!" after reaching only wave 1): the defeat header with its bone label emptied, so the game writes a
+    line that fits the wave reached. Each row of the label's middle is refilled from the bone's cream on either side of the
+    letters (the letters are the dark pixels between them).
+    """
+    out = header.copy()
+    px = out.load()
+    w, h = out.size
+    x0, x1, y0, y1 = int(w * 0.36), int(w * 0.635), int(h * 0.775), int(h * 0.91)
+    for y in range(y0, y1):
+        ca, cb = px[x0 - 1, y], px[x1, y] # the bone's cream just outside the letters, on this row
+        for x in range(x0, x1):
+            t = (x - x0 + 1) / (x1 - x0 + 1)
+            px[x, y] = tuple(round(ca[i] + (cb[i] - ca[i]) * t) for i in range(3)) + (255,)
+    return out
+
+
 def trim(im, pad=4):
     box = im.getchannel("A").getbbox()
     if not box:
@@ -197,6 +215,7 @@ def main():
     made["header-victory"] = save(trim(cut_below(win.crop((95, 135, 770, 507)))), "header-victory", 720)
     lose = cut_bg(load("lose_popup.png"))
     made["header-defeat"] = save(trim(cut_below(lose.crop((40, 78, 824, 472)))), "header-defeat", 720)
+    made["header-defeat-blank"] = save(blank_bone(made["header-defeat"]), "header-defeat-blank", 720)
     sett = cut_bg(load("settings_popup.png"))
     made["header-settings"] = save(trim(cut_below(sett.crop((195, 148, 655, 394)))), "header-settings", 600)
 

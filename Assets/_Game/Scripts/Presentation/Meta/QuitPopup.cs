@@ -56,14 +56,15 @@ namespace DoggoToss.Presentation
         public void Layout(float width, float height)
         {
             _w = width; _h = height;
-            float w = Mathf.Min(width - 2 * LayoutMath.Margin, 680f), bh = 420f, ph = 150f, lift = ph * 0.55f;
+            // M32 (review): the body hugs line + buttons (an empty wood strip showed under them).
+            float w = Mathf.Min(width - 2 * LayoutMath.Margin, 680f), bh = 360f, ph = 150f, lift = ph * 0.55f;
             UiFactory.Place(_panel, (width - w) / 2f, (height - bh - lift) / 2f, w, bh + lift);
             UiFactory.Place(_body.rectTransform, 0f, lift, w, bh);
             float pw = ph * 534f / 233f;
             UiFactory.Place(_plaque.rectTransform, (w - pw) / 2f, 0f, pw, ph);
             WavePreviewPanel.OnPlank(_title.rectTransform, ph);
-            UiFactory.Place(_line.rectTransform, 70f, lift + 90f, w - 140f, 110f);
-            float bw = (w - 3 * 50f) / 2f, by = lift + bh - 90f - 100f;
+            UiFactory.Place(_line.rectTransform, 70f, lift + 80f, w - 140f, 90f);
+            float bw = (w - 3 * 50f) / 2f, by = lift + bh - 70f - 100f;
             UiFactory.Place((RectTransform)StayButton.transform, 50f, by, bw, 100f);
             UiFactory.Place((RectTransform)QuitButton.transform, 100f + bw, by, bw, 100f);
         }

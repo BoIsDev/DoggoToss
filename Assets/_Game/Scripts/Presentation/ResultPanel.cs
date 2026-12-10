@@ -55,6 +55,12 @@ namespace DoggoToss.Presentation
         public FontStyle TitleStyle => _wave.fontStyle;
         public Sprite HeaderSprite => _header.sprite;
         public string WaveText => _wave.text;
+        /// <summary>M32: the line on the defeat header's bone, by the wave reached ("SO CLOSE!" only near the end).</summary>
+        public string HeaderLine => _headerLine.gameObject.activeSelf ? _headerLine.text : "";
+        Text _headerLine;
+
+        public static string DefeatLine(int wave, int waveCount) =>
+            wave >= waveCount - 1 ? "SO CLOSE!" : wave >= 3 ? "GOOD EFFORT!" : wave == 2 ? "NICE TRY!" : "KEEP GOING!";
         public string CauseText => _cause.text;
         public int StarsLit { get; private set; }
         public string[] RewardTexts { get; private set; } = new string[0];
@@ -103,6 +109,10 @@ namespace DoggoToss.Presentation
 
             // The header goes over the body's top band: dog, ribbon title, bone label.
             p._header = UiFactory.Image("Header", p._panel, Color.white);
+            p._headerLine = UiFactory.Text("HeaderLine", p._header.transform, "", 34, TextAnchor.MiddleCenter, new Color32(0x5A, 0x34, 0x18, 0xFF));
+            p._headerLine.fontStyle = FontStyle.Bold;
+            p._headerLine.raycastTarget = false;
+            p._headerLine.horizontalOverflow = HorizontalWrapMode.Overflow;
             p._header.preserveAspect = true;
             p._header.raycastTarget = false;
             p._fallback = FallbackText(p._panel);
@@ -201,6 +211,10 @@ namespace DoggoToss.Presentation
 
             float hw = w * 1.12f, hh = HeaderH(w);
             UiFactory.Place(_header.rectTransform, (w - hw) / 2f, 0f, hw, hh);
+            // On the bone of header-defeat-blank (720x364): centre (50 %, 84.5 %), the label band ~27 % x 11 %.
+            UiFactory.Place(_headerLine.rectTransform, hw * 0.34f, hh * 0.775f, hw * 0.32f, hh * 0.135f);
+            _headerLine.fontSize = Mathf.RoundToInt(hh * 0.095f);
+            while (_headerLine.fontSize > 10 && _headerLine.preferredWidth > hw * 0.32f) _headerLine.fontSize -= 1;
             UiFactory.Place(_fallback.rectTransform, 0f, lift - 110f, w, 100f);
             UiFactory.Place(_body.rectTransform, 0f, lift, w, BodyH);
 
@@ -277,7 +291,12 @@ namespace DoggoToss.Presentation
             _title = info.Cause != null && !info.Won ? info.Title + "\n" + info.Cause : info.Title;
             var tweens = GetComponentInParent<Tweener>();
             if (tweens != null) tweens.Complete(_panel); // a pop still running would restore an old size later
-            _header.sprite = KitArt.Popup(info.Won ? "header-victory" : "header-defeat");
+            var blank = info.Won ? null : KitArt.Popup("header-defeat-blank");
+            _header.sprite = info.Won ? KitArt.Popup("header-victory") : blank ?? KitArt.Popup("header-defeat");
+            _headerLine.text = DefeatLine(info.Wave, info.WaveCount);
+            if (_w > 0f) { float hw = _header.rectTransform.rect.width; _headerLine.fontSize = Mathf.RoundToInt(_header.rectTransform.rect.height * 0.095f);
+                while (_headerLine.fontSize > 10 && hw > 0f && _headerLine.preferredWidth > hw * 0.32f) _headerLine.fontSize -= 1; }
+            _headerLine.gameObject.SetActive(!info.Won && blank != null);
             _header.gameObject.SetActive(_header.sprite != null);
             _fallback.text = info.Won ? "VICTORY!" : "DEFEAT";
             _fallback.gameObject.SetActive(_header.sprite == null);

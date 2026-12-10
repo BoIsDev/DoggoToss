@@ -12,13 +12,27 @@ namespace DoggoToss.Presentation
         const int Size = 32;
         const int HitSlots = 24;
         const float Life = 0.7f;
-        const float MergeWindow = 0.3f;
+        const float MergeWindow = 0.5f;
+        /// <summary>M32 (review: numbers piled up): at most this many plain hit numbers live at once; crits always show.</summary>
+        public const int MaxLiveHits = 8;
         /// <summary>Air between stacked labels: crits pop to 1.45× for a moment, so touching boxes still read as one blob.</summary>
         const float Gap = 8f;
         /// <summary>Labels never rise into the HUD and the DEV/speed row under it (Mac playtest 2).</summary>
         public const float MinTop = LayoutMath.HudHeight + 50f;
         /// <summary>Extra top limit (field units, y down) while something sits in the sky — the boss banner (M12c).</summary>
-        public float Ceiling;
+        public float Ceiling
+        {
+            get => _ceiling;
+            set { _ceiling = value; if (value > 0f) ClearAboveCeiling(); }
+        }
+        float _ceiling;
+
+        /// <summary>M32 (review: "CRIT 154" over the boss banner): labels already up when the banner comes are cleared.</summary>
+        void ClearAboveCeiling()
+        {
+            for (int i = 0; i < Size; i++)
+                if (_age[i] < Life && _texts[i].text.Length > 0 && Box(i).yMin < _ceiling) { _age[i] = Life; _texts[i].text = ""; }
+        }
 
         /// <summary>How far a label rises over its life.</summary>
         const float Rise = 50f;
@@ -58,6 +72,7 @@ namespace DoggoToss.Presentation
 
         public void ShowHit(int enemyId, int amount, bool crit, Vector2 at)
         {
+            if (!crit && LiveHits() >= MaxLiveHits && !_hits.WouldMerge(enemyId, Time.unscaledTime)) return;
             var n = _hits.Add(enemyId, amount, crit, Time.unscaledTime);
             // Neighbours in a crowd get their own column (−2..+2 × 28 px, interleaved by enemy id so consecutive
             // spawns land far apart): "75" and "26" never fuse into "7526".
@@ -136,6 +151,13 @@ namespace DoggoToss.Presentation
         }
 
         public bool IsLive(int i) => _age[i] < Life && _texts[i].text.Length > 0;
+
+        public int LiveHits()
+        {
+            int n = 0;
+            for (int i = 0; i < HitSlots; i++) if (IsLive(i)) n++;
+            return n;
+        }
         public const int HitSlotCount = HitSlots;
 
         public void Spawn(string text, Vector2 at, Color color, int fontSize)
@@ -180,6 +202,8 @@ namespace DoggoToss.Presentation
                 if (_age[i] >= Life) continue;
                 _age[i] += Time.unscaledDeltaTime;
                 if (_age[i] >= Life) { _texts[i].text = ""; continue; }
+                // M32: a label that rises into the banner's band while it shows is cleared too.
+                if (_ceiling > 0f && Box(i).yMin < _ceiling) { _age[i] = Life; _texts[i].text = ""; continue; }
                 Place(i);
             }
         }

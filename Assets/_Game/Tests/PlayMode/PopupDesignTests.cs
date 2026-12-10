@@ -73,7 +73,7 @@ namespace DoggoToss.Tests.PlayMode
             _run.Result.Show(new ResultInfo { Won = false, Title = "Defeat — reached wave 4", Wave = 4, WaveCount = 5, Coins = 20, Cause = "Raccoon got through" });
             yield return null;
             var r = _run.Result;
-            Assert.That(r.HeaderSprite, Is.SameAs(KitArt.Popup("header-defeat")));
+            Assert.That(r.HeaderSprite, Is.SameAs(KitArt.Popup("header-defeat-blank")), "M32: the bone label is written by the game");
             Assert.That(r.StarsLit, Is.EqualTo(0));
             Assert.That(r.WaveText, Is.EqualTo("REACHED WAVE 4/5"));
             Assert.That(r.CauseText, Is.EqualTo("Raccoon got through"));

@@ -18,7 +18,13 @@ namespace DoggoToss.Presentation
             Height = arenaHeight;
         }
 
-        public Vector2 ToLocal(Vec2 p) => new Vector2(p.X * Width, p.Y * Height);
+        /// <summary>
+        /// M32 (review: enemies piled up half off the right edge): logical x is drawn at 4 % + 86 % of the width, so x = 1.0
+        /// (where enemies become hittable) shows a whole enemy and the spawn point (1.08) is only just off-screen.
+        /// </summary>
+        public const float XStart = 0.04f, XSpan = 0.86f;
+
+        public Vector2 ToLocal(Vec2 p) => new Vector2((XStart + p.X * XSpan) * Width, p.Y * Height);
 
         /// <summary>Nearer (larger y) is bigger: .90 + (y − .50)·.35.</summary>
         public float Depth(float y) => 0.90f + (y - 0.50f) * 0.35f;

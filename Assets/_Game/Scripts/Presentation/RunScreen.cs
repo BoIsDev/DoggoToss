@@ -50,6 +50,11 @@ namespace DoggoToss.Presentation
         public ShopView Shop { get; private set; }
         public Text SummaryText { get; private set; }
         public Text ThreatText { get; private set; }
+        /// <summary>M32 (review): the cream card holding the WAVE badge, the wave summary and the "New: …" line.</summary>
+        public Image InfoCard { get; private set; }
+        /// <summary>M32: "No anti-air toy!" on a tag under BATTLE (inside the label it pushed the word to the button's top edge).</summary>
+        public Text AntiAirWarning { get; private set; }
+        Image _warnTag;
         /// <summary>Full "Next: Blue Slime ×5, …" list (the screen shows "Wave N" + enemy icons, like the demo).</summary>
         public string PreviewSummary { get; private set; } = "";
         public int PreviewIconCount => WavePanel.SlotCount;
@@ -232,16 +237,31 @@ namespace DoggoToss.Presentation
             UiFactory.Stretch((RectTransform)BattleGlow.transform);
             BattleGlow.transform.SetSiblingIndex(0);
             _battleLabel.supportRichText = true;
+            InfoCard = UiFactory.Image("InfoCard", stage, new Color32(0xF6, 0xE7, 0xC8, 0xF0));
+            var card = KitArt.Popup("cream-pill");
+            if (card != null) UiSkin.Sliced(InfoCard, card, 30f);
+            InfoCard.raycastTarget = false;
             WavePanel = WavePreviewPanel.Create(stage);
             SummaryText = UiFactory.Text("WaveSummary", stage, "", 28, TextAnchor.MiddleLeft, new Color32(0x2E, 0x7D, 0x32, 0xFF));
-            ThreatText = UiFactory.Text("Threats", stage, "", 24, TextAnchor.MiddleLeft, new Color32(0x8A, 0x40, 0x10, 0xFF));
+            SummaryText.fontStyle = FontStyle.Bold;
+            SummaryText.resizeTextForBestFit = true;
+            SummaryText.resizeTextMinSize = 16;
+            SummaryText.resizeTextMaxSize = 28;
+            ThreatText = UiFactory.Text("Threats", stage, "", 24, TextAnchor.MiddleLeft, new Color32(0x7A, 0x3A, 0x10, 0xFF));
+            ThreatText.fontStyle = FontStyle.Bold;
             ThreatText.horizontalOverflow = HorizontalWrapMode.Wrap;
             ThreatText.resizeTextForBestFit = true;
             ThreatText.resizeTextMinSize = 14;
             ThreatText.resizeTextMaxSize = 26;
-            // Over the sky: light bold text with a dark outline (demo labels).
-            Outlined(SummaryText, new Color32(0xD8, 0xFF, 0xA8, 0xFF));
-            Outlined(ThreatText, new Color32(0xFF, 0xF0, 0xC8, 0xFF));
+            var warnTag = UiFactory.Image("AntiAirTag", stage, new Color32(0xF6, 0xE7, 0xC8, 0xFF));
+            if (card != null) UiSkin.Sliced(warnTag, card, 40f);
+            warnTag.raycastTarget = false;
+            AntiAirWarning = UiFactory.Text("AntiAir", warnTag.transform, "No anti-air toy!", 26, TextAnchor.MiddleCenter, new Color32(0xB0, 0x2A, 0x1A, 0xFF));
+            AntiAirWarning.fontStyle = FontStyle.Bold;
+            UiFactory.Stretch(AntiAirWarning.rectTransform);
+            _warnTag = warnTag;
+            AntiAirWarning.gameObject.SetActive(false);
+            warnTag.gameObject.SetActive(false);
             Shop = ShopView.Create(stage, _screen);
             _screen.Supplies.PlaceOverlayAbove(Shop.transform);
             Battle = BattleView.Create(stage);
@@ -255,6 +275,7 @@ namespace DoggoToss.Presentation
             ClearBanner = BannerView.Create(stage, "WaveCleared");
             LevelBanner = BannerView.Create(stage, "LevelBanner");
             WavePanel.Folded += ShowPendingBanner;
+            WavePanel.Folded += () => ClearBanner.Hide(); // M32: "Wave cleared!" belongs to the popup's moment, not over the card
             Settings = SettingsPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
             _screen.Hud.SettingsClicked = OpenSettings;
             LevelMap = LevelMapPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
@@ -325,8 +346,11 @@ namespace DoggoToss.Presentation
             bl.offsetMax = Vector2.zero;
             WavePanel.Layout(m, l.PreviewY, size.x - 2 * m, LayoutMath.PreviewHeight, size.x, size.y);
             if (_flow.Phase == RunPhase.Prepare) ShowPreviewIcons(); // a new width can fit a different number of slots
-            UiFactory.Place((RectTransform)ThreatText.transform, m, l.ThreatY, size.x - 2 * m, LayoutMath.ThreatHeight);
-            UiFactory.Place((RectTransform)SummaryText.transform, m, l.SummaryY, size.x - 2 * m, LayoutMath.SummaryHeight);
+            float pad = 22f, badge = 196f + 14f;
+            UiFactory.Place(InfoCard.rectTransform, m - 6f, l.PreviewY - 6f, size.x - 2 * m + 12f, l.ThreatY + LayoutMath.ThreatHeight + 8f - (l.PreviewY - 6f));
+            UiFactory.Place((RectTransform)ThreatText.transform, m + pad, l.ThreatY, size.x - 2 * m - 2 * pad, LayoutMath.ThreatHeight);
+            UiFactory.Place((RectTransform)SummaryText.transform, m + badge, l.SummaryY, size.x - 2 * m - badge - pad, LayoutMath.SummaryHeight);
+            UiFactory.Place(_warnTag.rectTransform, l.BattleX + l.BattleW * 0.12f, l.BattleY + l.BattleH + 4f, l.BattleW * 0.76f, 58f); // a tag under BATTLE
             Shop.Layout(l.ShopX, l.ShopY, l.ShopW, l.ShopCardSize);
             Battle.Layout(0f, 0f, size.x, l.ArenaHeight);
             ClearBanner.Place(size.x / 2f, BattleView.BannerCenterY, Mathf.Min(size.x * 0.8f, 640f), 110f);
@@ -383,6 +407,8 @@ namespace DoggoToss.Presentation
             WavePanel.gameObject.SetActive(prepare);
             ThreatText.gameObject.SetActive(prepare);
             SummaryText.gameObject.SetActive(prepare);
+            InfoCard.gameObject.SetActive(prepare);
+            if (!prepare) { AntiAirWarning.gameObject.SetActive(false); _warnTag.gameObject.SetActive(false); } // it stayed up into the battle
             Shop.gameObject.SetActive(prepare);
 
             _resultDelay = 0f;
@@ -477,8 +503,11 @@ namespace DoggoToss.Presentation
             ShowPreviewIcons();
             ThreatText.text = EnemyHints.ThreatLine(_flow.NewThreats);
             SummaryText.text = EnemyHints.SummaryLine(_flow.LastSummary);
+            if (SummaryText.text.Length == 0) SummaryText.text = "Buy toys, place them in the bag, then BATTLE!"; // wave 1 (review: blank card)
             // GD 5.2: warn in place, never block Battle.
-            _battleLabel.text = _flow.NeedsAntiAirWarning ? "BATTLE\n<size=28><color=#FFE08A>No anti-air!</color></size>" : "BATTLE";
+            _battleLabel.text = "BATTLE";
+            bool warn = _flow.NeedsAntiAirWarning && _flow.Phase == RunPhase.Prepare;
+            if (AntiAirWarning.gameObject.activeSelf != warn) { AntiAirWarning.gameObject.SetActive(warn); _warnTag.gameObject.SetActive(warn); }
             Shop.Refresh();
         }
 

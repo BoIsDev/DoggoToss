@@ -44,6 +44,13 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < _key.Length; i++) { _key[i] = int.MinValue; _last[i] = float.NegativeInfinity; }
         }
 
+        /// <summary>A hit on this key now would add to a live total (no new label).</summary>
+        public bool WouldMerge(int key, float now)
+        {
+            for (int i = 0; i < _key.Length; i++) if (_key[i] == key && now - _last[i] <= _window) return true;
+            return false;
+        }
+
         public HitNumber Add(int key, int amount, bool crit, float now)
         {
             for (int i = 0; i < _key.Length; i++)
