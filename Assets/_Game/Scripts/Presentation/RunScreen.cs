@@ -72,6 +72,8 @@ namespace DoggoToss.Presentation
         public SettingsPanel Settings { get; private set; }
         /// <summary>M14: the five level cards (HUD level chip while preparing).</summary>
         public LevelMapPanel LevelMap { get; private set; }
+        /// <summary>M22: the screen the app opens on (an overlay above everything of the run).</summary>
+        public HomeScreen Home { get; private set; }
         /// <summary>M14: "LEVEL n · name" when a run starts.</summary>
         public BannerView LevelBanner { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
@@ -119,6 +121,7 @@ namespace DoggoToss.Presentation
             _resultDelay = 0f;
             if (Settings != null && Settings.gameObject.activeSelf) Settings.HideSilently();
             if (LevelMap != null) LevelMap.Hide();
+            if (Home != null) Home.Hide(); // a new run plays at once (the launch shows Home after binding)
             Relayout();
             OnPhaseChanged();
             StartTutorialIfNeeded();
@@ -128,6 +131,31 @@ namespace DoggoToss.Presentation
         }
 
         Bootstrap Boot => GetComponentInParent<Bootstrap>();
+
+        /// <summary>M22: Home over the run. A battle stays paused behind it; CONTINUE returns to it.</summary>
+        public void ShowHome()
+        {
+            var boot = Boot;
+            if (_flow == null || boot == null) return;
+            bool finished = _flow.Phase == RunPhase.Victory || _flow.Phase == RunPhase.Defeat;
+            bool battle = _flow.Phase == RunPhase.Battle;
+            if (battle && !_paused) Paused = true;
+            if (Settings.gameObject.activeSelf) Settings.HideSilently();
+            LevelMap.Hide();
+            bool continuing = !finished && (battle || _flow.Wave > 1);
+            int stars = 0;
+            for (int l = 1; l <= Levels.Count; l++) stars += boot.Settings.BestStars(l);
+            Home.Show(finished ? boot.Settings.Level : boot.Level, continuing, _flow.Wave, stars, 3 * Levels.Count);
+        }
+
+        void PlayFromHome()
+        {
+            Home.Hide();
+            var boot = Boot;
+            if (_flow == null || boot == null) return;
+            if (_flow.Phase == RunPhase.Victory || _flow.Phase == RunPhase.Defeat) { boot.PlayAgain(); return; }
+            SyncPauseSettings(); // a paused battle gets its pause popup back
+        }
         GameSettings _settings; // cached for battle frames (no lookups per event)
 
         /// <summary>M14: a new run names its level ("LEVEL 3" over "Shell Shock") for a moment.</summary>
@@ -210,6 +238,12 @@ namespace DoggoToss.Presentation
             LevelMap.LevelChosen += level => GetComponentInParent<Bootstrap>().PlayLevel(level);
             _screen.Hud.LevelClicked = () => { if (_flow != null && _flow.Phase == RunPhase.Prepare) LevelMap.Show(); };
             Settings.LevelsRequested += () => { if (_flow != null && _flow.Phase == RunPhase.Prepare) LevelMap.Show(); };
+            Settings.HomeRequested += ShowHome;
+            Result.HomeButton.onClick.AddListener(ShowHome);
+            LevelMap.CurrentChosen += () => Home.Hide();
+            Home = HomeScreen.Create(stage, PlayFromHome, () => LevelMap.Show(), () => { },
+                () => Settings.Show(null, canReplayTutorial: _flow != null && _flow.Phase == RunPhase.Prepare));
+            Home.CollectionButton.gameObject.SetActive(false); // M24 brings the collection
             Settings.RestartRequested += () => GetComponentInParent<Bootstrap>().NewRun();
             Tutorial = TutorialOverlay.Create(stage, _screen, this);
             Tutorial.Finished += () => { var b = Boot; if (b == null) return; b.Settings.TutorialDone = true; b.SaveSettings(); };
@@ -278,6 +312,7 @@ namespace DoggoToss.Presentation
             Result.Layout(size.x, size.y, l.BattleStatsY - 96f - 12f);
             Settings.Layout(size.x, size.y);
             LevelMap.Layout(size.x, size.y);
+            Home.Layout(size.x, size.y);
             LevelBanner.Place(size.x / 2f, size.y * 0.42f, Mathf.Min(size.x - 2 * LayoutMath.Margin, 760f), 190f);
             LevelBanner.SetFontSize(26); // three sized lines: spacing follows the base size // over the bag: the field is hidden while preparing
         }

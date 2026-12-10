@@ -31,10 +31,14 @@ namespace DoggoToss.Presentation
             Settings = GameSettings.Load(Store);
             ApplySettings();
             if (!TryResume()) NewRun();
+            if (ShowHomeOnLaunch) screen.GetComponent<RunScreen>()?.ShowHome();
         }
 
         /// <summary>M15: PlayerPrefs key of the run in progress (RunSnapshot text; absent when none).</summary>
         public const string RunKey = "dt.run";
+
+        /// <summary>M22: the app opens on Home. PlayMode tests switch it off to start straight in the run.</summary>
+        public static bool ShowHomeOnLaunch = true;
 
         BalanceDef BalanceFor(int level)
         {

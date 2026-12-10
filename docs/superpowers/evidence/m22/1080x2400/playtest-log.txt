@@ -1,0 +1,5 @@
+screenshot docs/superpowers/evidence/m22/1080x2400/01-home.png
+screenshot docs/superpowers/evidence/m22/1080x2400/02-home-settings.png
+screenshot docs/superpowers/evidence/m22/1080x2400/03-pause-with-home.png
+screenshot docs/superpowers/evidence/m22/1080x2400/04-home-continue.png
+screenshot docs/superpowers/evidence/m22/1080x2400/05-victory-with-home.png
