@@ -101,6 +101,8 @@ namespace DoggoToss.Presentation
         {
             UiFactory.Place((RectTransform)plaque.transform, x, -LayoutMath.LabelHeight / 2f, width, LayoutMath.LabelHeight);
             plaque.Label.fontSize = Mathf.RoundToInt(LayoutMath.LabelHeight * 0.55f);
+            plaque.Label.horizontalOverflow = HorizontalWrapMode.Overflow; // M27: "SUPPLIES" wrapped on narrow plaques
+            while (plaque.Label.fontSize > 12 && plaque.Label.preferredWidth > width - 12f) plaque.Label.fontSize -= 2;
             plaque.Sync();
         }
 

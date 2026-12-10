@@ -56,12 +56,36 @@ namespace DoggoToss.Presentation
         {
             float pad = LayoutMath.PanelPad, h = LayoutMath.StatsHeight, w = gridWidth + 2f * pad;
             UiFactory.Place((RectTransform)transform, -pad, -above, w, h);
-            float slot = w / 4f, ic = h - 12f;
+            float slot = w / 4f, ic = Mathf.Min(h - 12f, slot * 0.3f), gp = Mathf.Min(14f, slot * 0.06f); // narrow bars: smaller icons
             for (int i = 0; i < 4; i++)
             {
-                UiFactory.Place(_icons[i].rectTransform, i * slot + 14f, 6f, ic, ic);
-                UiFactory.Place(_values[i].rectTransform, i * slot + 22f + ic, 0f, slot - ic - 26f, h);
+                UiFactory.Place(_icons[i].rectTransform, i * slot + gp, (h - ic) / 2f, ic, ic);
+                UiFactory.Place(_values[i].rectTransform, i * slot + 2 * gp + ic, 0f, Mathf.Max(0f, slot - ic - 3 * gp), h);
                 _values[i].fontSize = Mathf.Clamp(Mathf.RoundToInt(h * 0.66f), 18, 40);
+            }
+            _fullSize = _values[0].fontSize;
+            for (int i = 0; i < 4; i++) Fit(i);
+        }
+
+        int _fullSize = 40;
+
+        /// <summary>M27 (device check): on wide screens the bag — and this bar — is narrow; values shrink to stay in their slot.</summary>
+        void Fit(int i)
+        {
+            var t = _values[i];
+            float room = t.rectTransform.rect.width;
+            if (room <= 0f) return;
+            t.fontSize = _fullSize;
+            while (t.fontSize > 12 && t.preferredWidth > room) t.fontSize -= 2;
+        }
+
+        /// <summary>Tests: every value fits its slot.</summary>
+        public bool AllFit
+        {
+            get
+            {
+                foreach (var t in _values) if (t.preferredWidth > t.rectTransform.rect.width + 1f) return false;
+                return true;
             }
         }
 
@@ -73,6 +97,11 @@ namespace DoggoToss.Presentation
             Set(3, s.AntiAir.ToString(CultureInfo.InvariantCulture));
         }
 
-        void Set(int i, string v) { if (_values[i].text != v) _values[i].text = v; }
+        void Set(int i, string v)
+        {
+            if (_values[i].text == v) return;
+            _values[i].text = v;
+            Fit(i); // prepare-time only: the bar is rendered when the bag changes, not per battle frame
+        }
     }
 }

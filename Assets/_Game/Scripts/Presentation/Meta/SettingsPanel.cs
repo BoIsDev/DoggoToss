@@ -61,6 +61,7 @@ namespace DoggoToss.Presentation
         public static SettingsPanel Create(Transform parent, Func<Bootstrap> boot)
         {
             var dim = UiFactory.Image("Settings", parent, new Color(0f, 0f, 0f, 0.55f), raycast: true);
+            DimBleed.Add(dim); // M27: dark over the notch / home-indicator bands too
             UiFactory.Stretch((RectTransform)dim.transform);
             var p = dim.gameObject.AddComponent<SettingsPanel>();
             p._boot = boot;

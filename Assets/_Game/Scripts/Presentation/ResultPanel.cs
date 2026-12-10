@@ -70,6 +70,7 @@ namespace DoggoToss.Presentation
         public static ResultPanel Create(Transform parent, UnityEngine.Events.UnityAction onPlayAgain)
         {
             var dim = UiFactory.Image("Result", parent, new Color(0f, 0f, 0f, 0.55f), raycast: true);
+            DimBleed.Add(dim); // M27: dark over the notch / home-indicator bands too
             UiFactory.Stretch((RectTransform)dim.transform);
             var p = dim.gameObject.AddComponent<ResultPanel>();
             p._dim = dim;

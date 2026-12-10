@@ -76,6 +76,7 @@ namespace DoggoToss.Presentation
             var rt = UiFactory.Rect("Box", root); // the whole screen while open (placed in Layout)
             p._box = rt;
             p._dim = UiFactory.Image("Dim", rt, new Color(0f, 0f, 0f, 0.55f), raycast: true);
+            DimBleed.Add(p._dim); // M27: dark over the notch / home-indicator bands too
             UiFactory.Stretch(p._dim.rectTransform);
             var tap = p._dim.gameObject.AddComponent<Button>(); // a tap anywhere folds it away
             tap.transition = Selectable.Transition.None;
