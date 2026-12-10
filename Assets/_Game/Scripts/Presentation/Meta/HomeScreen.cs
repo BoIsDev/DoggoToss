@@ -30,6 +30,7 @@ namespace DoggoToss.Presentation
         public string PlayLabel => _play.text;
         public string LevelLabel => _level.text;
         public string StarsLabel => _stars.text;
+        public RectTransform RibbonRect => _ribbon.rectTransform;
 
         public static HomeScreen Create(Transform parent, Action play, Action levels, Action collection, Action settings)
         {
@@ -39,7 +40,8 @@ namespace DoggoToss.Presentation
             h._bg.sprite = KitArt.Popup("home-bg") ?? KitArt.Meadow; // M25: the mockup's meadow (fences, daisies, bones)
             h._logo = Art(root, "Logo", "home-logo");
             h._tagline = Label(h._logo.transform, "Tagline", 26, Ink);
-            h._tagline.text = "TOY-TOSSING ADVENTURE!";
+            h._tagline.text = ""; // user: the line sat off the logo's ribbon — the ribbon art stays plain
+            h._tagline.gameObject.SetActive(false);
             h._shiba = Art(root, "Shiba", "home-shiba");
             h._shibaRt = h._shiba.rectTransform;
             h._shibaRt.pivot = new Vector2(0.5f, 0f);
@@ -82,7 +84,8 @@ namespace DoggoToss.Presentation
             so.effectDistance = new Vector2(2f, -2f);
             h._frame = UiFactory.Image("Frame", root, Color.white); // the mockup's wooden border with bone corners, over everything
             h._frame.sprite = KitArt.Popup("home-frame");
-            h._frame.enabled = h._frame.sprite != null;
+            h._frame.enabled = false; // user: no outer frame
+            h._frame.gameObject.SetActive(false);
             if (h._frame.sprite != null) UiSkin.Sliced(h._frame, h._frame.sprite, 50f);
             h._frame.raycastTarget = false;
             root.gameObject.SetActive(false);
@@ -129,8 +132,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_bg.rectTransform, (width - bw) / 2f, 0f, bw, bh); // top-aligned: the sky shows behind the logo
 
             float m = LayoutMath.Margin;
-            UiFactory.Place(_frame.rectTransform, 6f, 6f, width - 12f, height - 12f);
-            m += 28f; // everything sits inside the wooden border
+
             float lw = Mathf.Min(width * 0.84f, 820f), lh = lw * 332f / 633f;
             UiFactory.Place(_logo.rectTransform, (width - lw) / 2f, height * 0.07f, lw, lh);
             UiFactory.Place(_tagline.rectTransform, lw * 0.2f, lh * 0.8f, lw * 0.6f, lh * 0.14f); // on the logo's ribbon
@@ -138,14 +140,14 @@ namespace DoggoToss.Presentation
 
             float bigH = Mathf.Min(140f, height * 0.08f), bigW = Mathf.Min(width * 0.62f, 620f);
             float playY = height * 0.66f;
-            float sh = Mathf.Max(120f, playY - (height * 0.07f + lh) - 40f), sw = sh * 339f / 417f;
+            float sh = Mathf.Max(120f, playY - (height * 0.07f + lh) - 40f), sw = sh * 337f / 430f;
             UiFactory.Place(_shibaRt, (width - sw) / 2f, playY - 24f - sh, sw, sh);
             _shibaRt.anchoredPosition = new Vector2(width / 2f, -(playY - 24f)); // pivot at the feet (bob)
             UiFactory.Place((RectTransform)PlayButton.transform, (width - bigW) / 2f, playY, bigW, bigH);
             UiFactory.Place(_playIcon.rectTransform, bigW * 0.12f, bigH * 0.2f, bigH * 0.6f, bigH * 0.6f);
             ((RectTransform)_play.transform).offsetMin = new Vector2(bigH * 0.5f, ((RectTransform)_play.transform).offsetMin.y);
             float rw = bigW * 0.66f, rh = rw * 131f / 443f;
-            UiFactory.Place(_ribbon.rectTransform, (width - rw) / 2f, playY + bigH - rh * 0.1f, rw, rh);
+            UiFactory.Place(_ribbon.rectTransform, (width - rw) / 2f, playY + bigH + 18f, rw, rh); // user: a little below PLAY, not glued to it
             UiFactory.Stretch(_level.rectTransform);
             _level.rectTransform.offsetMax = new Vector2(-rw * 0.18f, -rh * 0.16f); // the ribbon's middle band (tails left and right)
             _level.rectTransform.offsetMin = new Vector2(rw * 0.18f, rh * 0.3f);

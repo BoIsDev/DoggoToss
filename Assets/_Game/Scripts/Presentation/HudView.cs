@@ -76,10 +76,11 @@ namespace DoggoToss.Presentation
             v._hpPill = (RectTransform)track.transform;
             v._trackImage = track;
             v._trackBase = track.color;
-            v._barChip = (RectTransform)UiFactory.Image("Chip", track.transform, new Color32(0xF5, 0xC8, 0x6A, 0xFF)).transform;
-            var fill = UiFactory.Image("Fill", track.transform, new Color32(0xE2, 0x5B, 0x5B, 0xFF));
-            UiSkin.Sliced(fill, KitArt.Gui(KitGui.HpFill), 22f);
-            v._barFill = (RectTransform)fill.transform;
+            // User playtest: a sliced fill squeezed to a few % turned into a blob. Each bar is now a clipping window
+            // (RectMask2D) sized by the fraction, holding the art at the bar's full length — it drains smoothly, ends intact.
+            v._barChip = MaskedBar(track.transform, "Chip", new Color32(0xF5, 0xC8, 0x6A, 0xFF), null, out v._chipArt);
+            v._barFill = MaskedBar(track.transform, "Fill", new Color32(0xE2, 0x5B, 0x5B, 0xFF), KitArt.Gui(KitGui.HpFill), out v._fillArt);
+            var fill = v._fillArt.GetComponent<Image>();
             v._fillImage = fill;
             v._fillBase = fill.color; // kit fill is white-tinted art; flat fallback is red
             v._hp = Bold(UiFactory.Text("Hp", track.transform, "", 34, TextAnchor.MiddleCenter, Color.white), Color.white);
@@ -153,8 +154,29 @@ namespace DoggoToss.Presentation
             _shownHp = -1;
         }
 
-        void PlaceBar(RectTransform bar, float fraction) =>
+        RectTransform _fillArt, _chipArt;
+
+        static RectTransform MaskedBar(Transform parent, string name, Color color, Sprite art, out RectTransform inner)
+        {
+            var window = UiFactory.Rect(name, parent);
+            window.gameObject.AddComponent<RectMask2D>();
+            var img = UiFactory.Image("Art", window, color);
+            if (art != null) UiSkin.Sliced(img, art, 22f);
+            inner = img.rectTransform;
+            return window;
+        }
+
+        /// <summary>Tests: the visible part of the red fill, its art's length, and the bar's full length.</summary>
+        public float FillVisibleWidth => _barFill.sizeDelta.x;
+        public float FillArtWidth => _fillArt.sizeDelta.x;
+        public float BarWidth => _barWidth;
+
+        void PlaceBar(RectTransform bar, float fraction)
+        {
             UiFactory.Place(bar, 8f, 10f, Mathf.Max(0f, _barWidth * fraction), _barHeight);
+            var art = bar == _barFill ? _fillArt : _chipArt;
+            if (art != null) UiFactory.Place(art, 0f, 0f, _barWidth, _barHeight); // whole-length art, clipped by the window
+        }
 
         string[] _hpLabels;
         int _hpLabelsMax = -1;
@@ -272,7 +294,7 @@ namespace DoggoToss.Presentation
         /// <summary>Low HP: the red fill throbs brighter about once a second (lub-dub sound in battle).</summary>
         void PulseLowHp(float dt)
         {
-            if (_fillImage == null) _fillImage = _barFill.GetComponent<Image>();
+            if (_fillImage == null) _fillImage = _fillArt.GetComponent<Image>();
             if (!LowHp)
             {
                 if (_fillImage.color != _fillBase) _fillImage.color = _fillBase;

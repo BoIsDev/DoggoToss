@@ -205,5 +205,28 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.Settings.HomeButton.gameObject.activeSelf, Is.True);
         }
 
+
+        static Rect W(RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            return new Rect(c[0].x, c[0].y, c[2].x - c[0].x, c[2].y - c[0].y);
+        }
+
+        [UnityTest]
+        public IEnumerator Playtest_NoTaglineOrOuterFrame_RibbonClearOfPlay_ShibaWhole()
+        {
+            yield return null;
+            foreach (var t in Home.GetComponentsInChildren<Text>()) StringAssert.DoesNotContain("TOY-TOSSING", t.text, "user: the tagline sat off its ribbon — removed");
+            var frame = Home.transform.Find("Frame");
+            Assert.That(frame == null || !frame.gameObject.activeSelf, Is.True, "user: no outer wooden frame");
+            var play = W((RectTransform)Home.PlayButton.transform);
+            var ribbon = W(Home.RibbonRect);
+            float gap = play.yMin - ribbon.yMax, unit = play.height / ((RectTransform)Home.PlayButton.transform).rect.height;
+            Assert.That(gap / unit, Is.GreaterThanOrEqualTo(14f), "user: LEVEL ribbon further below PLAY");
+            var shiba = KitArt.Popup("home-shiba");
+            Assert.That(shiba.rect.width, Is.GreaterThanOrEqualTo(335f), "user: the Shiba was cut on its right (ball hand)");
+        }
+
     }
 }
