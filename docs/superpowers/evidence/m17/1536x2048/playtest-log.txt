@@ -1,0 +1,6 @@
+screenshot docs/superpowers/evidence/m17/1536x2048/01-prepare-banner.png
+screenshot docs/superpowers/evidence/m17/1536x2048/02-prepare.png
+screenshot docs/superpowers/evidence/m17/1536x2048/03-settings.png
+screenshot docs/superpowers/evidence/m17/1536x2048/04-level-map.png
+screenshot docs/superpowers/evidence/m17/1536x2048/05-battle.png
+screenshot docs/superpowers/evidence/m17/1536x2048/06-victory.png

@@ -9,7 +9,8 @@ namespace DoggoToss.Core
     /// <summary>
     /// M15: a run in Prepare as one line of text, so the app can resume it after the OS closes it. Battles are not saved:
     /// a run closed mid-battle comes back to that wave's Prepare with the bag it fought with (the battle replays, same seed).
-    /// Format v1: <c>v1|level|wave|hp|coins|seed|nextUid|shopWave|rerolls|shopRng|bag|stash|shop</c>, where
+    /// Format v2: <c>v2|level|wave|hp|coins|seed|nextUid|shopWave|rerolls|shopRng|bag|stash|shop|kills|leaks|summary</c>
+    /// (v1 = the first 13 fields), summary = <c>wave,reward,penalty</c> or empty, where
     /// bag = <c>uid,id,level,invested,x,y;…</c>, stash = <c>slot,uid,id,level,invested;…</c>, shop = <c>id,sold;…</c>.
     /// A trailing <c>|B</c> (<see cref="MarkBattle"/>) means the app closed during that wave's battle: it resumes into the same
     /// battle with the same bag — closing the app is no undo (review M15).
@@ -17,7 +18,7 @@ namespace DoggoToss.Core
     /// </summary>
     public static class RunSnapshot
     {
-        const string Version = "v1";
+        const string Version = "v2"; // v1 (no kills/leaks/summary) still loads
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         /// <summary>The run as text, or null when it is not preparing (battle, victory, defeat).</summary>
@@ -42,6 +43,8 @@ namespace DoggoToss.Core
             })));
             sb.Append('|');
             sb.Append(string.Join(";", flow.Shop.Cards.Select(c => $"{c.Item?.Id},{(c.Sold ? 1 : 0)}")));
+            sb.Append('|').Append(flow.Kills).Append('|').Append(flow.Leaks).Append('|');
+            if (flow.LastSummary is WaveSummary w) sb.Append(w.Wave).Append(',').Append(w.Reward).Append(',').Append(w.Penalty);
             return sb.ToString();
         }
 
@@ -72,9 +75,10 @@ namespace DoggoToss.Core
             inBattle = false;
             if (string.IsNullOrEmpty(data)) return null;
             var f = data.Split('|');
-            if (f.Length == 14 && f[13] == "B") inBattle = true;
-            else if (f.Length != 13) return null;
-            if (f[0] != Version) return null;
+            int fields = f[0] == Version ? 16 : f[0] == "v1" ? 13 : -1;
+            if (fields < 0) return null;
+            if (f.Length == fields + 1 && f[fields] == "B") inBattle = true;
+            else if (f.Length != fields) return null;
             int lv = int.Parse(f[1], Inv);
             if (lv < 1 || lv > Levels.Count || lv > unlockedLevel) return null;
             var b = balanceFor(lv);
@@ -123,6 +127,18 @@ namespace DoggoToss.Core
 
             var flow = RunFlow.Resume(b, seed, run, wave);
             flow.Shop.Restore(wave, rerolls, items, sold, rng);
+            if (fields == 16)
+            {
+                flow.Kills = int.Parse(f[13], Inv);
+                flow.Leaks = int.Parse(f[14], Inv);
+                if (flow.Kills < 0 || flow.Leaks < 0) return null;
+                if (f[15].Length > 0)
+                {
+                    var w = f[15].Split(',');
+                    if (w.Length != 3) return null;
+                    flow.LastSummary = new WaveSummary(int.Parse(w[0], Inv), int.Parse(w[1], Inv), int.Parse(w[2], Inv));
+                }
+            }
             level = lv;
             return flow;
         }

@@ -107,6 +107,22 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Settings_HasALevelsButton_WhilePreparing()
+        {
+            yield return null;
+            _run.Hud.SettingsButton.onClick.Invoke();
+            Assert.That(_run.Settings.LevelsButton.gameObject.activeSelf, Is.True);
+            _run.Settings.LevelsButton.onClick.Invoke();
+            Assert.That(_run.Settings.gameObject.activeSelf, Is.False);
+            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.True);
+            _run.LevelMap.CloseX.onClick.Invoke();
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            _run.Paused = true;
+            Assert.That(_run.Settings.LevelsButton.gameObject.activeSelf, Is.False, "not on the pause screen");
+        }
+
+        [UnityTest]
         public IEnumerator LevelChip_OpensTheMap_WhilePreparing_Only()
         {
             yield return null;

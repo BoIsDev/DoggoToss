@@ -33,6 +33,9 @@ namespace DoggoToss.Presentation
         /// <summary>Kept for older callers: the Reduce Motion switch.</summary>
         public Button ReduceMotionButton => ReduceMotionToggle;
         public Button ReplayTutorial { get; private set; }
+        /// <summary>M17: opens the level map (while preparing; next to Replay tutorial).</summary>
+        public Button LevelsButton { get; private set; }
+        public event Action LevelsRequested;
         public Button CloseButton { get; private set; }
         public Button CloseX { get; private set; }
         /// <summary>In battle the popup is the pause screen: RESUME + RESTART instead of CLOSE.</summary>
@@ -82,7 +85,8 @@ namespace DoggoToss.Presentation
             p._language = Label(chip.transform, "Value", "ENGLISH");
             UiFactory.Stretch((RectTransform)p._language.transform);
 
-            p.ReplayTutorial = ResultPanel.PillButton(p._content, "ReplayTutorial", "REPLAY TUTORIAL", "button-orange", p.Replay, out _);
+            p.ReplayTutorial = ResultPanel.PillButton(p._content, "ReplayTutorial", "TUTORIAL", "button-orange", p.Replay, out _);
+            p.LevelsButton = ResultPanel.PillButton(p._content, "Levels", "LEVELS", "button-green", p.OpenLevels, out _);
             p.CloseButton = ResultPanel.PillButton(p._panel, "Close", "CLOSE", "button-green", p.Hide, out _);
             p.ResumeButton = ResultPanel.PillButton(p._panel, "Resume", "RESUME", "button-green", p.Hide, out _);
             p.RestartButton = ResultPanel.PillButton(p._panel, "Restart", "RESTART", "button-orange", p.Restart, out _);
@@ -180,7 +184,9 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)_languageRow.Find("Label"), 84f, 0f, cw - 300f, RowH);
             UiFactory.Place(_languageChip, cw - 210f, 16f, 202f, RowH - 32f);
             y += RowH + 14f;
-            UiFactory.Place((RectTransform)ReplayTutorial.transform, (cw - cw * 0.78f) / 2f, y, cw * 0.78f, ButtonH * 0.9f);
+            float bw = (cw - 24f) / 2f; // LEVELS | TUTORIAL side by side
+            UiFactory.Place((RectTransform)LevelsButton.transform, 0f, y, bw, ButtonH * 0.9f);
+            UiFactory.Place((RectTransform)ReplayTutorial.transform, bw + 24f, y, bw, ButtonH * 0.9f);
             float by = lift + BodyH - Wood / 2f - ButtonH / 2f - 4f;
             UiFactory.Place((RectTransform)CloseButton.transform, (w - w * 0.5f) / 2f, by, w * 0.5f, ButtonH);
             float half = (w - 3 * 28f) / 2f; // battle: RESUME | RESTART side by side
@@ -197,6 +203,7 @@ namespace DoggoToss.Presentation
             BattleMode = battle;
             CloseButton.gameObject.SetActive(!battle);
             ReplayTutorial.gameObject.SetActive(!battle); // the hints point at the Prepare screen: not on the pause screen
+            LevelsButton.gameObject.SetActive(!battle); // switching level mid-battle would throw the battle away
             ResumeButton.gameObject.SetActive(battle);
             RestartButton.gameObject.SetActive(battle);
             if (_lw > 0f) Layout(_lw, _lh); // the body follows its rows (pause: no Replay tutorial)
@@ -237,6 +244,12 @@ namespace DoggoToss.Presentation
             boot.SaveSettings();
             AudioPlayer.Play(Sfx.Drop);
             Render();
+        }
+
+        void OpenLevels()
+        {
+            Hide();
+            LevelsRequested?.Invoke();
         }
 
         void Replay()
