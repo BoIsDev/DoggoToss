@@ -35,11 +35,11 @@ namespace DoggoToss.Presentation
 
         /// <summary>
         /// Which way the shown art looks: +1 right, −1 left, 0 straight at the camera. Kit enemies are drawn facing right
-        /// (the gorilla, bat and ice cube face front); of the procedural stand-ins the fish faces left and the turtle right.
+        /// (the gorilla faces front; the Flow bat and ice cube look right too — user playtest); of the procedural stand-ins the fish faces left and the turtle right.
         /// </summary>
         public static int NativeFacing(char code)
         {
-            if (KitArt.Enemy(code) != null) return code == 'K' || code == 'A' || code == 'I' ? 0 : 1;
+            if (KitArt.Enemy(code) != null) return code == 'K' ? 0 : 1;
             switch (code)
             {
                 case 'F': return -1;
