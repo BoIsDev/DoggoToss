@@ -158,5 +158,47 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.ThreatText.gameObject.activeInHierarchy, Is.True);
         }
 
+
+        /// <summary>The Flow plaque has a bone on top: the plank (where text belongs) is ~27%–92% of its height.</summary>
+        static void AssertOnThePlank(RectTransform plaque, RectTransform text, string what)
+        {
+            var p = World(plaque);
+            var t = World(text);
+            float fromTop = (p.yMax - t.center.y) / p.height; // world y grows upwards
+            Assert.That(fromTop, Is.InRange(0.54f, 0.64f), $"{what}: text centre at {fromTop:P0} of the plaque — should sit on the plank, under the bone");
+        }
+
+        [UnityTest]
+        public IEnumerator PlaqueTitles_SitOnThePlank_NotUnderTheBone()
+        {
+            yield return null;
+            var p = _run.WavePanel;
+            AssertOnThePlank((RectTransform)p.TitleText.transform.parent, (RectTransform)p.TitleText.transform, "popup WAVE n");
+            p.CloseTap();
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.15f);
+            AssertOnThePlank((RectTransform)p.Badge.transform, p.BadgeTextRect, "corner badge");
+            _run.LevelMap.Show();
+            yield return null;
+            AssertOnThePlank(_run.LevelMap.TitleRect.parent as RectTransform, _run.LevelMap.TitleRect, "LEVELS title");
+        }
+
+
+        [UnityTest]
+        public IEnumerator CountText_SitsRightOfThePawOnTheChip()
+        {
+            yield return null;
+            var p = _run.WavePanel;
+            for (int i = 0; i < p.SlotCount; i++)
+            {
+                var slot = World(p.SlotRect(i));
+                var count = World(p.ChipRect(i));
+                // enemy-slot art: the cream chip spans ~25%–76% of the tile, its paw ~32%–45%; the count goes after the paw.
+                Assert.That((count.xMin - slot.xMin) / slot.width, Is.GreaterThanOrEqualTo(0.44f), $"slot {i}: 'x{p.CountText(i)}' clear of the paw");
+                Assert.That((count.xMax - slot.xMin) / slot.width, Is.LessThanOrEqualTo(0.77f), $"slot {i}: inside the chip");
+                float fromTop = (slot.yMax - count.center.y) / slot.height;
+                Assert.That(fromTop, Is.InRange(0.78f, 0.86f), $"slot {i}: on the chip's middle line");
+            }
+        }
+
     }
 }

@@ -14,3 +14,9 @@ m17 iPad/20:9 shots were taken before the tile fix (re-captured). Minors fixed: 
 Layout overload removed, conditional test assert made unconditional.
 Final: minor (deferred): the popup costs one tap before BATTLE (by design); a kind spawning on the final defeat tick is saved at the next phase change.
 Suites: EditMode 436/436 (+1 explicit), PlayMode 207/207 (+8 explicit), galleries + bots 6/6. Scenes: docs/superpowers/evidence/m18/, m17/ re-captured.
+
+## M19 — user playtest: "WAVE" sat too high, "x2/x3" on the paw
+- plaque text now on the plank under the bone (27%–92% of the Flow plaque) for the popup title, the corner badge and the LEVELS title (WavePreviewPanel.OnPlank);
+- the count sits after the paw on the slot chip (45%–75% wide, chip middle line).
+Tests first, RED seen: PlaqueTitles_SitOnThePlank_NotUnderTheBone (text centre was at 47%), CountText_SitsRightOfThePawOnTheChip.
+No separate opus review: two layout constants guarded by the new tests — cost: a missed side effect elsewhere on the plaque.

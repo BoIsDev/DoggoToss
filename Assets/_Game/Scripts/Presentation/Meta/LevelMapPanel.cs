@@ -38,6 +38,7 @@ namespace DoggoToss.Presentation
 
         public Button CloseX { get; private set; }
         public RectTransform Panel => _panel;
+        public RectTransform TitleRect => _title.rectTransform;
         public int CardCount => _cards.Count;
         public Button Card(int level) => _cards[level - 1].Button;
         public bool IsLocked(int level) => _cards[level - 1].Locked;
@@ -147,6 +148,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_body.rectTransform, 0f, lift, w, bodyH);
             float pw = w * 0.56f;
             UiFactory.Place(_plaque.rectTransform, (w - pw) / 2f, 0f, pw, TitleH);
+            WavePreviewPanel.OnPlank(_title.rectTransform, TitleH); // under the bone, on the plank
             UiFactory.Place(_dog.rectTransform, (w - pw) / 2f - 70f, 4f, 112f, 112f);
             UiFactory.Place((RectTransform)CloseX.transform, w - 96f, lift - 40f, 104f, 104f);
 
