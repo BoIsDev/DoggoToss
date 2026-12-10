@@ -232,6 +232,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
 ## 14. Nhật ký (append, mới nhất ở trên)
 
+- **2026-12-10** — Bước 4: Google Flow vẽ 4 mockup (Home A/B, bản đồ level, Collection), người dùng chọn Home A + bản đồ đường mòn + làm Collection luôn. M22 Home (PLAY/CONTINUE, LEVELS/COLLECTION/SETTINGS, nút HOME trong Settings/tạm dừng/kết quả), M23 bản đồ đường mòn (chọn level rồi PLAY), M24 Collection (12 loại, đã gặp có màu + thông tin, chưa gặp '???'). M18–M21: popup xem trước wave hiện đủ quái, quái chưa gặp ẩn, sửa chữ/viền theo góp ý.
+
 - **2026-12-10** — M16: dơi và cục đá quay mặt về Doggo (người dùng chơi thử). M17: đếm quái hạ/lọt nằm trong run và được lưu (save v2), nút LEVELS trong Settings, ảnh iPad + 20:9 (`evidence/m17/`), cổng GC 4/4 ở lần 2 (lần 1 lỗi chập chờn 2/150).
 
 - **2026-12-10** — M14 (bước 2): 5 level làm tay — L1 Backyard (GD), L2 Night Flyers (dơi sớm + gấu mèo), L3 Shell Shock (rùa/heo/đá), L4 Slippery Tricks (cá nhảy + slime tách), L5 Last Stand (80 quái). Thắng mở level kế (NEXT LEVEL, "LEVEL n UNLOCKED!"), lưu sao tốt nhất; chip LEVEL dưới xương WAVE và chạm xương WAVE mở bảng LEVELS; banner tên level + điểm mới khi vào run; dòng "New:" ngắn gọn, ưu tiên dơi/boss. Bot thắng L1 40% → L5 23%. Ảnh `docs/superpowers/evidence/m14/`.
