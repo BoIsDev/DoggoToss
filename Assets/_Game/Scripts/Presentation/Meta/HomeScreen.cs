@@ -18,7 +18,7 @@ namespace DoggoToss.Presentation
         Text _tagline, _play, _level, _stars;
         RectTransform _shibaRt;
         readonly Text[] _captions = new Text[3];
-        float _w, _h, _t;
+        float _t;
 
         public Button PlayButton { get; private set; }
         public Button LevelsButton { get; private set; }
@@ -57,7 +57,7 @@ namespace DoggoToss.Presentation
             var buttons = new[] { h.LevelsButton, h.CollectionButton, h.SettingsButton };
             for (int i = 0; i < 3; i++)
             {
-                h._captions[i] = Label(buttons[i].transform, "Caption", 26, Color.white);
+                h._captions[i] = Label(buttons[i].transform, "Caption", 30, Color.white);
                 h._captions[i].text = caps[i];
                 var co = h._captions[i].gameObject.AddComponent<Outline>();
                 co.effectColor = Ink;
@@ -106,7 +106,6 @@ namespace DoggoToss.Presentation
 
         public void Layout(float width, float height)
         {
-            _w = width; _h = height;
             var rt = (RectTransform)transform;
             UiFactory.Place(rt, 0f, 0f, width, height);
             // The meadow covers the screen whatever its shape (it keeps its aspect and overflows the short side).
@@ -138,7 +137,6 @@ namespace DoggoToss.Presentation
             {
                 UiFactory.Place((RectTransform)buttons[i].transform, (width - rowW) / 2f + i * (round + gap), ry, round, round);
                 UiFactory.Place(_captions[i].rectTransform, -gap / 2f, round + 2f, round + gap, 40f);
-                _captions[i].fontSize = 30;
             }
 
             float cw = 210f, ch = 74f;

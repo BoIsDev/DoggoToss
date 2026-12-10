@@ -140,5 +140,65 @@ namespace DoggoToss.Tests.PlayMode
                 Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(t.rectTransform.rect.width + 1f), $"'{t.text}' fits");
             }
         }
+
+        Transform TopActive()
+        {
+            var p = Home.transform.parent;
+            for (int i = p.childCount - 1; i >= 0; i--) if (p.GetChild(i).gameObject.activeSelf) return p.GetChild(i);
+            return null;
+        }
+
+        IEnumerator PausedBattleBehindHome()
+        {
+            Home.PlayButton.onClick.Invoke();
+            _run.WavePanel.CloseTap();
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            _run.Paused = true;
+            _run.Settings.HomeButton.onClick.Invoke();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_FocusLossOnHome_DoesNotPopThePauseOverIt()
+        {
+            yield return PausedBattleBehindHome();
+            _run.SendMessage("OnApplicationFocus", false); // the notification shade / alt-tab
+            yield return null;
+            Assert.That(_run.Settings.gameObject.activeSelf, Is.False, "no RESUME popup above Home (it would resume the fight behind it)");
+            Assert.That(TopActive(), Is.SameAs(Home.transform));
+            Home.PlayButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_run.Settings.gameObject.activeSelf && _run.Settings.BattleMode, Is.True, "CONTINUE brings the pause popup back");
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_PlayingCardFromHome_ReturnsToThePausedBattleWithItsPopup()
+        {
+            yield return PausedBattleBehindHome();
+            Home.LevelsButton.onClick.Invoke();
+            yield return null;
+            _run.LevelMap.Card(1).onClick.Invoke();
+            yield return null;
+            Assert.That(Home.IsShown, Is.False);
+            Assert.That(_run.Settings.gameObject.activeSelf && _run.Settings.BattleMode, Is.True, "not a frozen battle with no way out");
+        }
+
+        [UnityTest]
+        public IEnumerator Fix_SettingsFromHome_OffersNoTutorialLevelsOrHome()
+        {
+            Home.SettingsButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_run.Settings.ReplayTutorial.gameObject.activeSelf, Is.False, "the tutorial points at the bag hidden behind Home");
+            Assert.That(_run.Settings.LevelsButton.gameObject.activeSelf, Is.False, "Home has its own LEVELS");
+            Assert.That(_run.Settings.HomeButton.gameObject.activeSelf, Is.False, "already Home");
+            _run.Settings.CloseButton.onClick.Invoke();
+            Assert.That(TopActive(), Is.SameAs(Home.transform), "Home on top again");
+            _run.Hud.SettingsButton.onClick.Invoke(); // later, in the run: the full popup again
+            Home.PlayButton.onClick.Invoke();
+            _run.Hud.SettingsButton.onClick.Invoke();
+            Assert.That(_run.Settings.HomeButton.gameObject.activeSelf, Is.True);
+        }
+
     }
 }

@@ -240,9 +240,9 @@ namespace DoggoToss.Presentation
             Settings.LevelsRequested += () => { if (_flow != null && _flow.Phase == RunPhase.Prepare) LevelMap.Show(); };
             Settings.HomeRequested += ShowHome;
             Result.HomeButton.onClick.AddListener(ShowHome);
-            LevelMap.CurrentChosen += () => Home.Hide();
+            LevelMap.CurrentChosen += () => { if (Home.IsShown) PlayFromHome(); }; // carry on with the run, popup and all
             Home = HomeScreen.Create(stage, PlayFromHome, () => LevelMap.Show(), () => { },
-                () => Settings.Show(null, canReplayTutorial: _flow != null && _flow.Phase == RunPhase.Prepare));
+                () => Settings.Show(null, canReplayTutorial: false, overHome: true));
             Home.CollectionButton.gameObject.SetActive(false); // M24 brings the collection
             Settings.RestartRequested += () => GetComponentInParent<Bootstrap>().NewRun();
             Tutorial = TutorialOverlay.Create(stage, _screen, this);
@@ -274,6 +274,7 @@ namespace DoggoToss.Presentation
         void SyncPauseSettings()
         {
             if (Settings == null) return;
+            if (Home != null && Home.IsShown) return; // review M22: no RESUME popup above Home — CONTINUE brings it back
             bool battle = _flow != null && _flow.Phase == RunPhase.Battle;
             if (_paused && battle && !Settings.gameObject.activeSelf)
                 Settings.Show(() => { if (_flow != null && _flow.Phase == RunPhase.Battle) Paused = false; }, canReplayTutorial: false, battle: true);

@@ -11,6 +11,9 @@ namespace DoggoToss.Tests.PlayMode
     [Explicit]
     public class HomeGallery
     {
+        [TearDown]
+        public void TearDown() => Bootstrap.ShowHomeOnLaunch = false;
+
         [UnityTest]
         public IEnumerator CaptureHome([Values("1080x1920", "1536x2048", "1080x2400")] string size)
         {

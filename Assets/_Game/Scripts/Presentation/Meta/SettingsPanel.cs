@@ -206,14 +206,17 @@ namespace DoggoToss.Presentation
 
         /// <param name="canReplayTutorial">Only while preparing: the hints point at Prepare-screen things.</param>
         /// <param name="battle">Opened over a running battle: it is the pause screen (RESUME / RESTART).</param>
-        public void Show(Action closed, bool canReplayTutorial = true, bool battle = false)
+        /// <param name="overHome">Opened from Home (M22): no tutorial, LEVELS or HOME (they point at things Home covers).</param>
+        public void Show(Action closed, bool canReplayTutorial = true, bool battle = false, bool overHome = false)
         {
             ReplayTutorial.interactable = canReplayTutorial;
             _closed = closed;
             BattleMode = battle;
             CloseButton.gameObject.SetActive(!battle);
             ReplayTutorial.gameObject.SetActive(!battle); // the hints point at the Prepare screen: not on the pause screen
-            LevelsButton.gameObject.SetActive(!battle); // switching level mid-battle would throw the battle away
+            LevelsButton.gameObject.SetActive(!battle && !overHome); // switching level mid-battle would throw the battle away
+            HomeButton.gameObject.SetActive(!overHome);
+            if (overHome) ReplayTutorial.gameObject.SetActive(false);
             ResumeButton.gameObject.SetActive(battle);
             RestartButton.gameObject.SetActive(battle);
             if (_lw > 0f) Layout(_lw, _lh); // the body follows its rows (pause: no Replay tutorial)
