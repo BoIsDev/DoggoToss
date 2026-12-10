@@ -41,6 +41,9 @@ namespace DoggoToss.Presentation
         /// <summary>In battle the popup is the pause screen: RESUME + RESTART instead of CLOSE.</summary>
         public Button ResumeButton { get; private set; }
         public Button RestartButton { get; private set; }
+        /// <summary>M22: back to Home (a battle stays paused behind it).</summary>
+        public Button HomeButton { get; private set; }
+        public event Action HomeRequested;
         public bool BattleMode { get; private set; }
         /// <summary>RESTART starts the run over at once (no confirm step — user's call).</summary>
         public event Action RestartRequested;
@@ -90,6 +93,11 @@ namespace DoggoToss.Presentation
             p.CloseButton = ResultPanel.PillButton(p._panel, "Close", "CLOSE", "button-green", p.Hide, out _);
             p.ResumeButton = ResultPanel.PillButton(p._panel, "Resume", "RESUME", "button-green", p.Hide, out _);
             p.RestartButton = ResultPanel.PillButton(p._panel, "Restart", "RESTART", "button-orange", p.Restart, out _);
+            p.HomeButton = UiFactory.Button("Home", p._panel, "", Color.white, p.GoHome, out var hl);
+            hl.text = "";
+            var hs = KitArt.Popup("btn-home");
+            if (hs != null) { p.HomeButton.image.sprite = hs; p.HomeButton.image.preserveAspect = true; }
+            else hl.text = "HOME";
 
             p._header = UiFactory.Image("Header", p._panel, Color.white);
             p._header.sprite = KitArt.Popup("header-settings");
@@ -189,21 +197,26 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)ReplayTutorial.transform, bw + 24f, y, bw, ButtonH * 0.9f);
             float by = lift + BodyH - Wood / 2f - ButtonH / 2f - 4f;
             UiFactory.Place((RectTransform)CloseButton.transform, (w - w * 0.5f) / 2f, by, w * 0.5f, ButtonH);
-            float half = (w - 3 * 28f) / 2f; // battle: RESUME | RESTART side by side
-            UiFactory.Place((RectTransform)ResumeButton.transform, 28f, by, half, ButtonH);
-            UiFactory.Place((RectTransform)RestartButton.transform, 28f * 2 + half, by, half, ButtonH);
+            float hb = ButtonH * 1.1f; // the round HOME button sits at the left of the bottom row
+            UiFactory.Place((RectTransform)HomeButton.transform, 24f, by - (hb - ButtonH) / 2f, hb, hb);
+            float x0 = 24f + hb + 16f, half = (w - x0 - 24f - 16f) / 2f; // battle: HOME · RESUME | RESTART
+            UiFactory.Place((RectTransform)ResumeButton.transform, x0, by, half, ButtonH);
+            UiFactory.Place((RectTransform)RestartButton.transform, x0 + half + 16f, by, half, ButtonH);
         }
 
         /// <param name="canReplayTutorial">Only while preparing: the hints point at Prepare-screen things.</param>
         /// <param name="battle">Opened over a running battle: it is the pause screen (RESUME / RESTART).</param>
-        public void Show(Action closed, bool canReplayTutorial = true, bool battle = false)
+        /// <param name="overHome">Opened from Home (M22): no tutorial, LEVELS or HOME (they point at things Home covers).</param>
+        public void Show(Action closed, bool canReplayTutorial = true, bool battle = false, bool overHome = false)
         {
             ReplayTutorial.interactable = canReplayTutorial;
             _closed = closed;
             BattleMode = battle;
             CloseButton.gameObject.SetActive(!battle);
             ReplayTutorial.gameObject.SetActive(!battle); // the hints point at the Prepare screen: not on the pause screen
-            LevelsButton.gameObject.SetActive(!battle); // switching level mid-battle would throw the battle away
+            LevelsButton.gameObject.SetActive(!battle && !overHome); // switching level mid-battle would throw the battle away
+            HomeButton.gameObject.SetActive(!overHome);
+            if (overHome) ReplayTutorial.gameObject.SetActive(false);
             ResumeButton.gameObject.SetActive(battle);
             RestartButton.gameObject.SetActive(battle);
             if (_lw > 0f) Layout(_lw, _lh); // the body follows its rows (pause: no Replay tutorial)
@@ -229,6 +242,12 @@ namespace DoggoToss.Presentation
         {
             _closed = null;
             gameObject.SetActive(false);
+        }
+
+        void GoHome()
+        {
+            HideSilently(); // a paused battle stays paused: Home's CONTINUE brings this popup back
+            HomeRequested?.Invoke();
         }
 
         void Restart()

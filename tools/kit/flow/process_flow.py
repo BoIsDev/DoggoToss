@@ -270,6 +270,56 @@ def split_enemy_slot():
 
 
 
+
+def white_key(im, light=232):
+    """Also clears white enclosed by a part (the halo's middle), not only the white touching the sheet border."""
+    out = im.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a and min(r, g, b) >= light and max(r, g, b) - min(r, g, b) < 12:
+                px[x, y] = (r, g, b, 0)
+    return out
+
+
+def cut_step4_parts():
+    """
+    M22 (step 4 UI): parts from the Flow sheets made after the approved mockups (Home A, trail map, collection).
+    raw/home_parts.png 1344x756, raw/map_parts.png 1344x756, raw/trail_bg.png 756x1344. Boxes come from the art's
+    connected parts (printed by a component scan), padded a little.
+    """
+    made = {}
+    home = cut_bg(load("home_parts.png"))
+    for name, box, longest in [
+        ("home-logo", (360, 67, 985, 391), 900), ("home-shiba", (51, 300, 362, 707), 520),
+        ("btn-levels", (459, 525, 611, 683), 200), ("btn-collection", (629, 525, 782, 684), 200),
+        ("btn-settings", (800, 525, 952, 684), 200), ("btn-home", (970, 525, 1122, 683), 200),
+        ("btn-back", (1140, 525, 1293, 683), 200),
+    ]:
+        l, t, r, b = box
+        made[name] = save(trim(home.crop((l - 6, t - 6, r + 6, b + 6))), name, longest)
+    parts = cut_bg(load("map_parts.png"))
+    for name, box, longest in [
+        ("map-plaque", (409, 40, 935, 265), 600), ("col-card", (797, 291, 1019, 524), 256),
+        ("col-card-locked", (1048, 291, 1270, 524), 256), ("col-detail", (74, 298, 762, 507), 900),
+        ("map-halo", (625, 539, 851, 702), 300), ("map-node", (91, 541, 303, 704), 240),
+        ("map-node-locked", (358, 542, 574, 705), 240), ("map-lock", (908, 575, 987, 678), 112),
+        ("map-star", (1027, 578, 1127, 676), 112), ("map-star-empty", (1152, 578, 1253, 676), 112),
+    ]:
+        l, t, r, b = box
+        im = trim(parts.crop((l - 6, t - 6, r + 6, b + 6)))
+        if name == "map-halo":
+            im = white_key(im)
+        made[name] = save(im, name, longest)
+    bg = Image.open(os.path.join(RAW, "trail_bg.png")).convert("RGB")
+    bg.save(os.path.join(OUT, "map-trail.png"))
+    for k, v in made.items():
+        print(k, v.size)
+    return made
+
+
 if __name__ == "__main__":
     main()
     split_enemy_slot()
+    cut_step4_parts()

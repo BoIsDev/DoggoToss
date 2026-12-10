@@ -48,6 +48,8 @@ namespace DoggoToss.Presentation
 
         public Button PlayAgain { get; private set; }
         public Button ViewBag { get; private set; }
+        /// <summary>M22: back to Home (its PLAY then starts the next run).</summary>
+        public Button HomeButton { get; private set; }
         public RectTransform Panel => _panel;
         public string Title => _title;
         public FontStyle TitleStyle => _wave.fontStyle;
@@ -105,6 +107,11 @@ namespace DoggoToss.Presentation
             p._fallback = FallbackText(p._panel);
 
             p.ViewBag = PillButton(p._panel, "ViewBag", "VIEW BAG", "button-orange", p.ShowBag, out p._bagLabel);
+            p.HomeButton = UiFactory.Button("Home", p._panel, "", Color.white, () => { }, out var hl);
+            hl.text = "";
+            var hs = KitArt.Popup("btn-home");
+            if (hs != null) { p.HomeButton.image.sprite = hs; p.HomeButton.image.preserveAspect = true; }
+            else hl.text = "HOME";
             // Play again lives on the root so it stays when "View bag" hides the popup (GD 9.2).
             p.PlayAgain = PillButton(dim.transform, "PlayAgain", "PLAY AGAIN", "button-green", onPlayAgain, out p._playLabel);
 
@@ -228,7 +235,11 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_footer.rectTransform, 0f, y, cw, 44f);
 
             // Buttons sit in the bottom wooden band.
-            float by = lift + BodyH - Wood / 2f - ButtonH / 2f - 4f, gap = 22f, pw = w * 0.52f, bw = w * 0.34f, left = (w - pw - bw - gap) / 2f;
+            // Bottom row: HOME (round) · PLAY AGAIN / NEXT LEVEL · VIEW BAG.
+            float hb = ButtonH * 1.1f, gap = 16f, pw = w * 0.44f, bw = w * 0.30f;
+            float by = lift + BodyH - Wood / 2f - ButtonH / 2f - 4f, row = hb + pw + bw + 2 * gap, x0 = (w - row) / 2f;
+            UiFactory.Place((RectTransform)HomeButton.transform, x0, by - (hb - ButtonH) / 2f, hb, hb);
+            float left = x0 + hb + gap;
             UiFactory.Place((RectTransform)ViewBag.transform, left + pw + gap, by, bw, ButtonH);
             _playX = left; _playY = by; _playW = pw;
             PlacePlayAgain();

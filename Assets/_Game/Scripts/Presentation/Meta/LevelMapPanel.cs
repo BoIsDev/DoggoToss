@@ -54,6 +54,8 @@ namespace DoggoToss.Presentation
 
         /// <summary>A level was picked (an opened one).</summary>
         public event Action<int> LevelChosen;
+        /// <summary>The PLAYING card was tapped: carry on with the run (M22: closes Home too).</summary>
+        public event Action CurrentChosen;
 
         public static LevelMapPanel Create(Transform parent, Func<Bootstrap> boot)
         {
@@ -216,6 +218,7 @@ namespace DoggoToss.Presentation
             AudioPlayer.Play(Sfx.Drop);
             Hide();
             if (!_cards[level - 1].Current) LevelChosen?.Invoke(level); // the PLAYING card just closes the map
+            else CurrentChosen?.Invoke();
         }
     }
 }

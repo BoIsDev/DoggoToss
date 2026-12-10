@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using DoggoToss.Presentation;
 using UnityEngine;
 
 namespace DoggoToss.Tests.PlayMode
@@ -17,9 +18,14 @@ namespace DoggoToss.Tests.PlayMode
         {
             _volume = AudioListener.volume;
             AudioListener.volume = 0f;
+            Bootstrap.ShowHomeOnLaunch = false; // M22: most tests start in the run; HomeTests turn it back on
         }
 
         [OneTimeTearDown]
-        public void Restore() => AudioListener.volume = _volume;
+        public void Restore()
+        {
+            AudioListener.volume = _volume;
+            Bootstrap.ShowHomeOnLaunch = true;
+        }
     }
 }
