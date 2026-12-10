@@ -208,7 +208,8 @@ namespace DoggoToss.Presentation
                 float rowW = inRow * slot + (inRow - 1) * Gap;
                 float sx = (pw - rowW) / 2f + c * (slot + Gap), sy = top + r * cell;
                 UiFactory.Place(_slots[i], sx, sy, slot, slot);
-                UiFactory.Place((RectTransform)_icons[i].rectTransform.parent, slot * 0.18f, slot * 0.08f, slot * 0.64f, slot * 0.64f);
+                // Inside the ring: its cream disc is ~20%–80% wide, ~13.5%–71% tall, centred at (50%, 42%) (user: the ring wraps the icon).
+                UiFactory.Place((RectTransform)_icons[i].rectTransform.parent, slot * 0.27f, slot * 0.195f, slot * 0.46f, slot * 0.46f);
                 // enemy-slot art: the chip is ~25%–76% wide with its paw at ~32%–45%: the count sits after the paw (user).
                 UiFactory.Place((RectTransform)_counts[i].transform, slot * 0.45f, slot * 0.72f, slot * 0.30f, slot * 0.21f);
                 UiFactory.Place(_newTags[i].rectTransform, slot * 0.56f, -slot * 0.1f, slot * 0.5f, slot * 0.5f);

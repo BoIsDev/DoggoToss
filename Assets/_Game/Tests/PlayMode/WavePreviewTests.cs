@@ -200,5 +200,25 @@ namespace DoggoToss.Tests.PlayMode
             }
         }
 
+
+        [UnityTest]
+        public IEnumerator EnemyIcon_StaysInsideTheWoodenRing()
+        {
+            yield return null;
+            var p = _run.WavePanel;
+            for (int i = 0; i < p.SlotCount; i++)
+            {
+                var slot = World(p.SlotRect(i));
+                var icon = World(p.IconRect(i));
+                // enemy-slot art: the cream disc inside the ring is ~20%–80% wide, ~13.5%–71% tall (user: the ring must wrap the icon).
+                float l = (icon.xMin - slot.xMin) / slot.width, r = (icon.xMax - slot.xMin) / slot.width;
+                float t = (slot.yMax - icon.yMax) / slot.height, b = (slot.yMax - icon.yMin) / slot.height;
+                Assert.That(l, Is.GreaterThanOrEqualTo(0.22f), $"slot {i} left");
+                Assert.That(r, Is.LessThanOrEqualTo(0.78f), $"slot {i} right");
+                Assert.That(t, Is.GreaterThanOrEqualTo(0.16f), $"slot {i} top");
+                Assert.That(b, Is.LessThanOrEqualTo(0.70f), $"slot {i} bottom (above the count chip)");
+            }
+        }
+
     }
 }

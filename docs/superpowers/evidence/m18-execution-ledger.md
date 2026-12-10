@@ -20,3 +20,7 @@ Suites: EditMode 436/436 (+1 explicit), PlayMode 207/207 (+8 explicit), gallerie
 - the count sits after the paw on the slot chip (45%–75% wide, chip middle line).
 Tests first, RED seen: PlaqueTitles_SitOnThePlank_NotUnderTheBone (text centre was at 47%), CountText_SitsRightOfThePawOnTheChip.
 No separate opus review: two layout constants guarded by the new tests — cost: a missed side effect elsewhere on the plaque.
+
+## M20 — user playtest: "the ring must wrap the icon"
+The enemy icon was as big as the whole ring and spilled over its rim; it now sits in the ring's cream disc (measured on enemy-slot.png:
+~20%–80% wide, ~13.5%–71% tall) at 46% of the slot. Test first, RED seen: EnemyIcon_StaysInsideTheWoodenRing.
