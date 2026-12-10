@@ -7,174 +7,198 @@ using UnityEngine.UI;
 namespace DoggoToss.Presentation
 {
     /// <summary>
-    /// M14 level map: the five levels as big wooden cards on the Flow popup body — number medallion, name, the level's
-    /// twist, best stars; locked cards are greyed with "LOCKED"; the level being played says "PLAYING". Tapping an opened
-    /// card starts it at once (like RESTART: no confirm step).
+    /// M23 level map (step 4, the Flow "trail" mockup): a full-screen meadow with a dirt path; the five levels are gold
+    /// coins along it (stone + padlock while locked), stars under the ones won, the level being played glowing with the
+    /// Shiba sitting on it. A tap selects a level — the wooden panel at the bottom gives its name and twist — and PLAY
+    /// starts it (the PLAYING level just carries on). The back arrow closes the map.
     /// </summary>
     public sealed class LevelMapPanel : MonoBehaviour
     {
         static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
-        static readonly Color Open = Color.white;
-        static readonly Color Current = new Color32(0xC8, 0xF0, 0xA8, 0xFF);
-        static readonly Color Locked = new Color32(0x9A, 0x92, 0x88, 0xFF);
-        const float BoxW = 720f, Edge = 150f, CardH = 150f, CardGap = 14f, TitleH = 120f;
+        /// <summary>Where each level sits on the trail art (fractions of the 756x1344 picture, from its top-left).</summary>
+        static readonly Vector2[] Spots = { new Vector2(0.40f, 0.735f), new Vector2(0.74f, 0.625f), new Vector2(0.46f, 0.505f), new Vector2(0.22f, 0.39f), new Vector2(0.60f, 0.275f) };
 
-        sealed class CardView
+        sealed class Node
         {
             public Button Button;
-            public Image Medal;
-            public Text Number, Name, Twist, Tag;
+            public Text Number;
+            public Image Lock, Halo;
             public Image[] Stars;
             public bool Locked, Current;
             public int Lit;
         }
 
-        readonly List<CardView> _cards = new List<CardView>();
-        RectTransform _panel, _content;
-        Image _body, _plaque, _dog;
-        Text _title;
+        readonly List<Node> _nodes = new List<Node>();
+        RectTransform _root, _detail;
+        Image _bg, _plaque, _shiba, _detailBg;
+        Text _title, _name, _twist, _playLabel;
         Func<Bootstrap> _boot;
-        float _lw, _lh;
+        float _lw, _lh, _t;
 
         public Button CloseX { get; private set; }
-        public RectTransform Panel => _panel;
+        public Button PlayButton { get; private set; }
+        public RectTransform Panel => _root;
         public RectTransform TitleRect => _title.rectTransform;
-        public int CardCount => _cards.Count;
-        public Button Card(int level) => _cards[level - 1].Button;
-        public bool IsLocked(int level) => _cards[level - 1].Locked;
-        public bool IsCurrent(int level) => _cards[level - 1].Current;
-        public int StarsLit(int level) => _cards[level - 1].Lit;
+        public int CardCount => _nodes.Count;
+        public Button Card(int level) => _nodes[level - 1].Button;
+        public bool IsLocked(int level) => _nodes[level - 1].Locked;
+        public bool IsCurrent(int level) => _nodes[level - 1].Current;
+        public int StarsLit(int level) => _nodes[level - 1].Lit;
+        public int Selected { get; private set; } = 1;
+        public string DetailName => _name.text;
 
-        /// <summary>The texts on a card (tests check that each one fits its box).</summary>
-        public Text[] Texts(int level)
-        {
-            var c = _cards[level - 1];
-            return new[] { c.Number, c.Name, c.Twist, c.Tag };
-        }
+        /// <summary>The texts the selected level shows (its number on the node, its name and twist in the panel).</summary>
+        public Text[] Texts(int level) => level == Selected
+            ? new[] { _nodes[level - 1].Number, _name, _twist, _playLabel }
+            : new[] { _nodes[level - 1].Number };
 
-        /// <summary>A level was picked (an opened one).</summary>
+        /// <summary>PLAY on another opened level.</summary>
         public event Action<int> LevelChosen;
-        /// <summary>The PLAYING card was tapped: carry on with the run (M22: closes Home too).</summary>
+        /// <summary>PLAY on the PLAYING level: carry on with the run (closes Home too).</summary>
         public event Action CurrentChosen;
 
         public static LevelMapPanel Create(Transform parent, Func<Bootstrap> boot)
         {
-            var dim = UiFactory.Image("LevelMap", parent, new Color(0f, 0f, 0f, 0.55f), raycast: true);
-            UiFactory.Stretch((RectTransform)dim.transform);
-            var p = dim.gameObject.AddComponent<LevelMapPanel>();
+            var root = UiFactory.Rect("LevelMap", parent);
+            var p = root.gameObject.AddComponent<LevelMapPanel>();
+            p._root = root;
             p._boot = boot;
-            p._panel = UiFactory.Rect("Panel", dim.transform);
-            p._body = UiFactory.Image("Body", p._panel, ItemPalette.Background, raycast: true);
-            UiSkin.Sliced(p._body, KitArt.Popup("body"), Edge);
-            p._content = UiFactory.Rect("Content", p._panel);
-            for (int level = 1; level <= Levels.Count; level++) p._cards.Add(p.MakeCard(level));
+            p._bg = UiFactory.Image("Trail", root, new Color32(0x9C, 0xD8, 0x6A, 0xFF), raycast: true);
+            p._bg.sprite = KitArt.Popup("map-trail");
+            for (int level = 1; level <= Levels.Count; level++) p._nodes.Add(p.MakeNode(level));
+            p._shiba = Art(root, "Shiba", "home-shiba");
 
-            p._plaque = UiFactory.Image("Plaque", p._panel, new Color32(0xF0, 0x8A, 0x2E, 0xFF));
-            p._plaque.sprite = KitArt.Popup("wave-plaque");
-            p._plaque.raycastTarget = false;
-            p._dog = UiFactory.Image("Dog", p._panel, Color.white);
-            p._dog.sprite = KitArt.Popup("wave-dog");
-            p._dog.preserveAspect = true;
-            p._dog.enabled = p._dog.sprite != null;
-            p._dog.raycastTarget = false;
-            p._title = UiFactory.Text("Title", p._plaque.transform, "LEVELS", 56, TextAnchor.MiddleCenter, Color.white);
-            p._title.fontStyle = FontStyle.Bold;
-            p._title.raycastTarget = false;
-            var o = p._title.gameObject.AddComponent<Outline>();
-            o.effectColor = Ink;
-            o.effectDistance = new Vector2(3f, -3f);
-            UiFactory.Stretch(p._title.rectTransform);
+            p._plaque = Art(root, "Plaque", "map-plaque");
+            p._title = Bold(p._plaque.transform, "Title", 58, Color.white);
+            p._title.text = "LEVELS";
+            Outlined(p._title, 3f);
 
-            p.CloseX = UiFactory.Button("CloseX", p._panel, "", Color.white, p.Hide, out var xl);
-            xl.text = "";
-            var xs = KitArt.Popup("close");
-            if (xs != null) { p.CloseX.image.sprite = xs; p.CloseX.image.preserveAspect = true; }
-            else xl.text = "X";
-            dim.gameObject.SetActive(false);
+            p.CloseX = UiFactory.Button("Back", root, "", Color.white, p.Hide, out var bl);
+            bl.text = "";
+            var bs = KitArt.Popup("btn-back");
+            if (bs != null) { p.CloseX.image.sprite = bs; p.CloseX.image.preserveAspect = true; }
+            else bl.text = "<";
+
+            p._detail = UiFactory.Rect("Detail", root);
+            p._detailBg = UiFactory.Image("Bg", p._detail, ItemPalette.Background, raycast: true);
+            var ds = KitArt.Popup("col-detail");
+            if (ds != null) UiSkin.Sliced(p._detailBg, ds, 40f);
+            UiFactory.Stretch(p._detailBg.rectTransform);
+            p._name = Bold(p._detail, "Name", 44, Ink);
+            p._name.alignment = TextAnchor.MiddleLeft;
+            p._twist = Bold(p._detail, "Twist", 28, new Color32(0x7A, 0x52, 0x30, 0xFF));
+            p._twist.fontStyle = FontStyle.Normal;
+            p._twist.alignment = TextAnchor.UpperLeft;
+            p._twist.horizontalOverflow = HorizontalWrapMode.Wrap;
+            p.PlayButton = ResultPanel.PillButton(p._detail, "Play", "PLAY", "button-green", p.Play, out p._playLabel);
+            root.gameObject.SetActive(false);
             return p;
         }
 
-        static Text Label(Transform parent, string name, int size, TextAnchor align)
+        static Image Art(Transform parent, string name, string sprite)
         {
-            var t = UiFactory.Text(name, parent, "", size, align, Ink);
+            var img = UiFactory.Image(name, parent, Color.white);
+            img.sprite = KitArt.Popup(sprite);
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            img.enabled = img.sprite != null;
+            return img;
+        }
+
+        static Text Bold(Transform parent, string name, int size, Color color)
+        {
+            var t = UiFactory.Text(name, parent, "", size, TextAnchor.MiddleCenter, color);
             t.fontStyle = FontStyle.Bold;
             t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
             return t;
         }
 
-        CardView MakeCard(int level)
+        static void Outlined(Text t, float d)
         {
-            var c = new CardView();
-            c.Button = UiFactory.Button("Level" + level, _content, "", Open, () => Choose(level), out var bl);
-            bl.text = "";
-            UiSkin.Sliced(c.Button.image, KitArt.Gui(KitGui.Plaque), 28f);
-            var t = c.Button.transform;
-            c.Medal = UiFactory.Image("Medal", t, new Color32(0xF0, 0x8A, 0x2E, 0xFF));
-            c.Medal.sprite = UiFactory.Circle;
-            c.Medal.raycastTarget = false;
-            c.Number = Label(c.Medal.transform, "Number", 52, TextAnchor.MiddleCenter);
-            c.Number.color = Color.white;
-            c.Number.text = level.ToString();
-            var no = c.Number.gameObject.AddComponent<Outline>();
-            no.effectColor = Ink;
-            no.effectDistance = new Vector2(2f, -2f);
-            c.Name = Label(t, "Name", 34, TextAnchor.MiddleLeft);
-            c.Name.horizontalOverflow = HorizontalWrapMode.Overflow; // one line; LevelFlowTests checks it fits
-            c.Name.text = Levels.Name(level);
-            c.Twist = Label(t, "Twist", 23, TextAnchor.UpperLeft);
-            c.Twist.fontStyle = FontStyle.Normal;
-            c.Twist.horizontalOverflow = HorizontalWrapMode.Wrap;
-            c.Twist.text = Levels.Twist(level);
-            c.Stars = new Image[3];
-            for (int i = 0; i < 3; i++)
-            {
-                c.Stars[i] = UiFactory.Image("Star" + i, t, Color.white);
-                c.Stars[i].preserveAspect = true;
-                c.Stars[i].raycastTarget = false;
-            }
-            c.Tag = Label(t, "Tag", 24, TextAnchor.MiddleCenter);
-            return c;
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = Ink;
+            o.effectDistance = new Vector2(d, -d);
         }
 
-        public float BodyHeight => 2 * Edge + 20f + Levels.Count * CardH + (Levels.Count - 1) * CardGap;
+        Node MakeNode(int level)
+        {
+            var n = new Node();
+            n.Halo = Art(_root, "Halo" + level, "map-halo");
+            n.Button = UiFactory.Button("Level" + level, _root, "", Color.white, () => Choose(level), out var l);
+            l.text = "";
+            n.Button.image.preserveAspect = true;
+            n.Number = Bold(n.Button.transform, "Number", 64, Color.white);
+            n.Number.text = level.ToString();
+            Outlined(n.Number, 3f);
+            n.Lock = Art(n.Button.transform, "Lock", "map-lock");
+            n.Stars = new Image[3];
+            for (int i = 0; i < 3; i++) n.Stars[i] = Art(n.Button.transform, "Star" + i, "map-star");
+            return n;
+        }
 
         public void Layout(float width, float height)
         {
             _lw = width; _lh = height;
-            float bodyH = BodyHeight;
-            float w = Mathf.Min(width - 2 * LayoutMath.Margin, BoxW);
-            float lift = TitleH * 0.6f, total = lift + bodyH;
-            float scale = Mathf.Min(1f, (height - 2 * LayoutMath.Margin) / total);
-            _panel.localScale = new Vector3(scale, scale, 1f);
-            UiFactory.Place(_panel, (width - w * scale) / 2f, Mathf.Max(LayoutMath.Margin, (height - total * scale) / 2f), w, total);
-            UiFactory.Place(_body.rectTransform, 0f, lift, w, bodyH);
-            float pw = w * 0.56f;
-            UiFactory.Place(_plaque.rectTransform, (w - pw) / 2f, 0f, pw, TitleH);
-            WavePreviewPanel.OnPlank(_title.rectTransform, TitleH); // under the bone, on the plank
-            UiFactory.Place(_dog.rectTransform, (w - pw) / 2f - 70f, 4f, 112f, 112f);
-            UiFactory.Place((RectTransform)CloseX.transform, w - 96f, lift - 40f, 104f, 104f);
+            UiFactory.Place(_root, 0f, 0f, width, height);
+            var ts = _bg.sprite;
+            float aspect = ts != null ? ts.rect.width / ts.rect.height : 0.5625f;
+            float bw = Mathf.Max(width, height * aspect), bh = bw / aspect, bx = (width - bw) / 2f;
+            UiFactory.Place(_bg.rectTransform, bx, 0f, bw, bh);
 
-            float cw = w - 96f, y = 0f;
-            UiFactory.Place(_content, 48f, lift + Edge + 10f, cw, bodyH - 2 * Edge - 20f);
-            const float starsW = 156f, medal = 100f, textX = 24f + medal + 18f;
-            float textW = cw - textX - starsW - 20f;
-            foreach (var c in _cards)
+            float m = LayoutMath.Margin;
+            float back = Mathf.Min(130f, width * 0.13f);
+            UiFactory.Place((RectTransform)CloseX.transform, m, m, back, back);
+            float pw = Mathf.Min(width * 0.58f, 560f), ph = pw * 233f / 534f;
+            UiFactory.Place(_plaque.rectTransform, (width - pw) / 2f, m, pw, ph);
+            WavePreviewPanel.OnPlank(_title.rectTransform, ph);
+
+            float dh = Mathf.Min(300f, height * 0.17f), dw = width - 2 * m;
+            UiFactory.Place(_detail, m, height - m - dh, dw, dh);
+            float playW = Mathf.Min(dw * 0.34f, 320f), pad = 66f; // inside the wooden border
+            UiFactory.Place((RectTransform)PlayButton.transform, dw - pad - playW, (dh - 104f) / 2f, playW, 104f);
+            float tw = dw - 2 * pad - playW - 20f;
+            UiFactory.Place(_name.rectTransform, pad, dh * 0.16f, tw, dh * 0.3f);
+            UiFactory.Place(_twist.rectTransform, pad, dh * 0.48f, tw, dh * 0.42f);
+
+            float node = Mathf.Min(220f, width * 0.22f, height * 0.16f), nh = node * 171f / 220f;
+            // On the path where the screen is tall enough; on short screens squeezed (in order) between the title and the panel.
+            float topY = Mathf.Max(m + ph + nh * 0.5f, Spots[4].y * bh), bottomY = Mathf.Min(height - m - dh - nh * 0.5f - node * 0.32f, Spots[0].y * bh);
+            for (int i = 0; i < _nodes.Count; i++)
             {
-                UiFactory.Place((RectTransform)c.Button.transform, 0f, y, cw, CardH);
-                UiFactory.Place(c.Medal.rectTransform, 24f, (CardH - medal) / 2f, medal, medal);
-                UiFactory.Stretch(c.Number.rectTransform);
-                UiFactory.Place(c.Name.rectTransform, textX, 16f, textW, 48f);
-                UiFactory.Place(c.Twist.rectTransform, textX, 66f, textW, CardH - 66f - 12f);
-                float sx = cw - starsW - 14f;
-                for (int i = 0; i < 3; i++) UiFactory.Place(c.Stars[i].rectTransform, sx + i * 52f, 28f, 48f, 48f);
-                UiFactory.Place(c.Tag.rectTransform, sx - 6f, 84f, starsW + 12f, 40f);
-                y += CardH + CardGap;
+                var n = _nodes[i];
+                // The trail picture is top-aligned and may overflow sideways: place on it, then clamp to the screen.
+                float cx = Mathf.Clamp(bx + Spots[i].x * bw, node / 2f + m, width - node / 2f - m);
+                float cy = Mathf.Lerp(bottomY, topY, (Spots[0].y - Spots[i].y) / (Spots[0].y - Spots[4].y));
+                UiFactory.Place((RectTransform)n.Button.transform, cx - node / 2f, cy - nh / 2f, node, nh);
+                UiFactory.Place(n.Halo.rectTransform, cx - node * 0.75f, cy - nh * 0.62f, node * 1.5f, nh * 1.4f);
+                UiFactory.Place(n.Number.rectTransform, 0f, -nh * 0.06f, node, nh * 0.8f);
+                UiFactory.Place(n.Lock.rectTransform, node * 0.62f, nh * 0.44f, node * 0.36f, node * 0.42f);
+                float st = node * 0.28f;
+                for (int s = 0; s < 3; s++)
+                    UiFactory.Place(n.Stars[s].rectTransform, node / 2f - 1.5f * st + s * st, nh - st * 0.15f + (s == 1 ? st * 0.12f : 0f), st, st);
             }
+            PlaceShiba();
+        }
+
+        void PlaceShiba()
+        {
+            int cur = -1;
+            for (int i = 0; i < _nodes.Count; i++) if (_nodes[i].Current) cur = i;
+            _shiba.gameObject.SetActive(cur >= 0 && _shiba.sprite != null);
+            if (cur < 0) return;
+            var b = (RectTransform)_nodes[cur].Button.transform;
+            float sw = b.sizeDelta.x * 0.62f, sh = sw * 417f / 321f;
+            UiFactory.Place(_shiba.rectTransform, b.anchoredPosition.x + b.sizeDelta.x * 0.19f, -b.anchoredPosition.y - sh * 0.78f, sw, sh);
+            _shiba.transform.SetAsLastSibling();
+            _detail.SetAsLastSibling();
         }
 
         public void Show()
         {
             Render();
+            var boot = _boot();
+            Select(boot.Level <= boot.Settings.UnlockedLevel ? boot.Level : 1);
             if (_lw > 0f) Layout(_lw, _lh);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
@@ -186,39 +210,64 @@ namespace DoggoToss.Presentation
         {
             var boot = _boot();
             var s = boot.Settings;
-            for (int level = 1; level <= _cards.Count; level++)
+            for (int level = 1; level <= _nodes.Count; level++)
             {
-                var c = _cards[level - 1];
-                c.Locked = level > s.UnlockedLevel;
-                c.Current = !c.Locked && level == boot.Level;
-                c.Lit = c.Locked ? 0 : s.BestStars(level);
-                c.Button.image.color = c.Locked ? Locked : c.Current ? Current : Open;
-                c.Medal.color = c.Locked ? new Color32(0x8A, 0x80, 0x76, 0xFF) : new Color32(0xF0, 0x8A, 0x2E, 0xFF);
+                var n = _nodes[level - 1];
+                n.Locked = level > s.UnlockedLevel;
+                n.Current = !n.Locked && level == boot.Level;
+                n.Lit = n.Locked ? 0 : s.BestStars(level);
+                var sprite = KitArt.Popup(n.Locked ? "map-node-locked" : "map-node");
+                if (sprite != null) { n.Button.image.sprite = sprite; n.Button.image.color = Color.white; }
+                else n.Button.image.color = n.Locked ? new Color32(0x9A, 0x92, 0x88, 0xFF) : new Color32(0xF2, 0xB8, 0x2E, 0xFF);
+                n.Number.color = n.Locked ? new Color32(0xE8, 0xE4, 0xDE, 0xFF) : Color.white;
+                n.Lock.gameObject.SetActive(n.Locked && n.Lock.sprite != null);
+                n.Halo.gameObject.SetActive(n.Current && n.Halo.sprite != null);
                 for (int i = 0; i < 3; i++)
                 {
-                    c.Stars[i].sprite = KitArt.Popup(i < c.Lit ? "star" : "star-empty");
-                    c.Stars[i].enabled = !c.Locked && c.Stars[i].sprite != null;
+                    n.Stars[i].sprite = KitArt.Popup(i < n.Lit ? "map-star" : "map-star-empty");
+                    n.Stars[i].gameObject.SetActive(!n.Locked && n.Stars[i].sprite != null);
                 }
-                c.Tag.text = c.Locked ? "LOCKED" : c.Current ? "PLAYING" : c.Lit > 0 ? "" : "NEW!";
-                c.Tag.color = c.Current ? new Color32(0x2E, 0x8B, 0x2E, 0xFF) : Ink;
-                c.Twist.text = c.Locked ? $"Win level {level - 1} to open" : Levels.Twist(level);
             }
+        }
+
+        void Select(int level)
+        {
+            Selected = level;
+            var n = _nodes[level - 1];
+            _name.text = Levels.Name(level);
+            _twist.text = Levels.Twist(level);
+            _playLabel.text = n.Current ? "CONTINUE" : "PLAY";
         }
 
         void Choose(int level)
         {
-            if (_cards[level - 1].Locked)
+            if (_nodes[level - 1].Locked)
             {
                 AudioPlayer.Play(Sfx.Invalid);
                 var tweens = GetComponentInParent<Tweener>();
                 if (tweens != null && !Juice.ReduceMotion) // a little "no" bump
-                    tweens.Scale((RectTransform)_cards[level - 1].Button.transform, 0.94f, 1f, 0.22f, Ease.OutBack, centered: true);
+                    tweens.Scale((RectTransform)_nodes[level - 1].Button.transform, 0.9f, 1f, 0.22f, Ease.OutBack, centered: true);
                 return;
             }
+            AudioPlayer.Play(Sfx.Pick);
+            Select(level);
+        }
+
+        void Play()
+        {
             AudioPlayer.Play(Sfx.Drop);
             Hide();
-            if (!_cards[level - 1].Current) LevelChosen?.Invoke(level); // the PLAYING card just closes the map
-            else CurrentChosen?.Invoke();
+            if (_nodes[Selected - 1].Current) CurrentChosen?.Invoke();
+            else LevelChosen?.Invoke(Selected);
+        }
+
+        void Update()
+        {
+            if (Juice.ReduceMotion) return;
+            _t += Time.unscaledDeltaTime;
+            float s = 1f + 0.06f * Mathf.Sin(_t * 3f); // the current level's halo breathes
+            for (int i = 0; i < _nodes.Count; i++)
+                if (_nodes[i].Current) _nodes[i].Halo.rectTransform.localScale = new Vector3(s, s, 1f);
         }
     }
 }

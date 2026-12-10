@@ -46,6 +46,9 @@ namespace DoggoToss.Tests.PlayMode
             yield return new WaitForSecondsRealtime(0.3f);
             bot.Screenshot("level-map-all-open");
             run.LevelMap.Card(5).onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.2f);
+            bot.Screenshot("level-map-L5-selected");
+            run.LevelMap.PlayButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.5f);
             bot.Screenshot("level5-start-banner");
             yield return new WaitForSecondsRealtime(3f);

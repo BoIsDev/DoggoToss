@@ -4,6 +4,7 @@ screenshot docs/superpowers/evidence/m14/03-level2-start-banner.png
 screenshot docs/superpowers/evidence/m14/04-level2-prepare.png
 screenshot docs/superpowers/evidence/m14/05-level-map-3-open.png
 screenshot docs/superpowers/evidence/m14/06-level-map-all-open.png
-screenshot docs/superpowers/evidence/m14/07-level5-start-banner.png
-screenshot docs/superpowers/evidence/m14/08-level5-battle.png
-screenshot docs/superpowers/evidence/m14/09-level5-victory.png
+screenshot docs/superpowers/evidence/m14/07-level-map-L5-selected.png
+screenshot docs/superpowers/evidence/m14/08-level5-start-banner.png
+screenshot docs/superpowers/evidence/m14/09-level5-battle.png
+screenshot docs/superpowers/evidence/m14/10-level5-victory.png

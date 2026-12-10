@@ -147,7 +147,7 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator LevelMap_LockedLevelsStayShut_OpenedOnesStartAtOnce()
+        public IEnumerator LevelMap_LockedNodesStayShut_OpenedOnesSelect_PlayStartsThem()
         {
             _boot.Settings.Unlock(2);
             _boot.Settings.RecordStars(1, 3);
@@ -159,13 +159,19 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.LevelMap.IsLocked(3), Is.True);
             Assert.That(_run.LevelMap.StarsLit(1), Is.EqualTo(3));
             Assert.That(_run.LevelMap.IsCurrent(1), Is.True, "the level being played is marked");
+            Assert.That(_run.LevelMap.Selected, Is.EqualTo(1), "opens on the level being played");
             _run.LevelMap.Card(3).onClick.Invoke();
             yield return null;
-            Assert.That(_boot.Level, Is.EqualTo(1), "a locked card does nothing");
-            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.True);
+            Assert.That(_run.LevelMap.Selected, Is.EqualTo(1), "a locked node does nothing");
+            Assert.That(_boot.Level, Is.EqualTo(1));
             _run.LevelMap.Card(2).onClick.Invoke();
             yield return null;
-            Assert.That(_boot.Level, Is.EqualTo(2));
+            Assert.That(_run.LevelMap.Selected, Is.EqualTo(2), "M23 (trail map): a tap selects…");
+            Assert.That(_run.LevelMap.DetailName, Is.EqualTo(Levels.Name(2)), "…and the panel tells what it is");
+            Assert.That(_run.LevelMap.gameObject.activeSelf, Is.True);
+            _run.LevelMap.PlayButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_boot.Level, Is.EqualTo(2), "PLAY starts it");
             Assert.That(_run.LevelMap.gameObject.activeSelf, Is.False);
             Assert.That(_boot.Flow.Wave, Is.EqualTo(1));
         }
@@ -177,6 +183,8 @@ namespace DoggoToss.Tests.PlayMode
             _run.LevelMap.Show();
             yield return null;
             for (int level = 1; level <= Levels.Count; level++)
+            {
+                _run.LevelMap.Card(level).onClick.Invoke(); // the detail panel shows this level's name and twist
                 foreach (var t in _run.LevelMap.Texts(level))
                 {
                     var r = t.rectTransform.rect;
@@ -184,6 +192,7 @@ namespace DoggoToss.Tests.PlayMode
                         Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(r.width + 1f), $"L{level} '{t.text}' too wide");
                     Assert.That(t.preferredHeight, Is.LessThanOrEqualTo(r.height + 1f), $"L{level} '{t.text}' too tall");
                 }
+            }
             var corners = new Vector3[4];
             var stage = new Vector3[4];
             _run.LevelMap.Panel.GetWorldCorners(corners);
@@ -210,6 +219,7 @@ namespace DoggoToss.Tests.PlayMode
             _run.LevelMap.Show();
             yield return null;
             _run.LevelMap.Card(1).onClick.Invoke();
+            _run.LevelMap.PlayButton.onClick.Invoke();
             yield return null;
             Assert.That(_run.LevelMap.gameObject.activeSelf, Is.False);
             Assert.That(_boot.Flow, Is.SameAs(flow), "the run in progress is kept");
@@ -245,5 +255,30 @@ namespace DoggoToss.Tests.PlayMode
             StringAssert.Contains(Levels.Twist(2), run.LevelBanner.Caption);
             Assert.That(run.LevelBanner.TextHeight, Is.LessThanOrEqualTo(run.LevelBanner.Box.rect.height - 8f), "three lines inside the ribbon");
         }
+
+        [UnityTest]
+        public IEnumerator TrailMap_NodesSitOnThePath_InOrderUpTheScreen_ClearOfThePanel()
+        {
+            _boot.Settings.Unlock(Levels.Count);
+            _run.LevelMap.Show();
+            yield return null;
+            var panel = World((RectTransform)_run.LevelMap.PlayButton.transform.parent);
+            float prevY = float.MinValue;
+            for (int level = 1; level <= Levels.Count; level++)
+            {
+                var node = World((RectTransform)_run.LevelMap.Card(level).transform);
+                Assert.That(node.center.y, Is.GreaterThan(prevY), $"L{level} above L{level - 1} (the path climbs)");
+                prevY = node.center.y;
+                Assert.That(node.Overlaps(panel), Is.False, $"L{level} clear of the detail panel");
+            }
+        }
+
+        static Rect World(RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            return new Rect(c[0].x, c[0].y, c[2].x - c[0].x, c[2].y - c[0].y);
+        }
+
     }
 }

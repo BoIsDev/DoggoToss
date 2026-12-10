@@ -76,6 +76,7 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.LevelMap.gameObject.activeSelf, Is.True);
             Assert.That(_run.LevelMap.transform.GetSiblingIndex(), Is.GreaterThan(Home.transform.GetSiblingIndex()), "over Home");
             _run.LevelMap.Card(2).onClick.Invoke();
+            _run.LevelMap.PlayButton.onClick.Invoke();
             yield return null;
             Assert.That(_boot.Level, Is.EqualTo(2));
             Assert.That(Home.IsShown, Is.False, "straight into the chosen level");
@@ -179,6 +180,7 @@ namespace DoggoToss.Tests.PlayMode
             Home.LevelsButton.onClick.Invoke();
             yield return null;
             _run.LevelMap.Card(1).onClick.Invoke();
+            _run.LevelMap.PlayButton.onClick.Invoke();
             yield return null;
             Assert.That(Home.IsShown, Is.False);
             Assert.That(_run.Settings.gameObject.activeSelf && _run.Settings.BattleMode, Is.True, "not a frozen battle with no way out");
