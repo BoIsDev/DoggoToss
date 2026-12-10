@@ -25,6 +25,8 @@ namespace DoggoToss.Presentation
             public Image Icon;
             public Text Name;
             public Outline Glow;
+            public Text Question;
+            public Image Lock;
             public char Code;
             public bool Known;
         }
@@ -33,11 +35,16 @@ namespace DoggoToss.Presentation
         Image _bg, _board, _plaque, _track, _fill, _detailBg, _detailIcon;
         Text _title, _found, _dName, _dText, _dStats;
         RectTransform _detail, _inner, _detailInner;
+        Image _peek, _paw, _detailTag, _ring, _statsPill, _backIcon;
+        Text _detailTagText, _backLabel, _menuLabel;
         int _selected;
         Func<Bootstrap> _boot;
         float _w, _h;
 
         public Button BackButton { get; private set; }
+        /// <summary>M25 (mockup): ◀ BACK and MAIN MENU under the board (both return to Home: the collection opens from there).</summary>
+        public Button BackPill { get; private set; }
+        public Button MainMenuButton { get; private set; }
         public bool IsShown => gameObject.activeSelf;
         public int CardCount => _cards.Count;
         public Button Card(int i) => _cards[i].Button;
@@ -61,26 +68,29 @@ namespace DoggoToss.Presentation
             var root = UiFactory.Rect("Collection", parent);
             var c = root.gameObject.AddComponent<CollectionScreen>();
             c._boot = boot;
-            c._bg = UiFactory.Image("Meadow", root, new Color32(0x9C, 0xD8, 0x6A, 0xFF), raycast: true);
-            c._bg.sprite = KitArt.Meadow;
+            c._bg = UiFactory.Image("Meadow", root, Color.white, raycast: true) /* white: a tint would dye the art (M25: the sky came out green) */;
+            c._bg.sprite = KitArt.Popup("home-bg") ?? KitArt.Meadow;
             c._board = UiFactory.Image("Board", root, ItemPalette.Background);
             var bs = KitArt.Popup("body");
             if (bs != null) UiSkin.Sliced(c._board, bs, 150f);
             c._inner = UiFactory.Rect("Inner", root);
-            c._plaque = Art(root, "Plaque", "map-plaque");
-            c._title = Bold(c._plaque.transform, "Title", 52, Color.white);
+            c._plaque = Art(root, "Plaque", "bone-banner"); // the mockup's cream bone banner with gears
+            if (c._plaque.sprite == null) { c._plaque.sprite = KitArt.Popup("map-plaque"); c._plaque.enabled = c._plaque.sprite != null; }
+            c._title = Bold(c._plaque.transform, "Title", 52, new Color32(0xE2, 0x55, 0x2A, 0xFF));
             c._title.text = "COLLECTION";
             Outlined(c._title, 3f);
+            c._peek = Art(root, "Shiba", "home-shiba"); // peeking over the banner's right end
             c.BackButton = UiFactory.Button("Back", root, "", Color.white, () => { c.Hide(); back(); }, out var bl);
             bl.text = "";
-            var backs = KitArt.Popup("btn-back");
+            var backs = KitArt.Popup("btn-back-green") ?? KitArt.Popup("btn-back");
             if (backs != null) { c.BackButton.image.sprite = backs; c.BackButton.image.preserveAspect = true; }
             else bl.text = "<";
 
             c._track = UiFactory.Image("Track", root, new Color32(0x7A, 0x52, 0x30, 0xFF));
             UiSkin.Sliced(c._track, KitArt.Gui(KitGui.HpTrack), 22f);
-            c._fill = UiFactory.Image("Fill", c._track.transform, new Color32(0x6C, 0xC0, 0x3C, 0xFF));
+            c._fill = UiFactory.Image("Fill", c._track.transform, new Color32(0xF2, 0xA0, 0x2E, 0xFF)); // orange, as in the mockup
             c._found = Bold(root, "Found", 34, Ink);
+            c._paw = Art(c._track.transform, "Paw", "paw-marker"); // rides on the end of the fill
 
             c._detail = UiFactory.Rect("Detail", root);
             c._detailBg = UiFactory.Image("Bg", c._detail, ItemPalette.Background, raycast: true);
@@ -88,6 +98,8 @@ namespace DoggoToss.Presentation
             if (ds != null) UiSkin.Sliced(c._detailBg, ds, 40f);
             UiFactory.Stretch(c._detailBg.rectTransform);
             c._detailInner = UiFactory.Rect("Inner", c._detail);
+            c._ring = Art(c._detail, "Ring", "col-card"); // the portrait's frame (same wooden card as the grid)
+            c._ring.preserveAspect = false;
             var dholder = UiFactory.Rect("IconHolder", c._detail); // the holder keeps the place; the icon mirrors about its centre
             c._detailIcon = UiFactory.Image("Icon", dholder, Color.white);
             UiFactory.Stretch(c._detailIcon.rectTransform);
@@ -99,9 +111,21 @@ namespace DoggoToss.Presentation
             c._dText.fontStyle = FontStyle.Normal;
             c._dText.alignment = TextAnchor.UpperLeft;
             c._dText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            c._statsPill = UiFactory.Image("StatsPill", c._detail, new Color32(0xF6, 0xE7, 0xC8, 0xFF));
+            var sp = KitArt.Popup("cream-pill");
+            if (sp != null) UiSkin.Sliced(c._statsPill, sp, 34f);
             c._dStats = Bold(c._detail, "Stats", 25, Ink);
             c._dStats.alignment = TextAnchor.MiddleLeft;
             c._dStats.horizontalOverflow = HorizontalWrapMode.Wrap;
+            c._detailTag = UiFactory.Image("Tag", c._detail, new Color32(0xF6, 0xE7, 0xC8, 0xFF)); // "MONSTER DETAIL" on the top edge
+            if (sp != null) UiSkin.Sliced(c._detailTag, sp, 34f);
+            c._detailTagText = Bold(c._detailTag.transform, "Text", 28, Ink);
+            c._detailTagText.text = "MONSTER DETAIL";
+            UiFactory.Stretch(c._detailTagText.rectTransform);
+            c.BackPill = ResultPanel.PillButton(root, "BackPill", "BACK", "button-green", () => { c.Hide(); back(); }, out c._backLabel);
+            c._backIcon = Art(c.BackPill.transform, "Arrow", "icon-play");
+            c._backIcon.rectTransform.localScale = new Vector3(-1f, 1f, 1f); // ◀
+            c.MainMenuButton = ResultPanel.PillButton(root, "MainMenu", "MAIN MENU", "button-orange", () => { c.Hide(); back(); }, out c._menuLabel);
             root.gameObject.SetActive(false);
             return c;
         }
@@ -158,6 +182,12 @@ namespace DoggoToss.Presentation
                 cv.Glow.effectColor = new Color32(0xFF, 0xD2, 0x2E, 0xFF);
                 cv.Glow.effectDistance = new Vector2(7f, -7f);
                 cv.Glow.enabled = false;
+                cv.Question = Bold(cv.Button.transform, "Question", 72, new Color(1f, 0.95f, 0.85f, 0.95f)); // "?" over an unknown one
+                cv.Question.text = "?";
+                var qo = cv.Question.gameObject.AddComponent<Outline>();
+                qo.effectColor = Ink;
+                qo.effectDistance = new Vector2(3f, -3f);
+                cv.Lock = Art(cv.Button.transform, "Lock", "map-lock");
                 _cards.Add(cv);
             }
             _detail.SetAsLastSibling();
@@ -173,22 +203,28 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_bg.rectTransform, (width - bw) / 2f, 0f, bw, bh);
 
             float m = LayoutMath.Margin;
-            float back = Mathf.Min(130f, width * 0.13f);
-            UiFactory.Place((RectTransform)BackButton.transform, m, m, back, back);
-            float pw = Mathf.Min(width * 0.62f, 600f), ph = pw * 233f / 534f;
-            UiFactory.Place(_plaque.rectTransform, (width - pw) / 2f, m, pw, ph);
-            WavePreviewPanel.OnPlank(_title.rectTransform, ph);
+            float pw = Mathf.Min(width * 0.7f, 680f), ph = pw * 117f / 417f;
+            UiFactory.Place(_plaque.rectTransform, (width - pw) / 2f, m + 10f, pw, ph);
+            UiFactory.Place(_title.rectTransform, pw * 0.14f, ph * 0.12f, pw * 0.72f, ph * 0.76f);
+            _title.fontSize = Mathf.RoundToInt(ph * 0.4f);
+            while (_title.fontSize > 14 && _title.preferredWidth > pw * 0.7f) _title.fontSize -= 2; // inside the bone, clear of the gears
+            float pk = ph * 1.25f, pkw = pk * 321f / 417f; // the Shiba sits on the banner's right end, all of it on screen
+            UiFactory.Place(_peek.rectTransform, Mathf.Min(width - m - pkw, (width + pw) / 2f - pkw * 0.7f), Mathf.Max(2f, m + 10f + ph * 0.55f - pk), pkw, pk);
 
-            float boardTop = m + ph - 10f, dh = Mathf.Min(320f, height * 0.18f), boardBottom = height - m - dh - 16f;
+            float btnH = Mathf.Min(100f, height * 0.06f), dh = Mathf.Min(300f, height * 0.16f);
+            float buttonsY = height - m - btnH, detailY = buttonsY - 18f - dh;
+            float boardTop = m + ph + 6f, boardBottom = detailY - 30f;
             UiFactory.Place(_board.rectTransform, m, boardTop, width - 2 * m, boardBottom - boardTop);
             // The body art's cream inset sits ~60 in from the sides, ~70 below the top band and ~100 above the bottom one.
             float ix = m + 60f, iy = boardTop + 70f, iw = width - 2 * m - 120f, ih = Mathf.Max(0f, boardBottom - boardTop - 170f);
             UiFactory.Place(_inner, ix, iy, iw, ih);
+            float back = 84f;
+            UiFactory.Place((RectTransform)BackButton.transform, ix - 6f, iy - 4f, back, back); // the green back inside the board
             float y = iy + 6f;
-            UiFactory.Place(_found.rectTransform, ix, y, iw, 44f);
+            UiFactory.Place(_found.rectTransform, ix + back, y, iw - 2 * back, 44f);
             y += 48f;
-            UiFactory.Place(_track.rectTransform, ix + 30f, y, iw - 60f, 32f);
-            y += 50f;
+            UiFactory.Place(_track.rectTransform, ix + back, y, iw - 2 * back, 32f);
+            y += 54f;
             PlaceFill();
 
             int rows = Mathf.Max(1, (_cards.Count + Columns - 1) / Columns);
@@ -203,18 +239,29 @@ namespace DoggoToss.Presentation
                 UiFactory.Place((RectTransform)cv.Icon.rectTransform.parent, card * 0.2f, cardH * 0.12f, card * 0.6f, cardH * 0.5f);
                 UiFactory.Place(cv.Name.rectTransform, card * 0.08f, cardH * 0.64f, card * 0.84f, cardH * 0.15f); // on the cream, above the rim
                 cv.Name.fontSize = Mathf.RoundToInt(Mathf.Clamp(card * 0.12f, 18f, 32f));
+                UiFactory.Place(cv.Question.rectTransform, 0f, cardH * 0.1f, card, cardH * 0.5f);
+                cv.Question.fontSize = Mathf.RoundToInt(card * 0.34f);
+                UiFactory.Place(cv.Lock.rectTransform, card * 0.72f, cardH * 0.48f, card * 0.18f, card * 0.22f); // above the name, off "???"
             }
 
             float dw = width - 2 * m;
-            UiFactory.Place(_detail, m, height - m - dh, dw, dh);
+            UiFactory.Place(_detail, m, detailY, dw, dh);
+            float tagW = Mathf.Min(dw * 0.5f, 420f), tagH = 66f;
+            UiFactory.Place(_detailTag.rectTransform, (dw - tagW) / 2f, -tagH * 0.5f, tagW, tagH);
+            float pillW = (dw - 30f) / 2f;
+            UiFactory.Place((RectTransform)BackPill.transform, m, buttonsY, pillW, btnH);
+            UiFactory.Place((RectTransform)MainMenuButton.transform, m + pillW + 30f, buttonsY, pillW, btnH);
+            UiFactory.Place(_backIcon.rectTransform, pillW * 0.12f, btnH * 0.22f, btnH * 0.56f, btnH * 0.56f);
             const float frame = 50f; // col-detail's wooden border + its inner line
             UiFactory.Place(_detailInner, frame, frame, Mathf.Max(0f, dw - 2 * frame), Mathf.Max(0f, dh - 2 * frame));
             float ip = frame + 8f, icon = Mathf.Max(0f, dh - 2 * ip);
-            UiFactory.Place((RectTransform)_detailIcon.rectTransform.parent, ip, ip, icon, icon);
+            UiFactory.Place((RectTransform)_detailIcon.rectTransform.parent, ip + icon * 0.14f, ip + icon * 0.1f, icon * 0.72f, icon * 0.66f);
+            UiFactory.Place(_ring.rectTransform, ip, ip - icon * 0.02f, icon, icon * 1.04f);
             float tx = ip + icon + 24f, tw = Mathf.Max(0f, dw - tx - ip), th = Mathf.Max(0f, dh - 2 * ip);
             UiFactory.Place(_dName.rectTransform, tx, ip, tw, th * 0.32f);
             UiFactory.Place(_dText.rectTransform, tx, ip + th * 0.34f, tw, th * 0.4f);
-            UiFactory.Place(_dStats.rectTransform, tx, ip + th * 0.76f, tw, th * 0.24f);
+            UiFactory.Place(_dStats.rectTransform, tx + 22f, ip + th * 0.74f, tw - 44f, th * 0.26f);
+            UiFactory.Place(_statsPill.rectTransform, tx, ip + th * 0.7f, tw, th * 0.34f);
             // Sizes follow the panel (short screens shrink it): name, two lines of text, one line of stats.
             _dName.fontSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.32f * 0.78f, 12f, 42f));
             _dText.fontSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.4f / 2.7f, 10f, 27f));
@@ -228,7 +275,10 @@ namespace DoggoToss.Presentation
             foreach (var cv in _cards) if (cv.Known) known++;
             float t = _cards.Count > 0 ? (float)known / _cards.Count : 0f;
             var tr = _track.rectTransform.sizeDelta;
-            UiFactory.Place(_fill.rectTransform, 6f, 6f, Mathf.Max(0f, (tr.x - 12f) * t), tr.y - 12f);
+            float fw = Mathf.Max(0f, (tr.x - 12f) * t);
+            UiFactory.Place(_fill.rectTransform, 6f, 6f, fw, tr.y - 12f);
+            float pz = tr.y * 1.6f;
+            UiFactory.Place(_paw.rectTransform, 6f + fw - pz / 2f, -pz * 0.3f, pz, pz); // the paw marks how far the book is filled
         }
 
         void FitNames()
@@ -258,6 +308,8 @@ namespace DoggoToss.Presentation
                 cv.Icon.rectTransform.localScale = new Vector3(EnemyLook.Mirror(cv.Code) ? -1f : 1f, 1f, 1f);
                 cv.Name.text = cv.Known ? boot.Balance.Enemy(cv.Code).Name : "???";
                 cv.Name.color = cv.Known ? Ink : new Color32(0xF0, 0xE0, 0xC8, 0xFF);
+                cv.Question.gameObject.SetActive(!cv.Known);
+                cv.Lock.gameObject.SetActive(!cv.Known && cv.Lock.sprite != null);
             }
             _found.text = $"{known}/{_cards.Count} FOUND";
             if (_w > 0f) Layout(_w, _h);
@@ -284,8 +336,10 @@ namespace DoggoToss.Presentation
                 _dName.text = "???";
                 _dText.text = "Not met yet — it shows up in a later wave. Meet it in a battle to fill this page.";
                 _dStats.text = "";
+                _statsPill.gameObject.SetActive(false);
                 return;
             }
+            _statsPill.gameObject.SetActive(true);
             var e = boot.Balance.Enemy(cv.Code);
             _dName.text = e.Name;
             string hint = EnemyHints.For(cv.Code);

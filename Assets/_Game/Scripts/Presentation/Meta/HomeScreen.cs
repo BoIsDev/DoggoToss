@@ -14,7 +14,8 @@ namespace DoggoToss.Presentation
     {
         static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
 
-        Image _bg, _logo, _shiba, _ribbon, _starsChip, _star;
+        Image _bg, _logo, _shiba, _ribbon, _starsChip, _star, _frame, _bar, _playIcon;
+        readonly Image[] _tags = new Image[3];
         Text _tagline, _play, _level, _stars;
         RectTransform _shibaRt;
         readonly Text[] _captions = new Text[3];
@@ -33,23 +34,28 @@ namespace DoggoToss.Presentation
         {
             var root = UiFactory.Rect("Home", parent);
             var h = root.gameObject.AddComponent<HomeScreen>();
-            h._bg = UiFactory.Image("Meadow", root, new Color32(0x9C, 0xD8, 0x6A, 0xFF), raycast: true); // blocks taps to the run
-            h._bg.sprite = KitArt.Meadow;
+            h._bg = UiFactory.Image("Meadow", root, Color.white, raycast: true) /* white: a tint would dye the art (M25: the sky came out green) */; // blocks taps to the run
+            h._bg.sprite = KitArt.Popup("home-bg") ?? KitArt.Meadow; // M25: the mockup's meadow (fences, daisies, bones)
             h._logo = Art(root, "Logo", "home-logo");
             h._tagline = Label(h._logo.transform, "Tagline", 26, Ink);
-            h._tagline.text = "TOSS TOYS · STOP THE MONSTERS";
+            h._tagline.text = "TOY-TOSSING ADVENTURE!";
             h._shiba = Art(root, "Shiba", "home-shiba");
             h._shibaRt = h._shiba.rectTransform;
             h._shibaRt.pivot = new Vector2(0.5f, 0f);
 
             h.PlayButton = ResultPanel.PillButton(root, "Play", "PLAY", "button-green", () => play(), out h._play);
             h._play.fontSize = 72;
-            h._ribbon = Art(root, "Ribbon", "wave-plaque");
+            h._playIcon = Art(h.PlayButton.transform, "Icon", "icon-play"); // ▶ PLAY, as in the mockup
+            h._ribbon = Art(root, "Ribbon", "ribbon");
+            if (h._ribbon.sprite == null) { h._ribbon.sprite = KitArt.Popup("wave-plaque"); h._ribbon.enabled = h._ribbon.sprite != null; }
             h._level = Label(h._ribbon.transform, "Level", 34, Color.white);
             var o = h._level.gameObject.AddComponent<Outline>();
             o.effectColor = new Color32(0x9A, 0x4A, 0x10, 0xFF);
             o.effectDistance = new Vector2(2f, -2f);
 
+            h._bar = UiFactory.Image("Bar", root, new Color32(0xF6, 0xE7, 0xC8, 0xFF)); // the wooden bottom bar under the round buttons
+            var bars = KitArt.Popup("home-bar");
+            if (bars != null) UiSkin.Sliced(h._bar, bars, 60f);
             h.LevelsButton = Round(root, "Levels", "btn-levels", () => levels());
             h.CollectionButton = Round(root, "Collection", "btn-collection", () => collection());
             h.SettingsButton = Round(root, "Settings", "btn-settings", () => settings());
@@ -57,7 +63,9 @@ namespace DoggoToss.Presentation
             var buttons = new[] { h.LevelsButton, h.CollectionButton, h.SettingsButton };
             for (int i = 0; i < 3; i++)
             {
-                h._captions[i] = Label(buttons[i].transform, "Caption", 30, Color.white);
+                h._tags[i] = Art(buttons[i].transform, "Tag", "wood-tag"); // each caption on its little wooden tag
+                h._tags[i].preserveAspect = false;
+                h._captions[i] = Label(h._tags[i].transform, "Caption", 30, Color.white);
                 h._captions[i].text = caps[i];
                 var co = h._captions[i].gameObject.AddComponent<Outline>();
                 co.effectColor = Ink;
@@ -71,6 +79,11 @@ namespace DoggoToss.Presentation
             var so = h._stars.gameObject.AddComponent<Outline>();
             so.effectColor = Ink;
             so.effectDistance = new Vector2(2f, -2f);
+            h._frame = UiFactory.Image("Frame", root, Color.white); // the mockup's wooden border with bone corners, over everything
+            h._frame.sprite = KitArt.Popup("home-frame");
+            h._frame.enabled = h._frame.sprite != null;
+            if (h._frame.sprite != null) UiSkin.Sliced(h._frame, h._frame.sprite, 50f);
+            h._frame.raycastTarget = false;
             root.gameObject.SetActive(false);
             return h;
         }
@@ -115,10 +128,12 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_bg.rectTransform, (width - bw) / 2f, 0f, bw, bh); // top-aligned: the sky shows behind the logo
 
             float m = LayoutMath.Margin;
+            UiFactory.Place(_frame.rectTransform, 6f, 6f, width - 12f, height - 12f);
+            m += 28f; // everything sits inside the wooden border
             float lw = Mathf.Min(width * 0.84f, 820f), lh = lw * 332f / 633f;
             UiFactory.Place(_logo.rectTransform, (width - lw) / 2f, height * 0.07f, lw, lh);
             UiFactory.Place(_tagline.rectTransform, lw * 0.2f, lh * 0.8f, lw * 0.6f, lh * 0.14f); // on the logo's ribbon
-            _tagline.fontSize = Mathf.RoundToInt(lh * 0.065f);
+            _tagline.fontSize = Mathf.RoundToInt(lh * 0.08f);
 
             float bigH = Mathf.Min(140f, height * 0.08f), bigW = Mathf.Min(width * 0.62f, 620f);
             float playY = height * 0.66f;
@@ -126,21 +141,31 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_shibaRt, (width - sw) / 2f, playY - 24f - sh, sw, sh);
             _shibaRt.anchoredPosition = new Vector2(width / 2f, -(playY - 24f)); // pivot at the feet (bob)
             UiFactory.Place((RectTransform)PlayButton.transform, (width - bigW) / 2f, playY, bigW, bigH);
-            float rw = bigW * 0.62f, rh = rw * 153f / 398f;
-            UiFactory.Place(_ribbon.rectTransform, (width - rw) / 2f, playY + bigH - rh * 0.18f, rw, rh);
-            WavePreviewPanel.OnPlank(_level.rectTransform, rh);
+            UiFactory.Place(_playIcon.rectTransform, bigW * 0.12f, bigH * 0.2f, bigH * 0.6f, bigH * 0.6f);
+            ((RectTransform)_play.transform).offsetMin = new Vector2(bigH * 0.5f, ((RectTransform)_play.transform).offsetMin.y);
+            float rw = bigW * 0.66f, rh = rw * 131f / 443f;
+            UiFactory.Place(_ribbon.rectTransform, (width - rw) / 2f, playY + bigH - rh * 0.1f, rw, rh);
+            UiFactory.Stretch(_level.rectTransform);
+            _level.rectTransform.offsetMax = new Vector2(-rw * 0.18f, -rh * 0.16f); // the ribbon's middle band (tails left and right)
+            _level.rectTransform.offsetMin = new Vector2(rw * 0.18f, rh * 0.3f);
+            _level.fontSize = Mathf.RoundToInt(rh * 0.36f);
+            FitLabels();
 
             float round = Mathf.Min(200f, width * 0.19f), gap = Mathf.Min(80f, width * 0.07f);
-            float rowW = 3 * round + 2 * gap, ry = Mathf.Min(height - m - round - 46f, playY + bigH + rh + 60f);
+            float rowW = 3 * round + 2 * gap, ry = height - m - round - 40f;
+            UiFactory.Place(_bar.rectTransform, m - 10f, ry - 26f, width - 2 * m + 20f, round + 60f);
             var buttons = new[] { LevelsButton, CollectionButton, SettingsButton };
             for (int i = 0; i < 3; i++)
             {
-                UiFactory.Place((RectTransform)buttons[i].transform, (width - rowW) / 2f + i * (round + gap), ry, round, round);
-                UiFactory.Place(_captions[i].rectTransform, -gap / 2f, round + 2f, round + gap, 40f);
+                UiFactory.Place((RectTransform)buttons[i].transform, (width - rowW) / 2f + i * (round + gap), ry - 14f, round, round);
+                float tw = round * 1.18f, th = round * 0.3f;
+                UiFactory.Place(_tags[i].rectTransform, (round - tw) / 2f, round - th * 0.55f, tw, th);
+                UiFactory.Stretch(_captions[i].rectTransform);
+                _captions[i].fontSize = Mathf.RoundToInt(th * 0.5f);
             }
 
             float cw = 210f, ch = 74f;
-            UiFactory.Place(_starsChip.rectTransform, width - m - cw, m, cw, ch);
+            UiFactory.Place(_starsChip.rectTransform, width - m - cw, m - 6f, cw, ch);
             UiFactory.Place(_star.rectTransform, -16f, -8f, ch + 12f, ch + 12f);
             UiFactory.Place(_stars.rectTransform, ch * 0.9f, 0f, cw - ch * 0.9f - 12f, ch);
         }
@@ -151,12 +176,25 @@ namespace DoggoToss.Presentation
         {
             _play.text = continuing ? "CONTINUE" : "PLAY";
             _level.text = continuing ? $"LEVEL {level} · WAVE {wave}" : $"LEVEL {level}";
+            FitLabels();
             _stars.text = $"{stars}/{maxStars}";
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
         }
 
         public void Hide() => gameObject.SetActive(false);
+
+        /// <summary>CONTINUE and "LEVEL n · WAVE w" are longer than PLAY / LEVEL n: they shrink to stay off the ▶ and on the ribbon.</summary>
+        void FitLabels()
+        {
+            foreach (var t in new[] { _play, _level })
+            {
+                var r = t.rectTransform.rect;
+                if (r.width <= 0f) continue;
+                if (t == _play) t.fontSize = 72;
+                while (t.fontSize > 14 && t.preferredWidth > r.width) t.fontSize -= 2;
+            }
+        }
 
         void Update()
         {

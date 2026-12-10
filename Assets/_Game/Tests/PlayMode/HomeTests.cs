@@ -65,6 +65,9 @@ namespace DoggoToss.Tests.PlayMode
             yield return Launch();
             Assert.That(Home.PlayLabel, Is.EqualTo("CONTINUE"));
             Assert.That(Home.LevelLabel, Is.EqualTo("LEVEL 1 · WAVE 2"));
+            foreach (var t in Home.GetComponentsInChildren<Text>())
+                if (!string.IsNullOrEmpty(t.text))
+                    Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(t.rectTransform.rect.width + 1f), $"'{t.text}' fits (M25: CONTINUE ran over the ▶)");
         }
 
         [UnityTest]

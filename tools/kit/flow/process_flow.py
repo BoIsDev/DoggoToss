@@ -319,7 +319,32 @@ def cut_step4_parts():
     return made
 
 
+
+def cut_step4_parts2():
+    """M25 (user: "làm cho đúng mockup"): the pieces the first sheets lacked — Home background, screen frame, bottom bar,
+    ribbon, wood tag, bone banner, cream pill, green back, play triangle, paw marker (raw/ui_parts2.png, raw/home_bg.png)."""
+    made = {}
+    sheet = cut_bg(load("ui_parts2.png"))
+    for name, box, longest, key in [
+        ("home-frame", (49, 49, 477, 707), 700, True), ("home-bar", (526, 60, 1286, 243), 900, False),
+        ("ribbon", (533, 282, 968, 405), 600, False), ("wood-tag", (1041, 300, 1267, 393), 300, False),
+        ("bone-banner", (520, 446, 929, 555), 700, False), ("btn-back-green", (1187, 460, 1274, 550), 160, False),
+        ("cream-pill", (532, 606, 753, 691), 320, False), ("icon-play", (1044, 616, 1099, 679), 96, False),
+        ("paw-marker", (1186, 605, 1263, 696), 120, False),
+    ]:
+        l, t, r, b = box
+        im = trim(sheet.crop((l - 6, t - 6, r + 6, b + 6)))
+        if key:
+            im = white_key(im)
+        made[name] = save(im, name, longest)
+    Image.open(os.path.join(RAW, "home_bg.png")).convert("RGB").save(os.path.join(OUT, "home-bg.png"))
+    for k, v in made.items():
+        print(k, v.size)
+    return made
+
+
 if __name__ == "__main__":
     main()
     split_enemy_slot()
     cut_step4_parts()
+    cut_step4_parts2()
