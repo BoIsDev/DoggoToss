@@ -50,6 +50,11 @@ namespace DoggoToss.Presentation
         /// <summary>The level named on the panel's tag ("LEVEL 2: NIGHT FLYERS").</summary>
         public string DetailName => _tagText.text;
         public string PlayLabel => _playLabel.text;
+        public RectTransform ShibaRect => _shiba.rectTransform;
+        public bool StarsShown(int level) => _nodes[level - 1].Stars[0].gameObject.activeSelf;
+        public bool CurrentTagShown { get { foreach (var n in _nodes) if (n.CurrentTag.gameObject.activeSelf) return true; return false; } }
+        /// <summary>The area of a coin's three stars (tests).</summary>
+        public RectTransform StarsRect(int level) => _nodes[level - 1].Stars[1].rectTransform;
         float _artTop, _artH, _artLeft, _artW;
 
         /// <summary>The dirt's centre (fraction of the art's width) at each height (fraction of its height, 0.26..0.71 step 0.03), measured on map-trail.png.</summary>
@@ -270,8 +275,17 @@ namespace DoggoToss.Presentation
             _shiba.gameObject.SetActive(cur >= 0 && _shiba.sprite != null);
             if (cur < 0) return;
             var b = (RectTransform)_nodes[cur].Button.transform;
-            float sw = b.sizeDelta.x * 0.62f, sh = sw * 430f / 337f;
-            UiFactory.Place(_shiba.rectTransform, b.anchoredPosition.x + b.sizeDelta.x * 0.19f, -b.anchoredPosition.y - sh * 0.78f, sw, sh);
+            // User: the Shiba sat on the coin and covered the next one. It now sits beside the coin, on the side with room,
+            // its feet level with the coin's middle.
+            float node = b.sizeDelta.x, sw = node * 0.6f, sh = sw * 430f / 337f;
+            float cx = b.anchoredPosition.x + node / 2f, cy = -b.anchoredPosition.y + b.sizeDelta.y / 2f;
+            bool left = cx > _lw / 2f;
+            float x = left ? cx - node * 0.5f - sw * 0.85f : cx + node * 0.5f - sw * 0.15f;
+            x = Mathf.Clamp(x, 4f, _lw - sw - 4f);
+            UiFactory.Place(_shiba.rectTransform, x, cy - sh * 0.8f, sw, sh);
+            _shiba.rectTransform.localScale = new Vector3(left ? 1f : -1f, 1f, 1f); // faces its coin
+            _shiba.rectTransform.pivot = new Vector2(0.5f, 1f);
+            _shiba.rectTransform.anchoredPosition += new Vector2(sw / 2f, 0f);
             _shiba.transform.SetAsLastSibling();
             _detail.SetAsLastSibling();
         }
@@ -315,11 +329,11 @@ namespace DoggoToss.Presentation
                 n.Number.color = n.Locked ? new Color32(0xE8, 0xE4, 0xDE, 0xFF) : Color.white;
                 n.Lock.gameObject.SetActive(n.Locked && n.Lock.sprite != null);
                 n.Halo.gameObject.SetActive(n.Current && n.Halo.sprite != null);
-                n.CurrentTag.gameObject.SetActive(n.Current); // the mockup's CURRENT label replaces its stars
+                n.CurrentTag.gameObject.SetActive(false); // user: the Shiba + glow mark the current level; its stars stay visible
                 for (int i = 0; i < 3; i++)
                 {
                     n.Stars[i].sprite = KitArt.Popup(i < n.Lit ? "map-star" : "map-star-empty");
-                    n.Stars[i].gameObject.SetActive(!n.Locked && !n.Current && n.Stars[i].sprite != null);
+                    n.Stars[i].gameObject.SetActive(!n.Locked && n.Stars[i].sprite != null);
                 }
             }
         }
