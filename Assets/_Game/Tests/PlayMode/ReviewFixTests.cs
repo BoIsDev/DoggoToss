@@ -142,6 +142,10 @@ namespace DoggoToss.Tests.PlayMode
         //    clear of the sides and of each other, under the content.
         static void AssertFrame(string what, RectTransform bodyRt, params Button[] buttons)
         {
+            var img = bodyRt.GetComponent<Image>();
+            Assert.That(img.sprite, Is.Not.Null.And.SameAs(KitArt.Popup(PopupFrame.Sprite)), what + ": the shared frame");
+            Assert.That(img.sprite.border, Is.EqualTo(PopupFrame.Border), what + ": the bands the constants were measured on");
+            Assert.That(img.pixelsPerUnitMultiplier, Is.EqualTo(PopupFrame.Border.y / PopupFrame.Bottom).Within(0.01f), what + ": drawn at the frame's scale");
             var body = World(bodyRt);
             float s = body.height / bodyRt.rect.height; // world per layout unit
             float woodFrom = body.yMin + PopupFrame.WoodFrom * s, woodTo = body.yMin + PopupFrame.WoodTo * s;
@@ -165,6 +169,7 @@ namespace DoggoToss.Tests.PlayMode
                     gs.fontSize = size; gs.resizeTextForBestFit = false;
                     float need = new TextGenerator().GetPreferredWidth(t.text, gs) / t.pixelsPerUnit;
                     Assert.That(need, Is.LessThanOrEqualTo(t.rectTransform.rect.width + 0.5f), n + ": the word fits inside the pill's ends");
+                    Assert.That(t.cachedTextGenerator.lineCount, Is.EqualTo(1), n + ": one line, not wrapped");
                     Assert.That(t.rectTransform.rect.width, Is.LessThanOrEqualTo(((RectTransform)bt.transform).rect.width - 40f), n + ": padded off the ends");
                 }
                 prev = r;

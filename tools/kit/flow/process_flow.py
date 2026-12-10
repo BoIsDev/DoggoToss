@@ -131,14 +131,16 @@ def footer_body(body, extra=47):
     margin above and below. 9-slice borders in KitImporter (bottom = 176 + extra).
     """
     w, h = body.size
-    top = body.crop((0, 0, w, h - 60))
-    wood_row = body.crop((0, h - 60, w, h - 59))
-    rest = body.crop((0, h - 60, w, h))
+    # Stretch the band's plain wood (between the cream's rim and the bottom rim) instead of repeating one row:
+    # a repeated row turns any knot in it into a dark bar (M34 review).
+    lo, hi = h - 128, h - 20
+    top = body.crop((0, 0, w, lo))
+    mid = body.crop((0, lo, w, hi)).resize((w, hi - lo + extra), Image.LANCZOS)
+    rest = body.crop((0, hi, w, h))
     out = Image.new("RGBA", (w, h + extra), (0, 0, 0, 0))
     out.paste(top, (0, 0))
-    for k in range(extra):
-        out.paste(wood_row, (0, h - 60 + k))
-    out.paste(rest, (0, h - 60 + extra))
+    out.paste(mid, (0, lo))
+    out.paste(rest, (0, hi + extra))
     return out
 
 

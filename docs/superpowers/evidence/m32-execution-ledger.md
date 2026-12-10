@@ -34,3 +34,18 @@ M33b: the M33 merge went out with 5 PlayMode failures (a command chain merged wi
 the word cap/floor/skip also dropped messages the player needs (IMMUNE, the King's shout) and broke two older label tests. Now only
 flavour words (DODGE, SQUEAK!, SLIP!, TIED!, weapon words) follow those rules (Spawn(…, flavor: true)); everything else shows as before.
 Test added: IMMUNE ×4 all shown. Suites: EditMode 436/436, PlayMode 244/244. Scenes re-shot in m33-review.
+
+## M34 — one popup frame (review: QUIT buttons straddled the cream/wood line)
+
+- Cause: body.png's bottom band has ~112/176 px of plain wood; at edge 150 a 100-unit button row cannot fit with margins.
+- body-footer.png (process_flow.footer_body): the bottom band's plain wood stretched +47 px (LANCZOS) — border (48, 223, 48, 176).
+- PopupFrame: Top 150 / Bottom 190 units, wood 16–148 above the body's bottom, ButtonH 96 → 18-unit gaps above and below, side inset 44.
+  Used by SettingsPanel (home + pause), ResultPanel (Victory/Defeat), QuitPopup.
+- Pill labels: best fit 24–38, 22-unit padding off the ends.
+- Test: ReviewFixTests.Popups_ButtonsOnTheBottomWood_EvenMargins — the frame sprite, its border and its scale; every button on the wood with equal gaps, clear of the sides and its neighbour; label fits on one line.
+- Opus review: no Critical. Important (fixed):
+  - a repeated wood row made a dark bar, so the band is now stretched;
+  - the fallback sprite gave wrong bands, so it now logs an error, and the test pins the sprite and border.
+  Minor (fixed): pill labels could wrap, so the test now checks the line count.
+- Ruling: the text-fit / line-count assertions were added after the label change, not watched failing first. Cost if wrong: a label regression slips past the test, but the screenshots would still show it.
+- Tests: EditMode 436/436 (1 explicit skipped), PlayMode 244/244 (24 explicit). Evidence: evidence/m34-review (23 shots).

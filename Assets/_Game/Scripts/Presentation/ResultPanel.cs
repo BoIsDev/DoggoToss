@@ -221,7 +221,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_body.rectTransform, 0f, lift, w, BodyH);
 
             // Cream inset: inside the body's top/bottom wooden bands.
-            float top = lift + BodyEdge + 6f, innerH = BodyH - PopupFrame.Top - PopupFrame.Bottom - 12f;
+            float top = lift + PopupFrame.Top + 6f, innerH = BodyH - PopupFrame.Top - PopupFrame.Bottom - 12f;
             UiFactory.Place(_content, 40f, top, w - 80f, innerH);
             float cw = w - 80f, y = 4f;
             if (_info.Won)

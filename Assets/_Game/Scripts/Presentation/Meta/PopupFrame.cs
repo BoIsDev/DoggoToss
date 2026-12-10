@@ -13,16 +13,20 @@ namespace DoggoToss.Presentation
         /// <summary>Drawn thickness of the top band and of the (taller) bottom band.</summary>
         public const float Top = 150f, Bottom = 190f;
         /// <summary>The bottom band's plain wood, measured from the popup's bottom edge (rim below, cream rim above).</summary>
-        public const float WoodFrom = 14f, WoodTo = 152f;
+        public const float WoodFrom = 16f, WoodTo = 148f;
         public const float ButtonH = 96f;
         /// <summary>Gap between a button and the wood's edges (top and bottom alike), and the side inset of a button row.</summary>
         public const float ButtonMargin = (WoodTo - WoodFrom - ButtonH) / 2f, SideInset = 44f;
 
+        /// <summary>The frame's sprite: 9-slice border (left, bottom, right, top) in pixels, the bottom the biggest.</summary>
+        public const string Sprite = "body-footer";
+        public static readonly Vector4 Border = new Vector4(48f, 223f, 48f, 176f);
+
         public static void Skin(Image body)
         {
-            var s = KitArt.Popup("body-footer");
-            if (s != null) UiSkin.Sliced(body, s, Bottom); // the bottom border is the sprite's biggest: it sets the scale
-            else UiSkin.Sliced(body, KitArt.Popup("body"), Top);
+            var s = KitArt.Popup(Sprite);
+            if (s == null) { Debug.LogError("PopupFrame: Kit/Popup/" + Sprite + " is missing — the button rows assume its bands"); return; }
+            UiSkin.Sliced(body, s, Bottom); // the bottom border is the sprite's biggest: it sets the scale
         }
 
         /// <summary>Top of the button row for a body whose top is at <paramref name="bodyTop"/> (y down).</summary>
