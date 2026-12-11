@@ -1,0 +1,5 @@
+screenshot docs/superpowers/evidence/m37/01-shop-broke-reroll-ad.png
+screenshot docs/superpowers/evidence/m37/02-ad-playing.png
+screenshot docs/superpowers/evidence/m37/03-shop-after-free-reroll.png
+screenshot docs/superpowers/evidence/m37/04-defeat-revive-offer.png
+screenshot docs/superpowers/evidence/m37/05-revived-same-wave-half-hp.png

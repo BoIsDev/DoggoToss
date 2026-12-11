@@ -15,7 +15,8 @@ namespace DoggoToss.Tests.LevelLadder
         {
             var l1 = Levels.Build(Gd, 1);
             Assert.That(l1.Waves.Select(w => w.SpawnCodes), Is.EqualTo(Gd.Waves.Select(w => w.SpawnCodes)));
-            Assert.That(l1.Waves.All(w => w.HpScale == 1f));
+            Assert.That(l1.Waves.All(w => w.HpScale == Levels.HpScale(1)), "M37: one eased HP scale for the whole level");
+            Assert.That(Levels.HpScale(1), Is.LessThan(1f), "M37: the first level is a little softer than the GD numbers");
             Assert.That(l1.Items, Is.EqualTo(Gd.Items));
             Assert.That(l1.Economy, Is.SameAs(Gd.Economy));
         }
@@ -50,7 +51,7 @@ namespace DoggoToss.Tests.LevelLadder
                 var waves = Levels.Build(Gd, level).Waves;
                 int count = waves.Sum(w => w.SpawnCodes.Length);
                 Assert.That(count, Is.GreaterThan(prevCount), $"L{level} has more enemies than L{level - 1}");
-                Assert.That(Levels.HpScale(level), Is.InRange(0.8f, 1.3f), $"L{level} HP scale stays near the GD numbers");
+                Assert.That(Levels.HpScale(level), Is.InRange(0.75f, 1.3f), $"L{level} HP scale stays near the GD numbers");
                 prevCount = count;
                 for (int w = 1; w < 5; w++)
                     Assert.That(waves[w].SpawnCodes.Length, Is.GreaterThanOrEqualTo(waves[w - 1].SpawnCodes.Length), $"L{level} wave {w + 1} not smaller");

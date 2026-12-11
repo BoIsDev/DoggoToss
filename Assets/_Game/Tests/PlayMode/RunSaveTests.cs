@@ -38,7 +38,7 @@ namespace DoggoToss.Tests.PlayMode
         {
             yield return Launch();
             var saved = PlayerPrefs.GetString(Bootstrap.RunKey, "");
-            Assert.That(saved, Does.StartWith("v2|1|1|"), "level 1, wave 1");
+            Assert.That(saved, Does.StartWith("v3|1|1|"), "level 1, wave 1");
             Assert.That(Boot.Flow.Shop.Buy(0), Is.EqualTo(ShopResult.Ok));
             Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Is.Not.EqualTo(saved), "the purchase is in the save");
         }
@@ -88,9 +88,16 @@ namespace DoggoToss.Tests.PlayMode
         {
             yield return Launch();
             Boot.Flow.DebugFinish(won: false);
-            Assert.That(PlayerPrefs.HasKey(Bootstrap.RunKey), Is.False, "a defeat cannot be resumed");
+            // M37: a defeat that can still be revived is kept — as that defeat, never as a free retry.
+            Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Does.EndWith("|D"));
+            yield return Launch();
+            Assert.That(Boot.Flow.Phase, Is.EqualTo(RunPhase.Defeat), "a defeat cannot be resumed as a battle");
+            Assert.That(Boot.Flow.Revive(), Is.True);
+            Boot.Flow.DebugFinish(won: false);
+            Assert.That(PlayerPrefs.HasKey(Bootstrap.RunKey), Is.False, "nothing left to offer: the defeat clears the save");
             yield return Launch();
             Assert.That(Boot.Flow.Wave, Is.EqualTo(1));
+            Assert.That(Boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare), "a fresh run");
             Boot.Flow.DebugFinish(won: true);
             Assert.That(PlayerPrefs.HasKey(Bootstrap.RunKey), Is.False, "nor a win (no replaying the reward)");
         }
@@ -101,7 +108,7 @@ namespace DoggoToss.Tests.PlayMode
             PlayerPrefs.SetString(Bootstrap.RunKey, RunSnapshot.Capture(new RunFlow(Levels.Build(Gd, 4), 3), 4));
             yield return Launch();
             Assert.That(Boot.Level, Is.EqualTo(1));
-            Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Does.StartWith("v2|1|1|"), "replaced by the fresh run");
+            Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Does.StartWith("v3|1|1|"), "replaced by the fresh run");
             PlayerPrefs.SetString(Bootstrap.RunKey, "v1|garbage");
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("run save ignored"));
             yield return Launch();

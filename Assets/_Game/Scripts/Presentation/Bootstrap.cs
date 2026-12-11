@@ -102,7 +102,13 @@ namespace DoggoToss.Presentation
                 PlayerPrefs.SetString(RunKey, RunSnapshot.MarkBattle(_prepareSave)); // closing now replays this battle
                 PlayerPrefs.Save();
             }
-            if (Flow.Phase == RunPhase.Victory || Flow.Phase == RunPhase.Defeat) { PlayerPrefs.DeleteKey(RunKey); PlayerPrefs.Save(); }
+            if (Flow.Phase == RunPhase.Defeat && Flow.CanRevive && _prepareSave != null)
+            {
+                // M37 (review): the revive offer survives the app closing on the result, or dying while the ad plays.
+                PlayerPrefs.SetString(RunKey, RunSnapshot.MarkDefeat(_prepareSave));
+                PlayerPrefs.Save();
+            }
+            else if (Flow.Phase == RunPhase.Victory || Flow.Phase == RunPhase.Defeat) { PlayerPrefs.DeleteKey(RunKey); PlayerPrefs.Save(); }
             if (Flow.Phase != RunPhase.Victory) return;
             // Stars and the unlock are saved together, the moment the run is won (a restart or a kill during the
             // result delay keeps both — review M14).

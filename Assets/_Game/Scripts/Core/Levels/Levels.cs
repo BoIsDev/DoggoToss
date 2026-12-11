@@ -35,8 +35,9 @@ namespace DoggoToss.Core
             new[] { "BBRMBRCBRQB", "BRMABOMRFBMPRA", "BRMCQAAATBMRCOIP", "BRMTCQOFPAIBMTCPOF", "RMCAAAQTOPIRMCIFAPOTK" },
         };
 
-        // BuyerBot win rates (48 seeds) at these scales: L1 40%, L2 ~35% (bats + raccoons hit hard: softer HP), L3 27%, L4 23%, L5 23%.
-        static readonly float[] HpScales = { 1f, 0.88f, 1.1f, 1.15f, 0.95f };
+        // M37 (step 6, measured by EconomyReportTests): a curve that eases in and climbs — BuyerBot wins about
+        // L1 80%, L2 60%, L3 55%, L4 48%, L5 40%. L2 and L5 are steep (bats; the King): small steps there.
+        static readonly float[] HpScales = { 0.86f, 0.78f, 0.96f, 1.03f, 0.89f };
 
         public static string Name(int level) => Names[Clamp(level) - 1];
         public static string Twist(int level) => Twists[Clamp(level) - 1];

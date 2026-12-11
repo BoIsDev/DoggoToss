@@ -24,8 +24,11 @@ namespace DoggoToss.Presentation
         float _cardW, _cardH, _flipT = FlipEnd;
         const float FlipStagger = 0.09f, FlipTime = 0.3f, FlipEnd = 2f * FlipStagger + FlipTime;
         RectTransform _rerollChip, _rerollIcon;
+        Image _rerollCoin;
 
         public Button RerollButton { get; private set; }
+        /// <summary>M37: the reroll is offered for a rewarded ad (broke, not used this wave, an ad ready).</summary>
+        public bool RerollAd { get; private set; }
         /// <summary>M7c: holding a card this long shows its info (touch has no hover) and that press never buys.</summary>
         public const float HoldSeconds = 0.4f;
         const float MessageLife = 1.4f;
@@ -81,6 +84,18 @@ namespace DoggoToss.Presentation
             v.RerollButton = UiFactory.Button("Reroll", rt, "", new Color32(0xF0, 0x7A, 0x2E, 0xFF), () =>
             {
                 if (v._flow == null) return;
+                if (v.RerollAd)
+                {
+                    // M37: broke — a rewarded ad pays for this wave's reroll.
+                    var shop = v._flow.Shop;
+                    AdService.Current.ShowRewarded("reroll", watched =>
+                    {
+                        if (!watched || !shop.FreeReroll()) return;
+                        AudioPlayer.Play(Sfx.Reroll);
+                        if (!Juice.ReduceMotion) v._flipT = 0f;
+                    });
+                    return;
+                }
                 bool ok = v._flow.Shop.Reroll();
                 AudioPlayer.Play(ok ? Sfx.Reroll : Sfx.Invalid);
                 if (ok && !Juice.ReduceMotion) v._flipT = 0f; // M7 E5: the new offers turn over one by one
@@ -97,7 +112,7 @@ namespace DoggoToss.Presentation
             rIcon.sprite = KitArt.Gui(KitGui.Reroll);
             rIcon.preserveAspect = true;
             v._rerollIcon = (RectTransform)rIcon.transform;
-            v._rerollLabel = UiSkin.CoinChip(v.RerollButton.transform, "CostChip", out v._rerollChip, out _);
+            v._rerollLabel = UiSkin.CoinChip(v.RerollButton.transform, "CostChip", out v._rerollChip, out v._rerollCoin);
             return v;
         }
 
@@ -204,8 +219,10 @@ namespace DoggoToss.Presentation
                 }
                 _sold[i].SetActive(card.Sold);
             }
-            _rerollLabel.text = shop.RerollCost.ToString();
-            _rerollLabel.color = shop.RerollCost > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
+            RerollAd = shop.CanFreeReroll && AdService.Ready;
+            _rerollLabel.text = RerollAd ? "AD" : shop.RerollCost.ToString();
+            _rerollLabel.color = RerollAd ? Color.white : shop.RerollCost > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
+            if (_rerollCoin != null) _rerollCoin.gameObject.SetActive(!RerollAd);
         }
 
         /// <summary>Lays every card flat at its resting place (a reroll flip cut short).</summary>
