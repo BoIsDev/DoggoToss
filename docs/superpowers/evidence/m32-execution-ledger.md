@@ -139,3 +139,29 @@ Test added: IMMUNE ×4 all shown. Suites: EditMode 436/436, PlayMode 244/244. Sc
 - Test: LevelFlowTests.TapALevel_TheShibaHopsOntoIt. It failed first: the members did not compile; then the jump-height threshold used the wrong units and was made relative.
 - Evidence: evidence/m38-hop (7 frames).
 - PlayMode 260/260.
+
+## M39 — the bat: Flow frame-by-frame flight + dash skill from level 3 (user)
+
+- **Art.** 11 Flow frames: single, fly 1–6, windup, dash 1–2, brake. They are downloaded as one atlas, because Chrome blocked multiple downloads until the user allowed them.
+  - tools/kit/flow/process_bat.py removes the sparkle, cuts the white away, drops specks, and crops every frame with one shared box.
+  - The body share goes to raw/bat/bat-frames.json and into the KitArt.BatBody constants.
+- **Sim.** EnemySkill.DashOnce (1024); Levels.Build gives the bat this skill in level 3+. The phases:
+  - wind-up at p 0.40: holds still for 0.45 s;
+  - dash: ×3 for 0.5 s;
+  - brake: ×0.3 for 0.25 s;
+  - then it flies on. The dash is used once; stun and root cancel it.
+- **View.**
+  - 6-frame loop at 12 fps, each bat out of step with the others.
+  - Wind-up frame with a red "!" and a quiver.
+  - Dash frames alternate every 0.08 s with a whoosh; the brake frame comes with a puff.
+  - Flyers are drawn above the ground crowd and lifted 0.07 of the field (before, a bat behind a turtle could not be seen).
+- **Found myself:** DashOnce first took Armored's bit (512), so every turtle dashed. Test SkillFlags_AreDistinct_TurtlesNeverDash went RED, then GREEN after the fix.
+- **Opus review:**
+  - Critical: a per-spawn array allocation. Fixed (no array; the dictionary is pre-sized). The player GC gate passed.
+  - Important: hits drew below a flying bat. Fixed with EventSpot; test HitsOnAFlyer_LandOnItsBody went RED, then GREEN.
+  - Important (spec): a slow does not cancel the dash, like the boar. The spec was updated.
+  - Minor: FeetOf and the sort now share one key; a doc comment was moved back; the script writes the JSON and the brake puff is left out of the body share.
+- **Economy after the dash** (EconomyReportTests): L1 78%, L2 62%, L3 60%, L4 51%, L5 43%, all inside their bands.
+- **Tests:** EditMode 456/456, PlayMode 263/263 (full run, because shared code changed).
+- **Pre-existing failures, not from M39:** in the player run (StandaloneOSX), ShopPrices_StayOnOneLine_NamesClearTheIcon and Labels_InACrowd_StayBelowTheHud_AndApart fail on main too. They only show at the player resolution and are deferred.
+- **Process note (user):** from now on, run only the tests for what changed.

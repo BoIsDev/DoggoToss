@@ -103,6 +103,48 @@ namespace DoggoToss.Presentation
             return code < 128 ? Enemies[code] : null;
         }
 
+        // M39 (user): the bat's frame-by-frame art (Flow; tools/kit/flow/process_bat.py). One shared box per frame; the
+        // body fills BatBodyX0..X1 of its width (drawn mirrored: the dash trail streams out behind, to the right).
+        public const float BatBodyX0 = 0.2527f, BatBodyX1 = 0.9752f;
+        public const float BatFps = 12f, BatDashFrameTime = 0.08f;
+        static Sprite[] _bat, _batFlash;
+        static readonly string[] BatNames = { "fly-1", "fly-2", "fly-3", "fly-4", "fly-5", "fly-6", "windup", "dash-1", "dash-2", "brake" };
+        public const int BatWindup = 6, BatDash = 7, BatBrake = 9;
+
+        public static bool HasBatFrames
+        {
+            get
+            {
+                if (_bat == null)
+                {
+                    _bat = new Sprite[BatNames.Length];
+                    _batFlash = new Sprite[BatNames.Length];
+                    for (int i = 0; i < BatNames.Length; i++)
+                    {
+                        _bat[i] = Resources.Load<Sprite>("Kit/Enemies/bat-" + BatNames[i]);
+                        _batFlash[i] = Resources.Load<Sprite>("Kit/Enemies/bat-" + BatNames[i] + "-flash");
+                    }
+                }
+                foreach (var s in _bat) if (s == null) return false;
+                return true;
+            }
+        }
+
+        /// <summary>The bat's frame index for its dash phase at sim time <paramref name="t"/> (each bat flaps out of step).</summary>
+        public static int BatFrameIndex(DoggoToss.Core.DashPhase phase, float t, float phaseStart, int id)
+        {
+            switch (phase)
+            {
+                case DoggoToss.Core.DashPhase.Windup: return BatWindup;
+                case DoggoToss.Core.DashPhase.Dash: return BatDash + ((int)((t - phaseStart) / BatDashFrameTime) & 1);
+                case DoggoToss.Core.DashPhase.Brake: return BatBrake;
+                default: return (int)(t * BatFps + id * 1.7f) % 6;
+            }
+        }
+
+        public static Sprite BatFrame(int i) => HasBatFrames ? _bat[i] : null;
+        public static Sprite BatFlash(int i) => HasBatFrames ? _batFlash[i] : null;
+
         /// <summary>White silhouette of the kit enemy (hit flash), or null.</summary>
         public static Sprite EnemyFlash(char code)
         {

@@ -68,6 +68,12 @@ MonoBehaviour:
     BoarChargeAtP: 0.32
     BoarChargeMul: 2.5
     BoarChargeDuration: 1.5
+    BatDashAtP: 0.4
+    BatWindup: 0.45
+    BatDashMul: 3
+    BatDashTime: 0.5
+    BatBrakeMul: 0.3
+    BatBrakeTime: 0.25
     FishJumpInterval: 3
     FishJumpDuration: 0.4
     FishJumpDistance: 0.05

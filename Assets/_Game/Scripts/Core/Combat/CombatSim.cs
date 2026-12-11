@@ -190,9 +190,29 @@ namespace DoggoToss.Core
             }
             if (e.Charging && Time >= e.ChargeUntil - 1e-4f) e.Charging = false;
 
+            // M39: the bat's dash — wind up (still), dash (fast), brake (slow), then fly on. Once.
+            if ((e.Def.Skills & EnemySkill.DashOnce) != 0)
+            {
+                if (!e.DashUsed && e.P >= _c.BatDashAtP)
+                {
+                    e.DashUsed = true;
+                    e.Dash = DashPhase.Windup;
+                    e.DashUntil = Time + _c.BatWindup;
+                }
+                if (e.Dash != DashPhase.None && Time >= e.DashUntil - 1e-4f)
+                {
+                    if (e.Dash == DashPhase.Windup) { e.Dash = DashPhase.Dash; e.DashUntil = Time + _c.BatDashTime; }
+                    else if (e.Dash == DashPhase.Dash) { e.Dash = DashPhase.Brake; e.DashUntil = Time + _c.BatBrakeTime; }
+                    else e.Dash = DashPhase.None;
+                }
+                if (e.Dash == DashPhase.Windup) return false; // holds still: the player's window
+            }
+
             float speed = _c.BaseSpeed * e.Def.SpeedFactor;
             if (e.Enraged) speed *= _c.EnrageSpeedMul;
             if (e.Charging) speed *= _c.BoarChargeMul;
+            if (e.Dash == DashPhase.Dash) speed *= _c.BatDashMul;
+            else if (e.Dash == DashPhase.Brake) speed *= _c.BatBrakeMul;
             if (Time < e.SlowUntil) speed *= e.SlowMul;
             e.P += speed * Dt;
             return e.P >= 1f;

@@ -463,3 +463,10 @@ if __name__ == "__main__":
     split_enemy_slot()
     cut_step4_parts()
     cut_step4_parts2()
+
+
+def silhouette_white(im):
+    """M39: a white picture with the same alpha (an enemy's hit flash)."""
+    white = Image.new("RGBA", im.size, (255, 255, 255, 255))
+    white.putalpha(im.getchannel("A"))
+    return white

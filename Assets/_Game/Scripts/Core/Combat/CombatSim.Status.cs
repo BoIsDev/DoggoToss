@@ -117,6 +117,10 @@ namespace DoggoToss.Core
         static bool CanTakeDot(in EnemyState e) => !e.Jumping;
 
         /// <summary>Root/stun cancels a running boar charge for good (GD 6.4).</summary>
-        static void OnControlled(ref EnemyState e) => e.Charging = false;
+        static void OnControlled(ref EnemyState e)
+        {
+            e.Charging = false;
+            if (e.Dash == DashPhase.Windup || e.Dash == DashPhase.Dash) e.Dash = DashPhase.None; // M39: control breaks the dash
+        }
     }
 }
