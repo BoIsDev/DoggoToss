@@ -86,3 +86,46 @@ Test added: IMMUNE ×4 all shown. Suites: EditMode 436/436, PlayMode 244/244. Sc
 - Test: Step5FeelTests.NextWavePreview_WaitsForTheCoinsToLand. It failed first; the first failure exposed a test bug (wave 1's preview was never closed), which is fixed.
 - Evidence: the m35-feel finale frames at 0, 0.3, 0.75, 1.1, 1.4 and 1.9 s.
 - Suites: EditMode 440/440, PlayMode 253/253.
+
+## M37 — step 6: economy + rewarded ads (spec: specs/2026-12-11-step6-economy-ads-design.md; tutorial dropped by the user)
+
+**Economy, measured.** EconomySweep and EconomyReportTests ran 96 seeds per level with 2 bots.
+- Coins are not wasted: at most 21 unspent going into a battle (limit 40). Prices and rewards are kept as they were.
+- Difficulty was retuned through HpScales {0.86, 0.78, 0.96, 1.03, 0.89}.
+  - Before: L1 about 40%, with cliffs at L2 and L5.
+  - Now the buyer wins L1 78%, L2 62%, L3 60%, L4 52%, L5 47%.
+  - The starter bag alone never wins.
+  - Report: evidence/m37-economy-report.md.
+
+**Rulings**
+- The user said "tự test và đánh giá để tự cân bằng", so the bands are my call: L1 70–92%, then lower each level, down to L5 30–52%.
+  - Cost if wrong: a re-tune of five numbers.
+- LevelsTests now allows L1 ≠ 1.0 and a scale of at least 0.75, because the new curve is intentional.
+- RunSaveTests: a defeat that can still be revived keeps a `|D` save and comes back as that Defeat; a defeat after the revive was used clears the save.
+- The two save tests now expect v3.
+
+**Rewarded ads (fake service, real SDK at release)**
+- Revive: once per run, from the Defeat popup's "WATCH AD · REVIVE". It replays the same wave at half HP with the bag and shop as they were.
+- Free reroll: once per wave, only when the player cannot pay; the REROLL price chip reads "AD".
+- Closing the ad early gives nothing; no fill hides the buttons; Back closes the ad.
+
+**Opus review.** No Critical. Important, fixed with tests watched failing first:
+- The revive offer was lost if the app closed or died during the ad. Fixed with RunSnapshot.MarkDefeat and Bootstrap keeping `|D`. Tests: DefeatMark_ComesBackAsTheDefeat_WithTheReviveOffer and Relaunch_OnTheDefeat_KeepsTheReviveOffer.
+- Kills and leaks counted twice after a revive. Fixed by restoring them to the battle-start values (Revive_PutsBackTheKillsAndLeaksOfTheLostBattle).
+
+**Ruling (Important 3):** nearly all losses fall at wave 5 (the boss), so waves 1–4 put little pressure on the player. This is pacing inside a level, which is step 8 (difficulty balancing). It is left for step 8 and noted here. Cost if wrong: early waves stay easy until step 8.
+
+**Minor fixed:**
+- The ad overlay stays the last sibling, so nothing opens over the ad.
+- AdService treats a destroyed service as none.
+- The spec now says the shop is kept, not reopened, on revive.
+
+**Deferred minor:**
+- RerollAd only refreshes on shop or inventory changes, which matters once a real SDK can become ready late.
+- FreeReroll has no phase check.
+- The revive pill is not covered by the frame test.
+- The economy test is slow (960 runs) and rewrites its report on every run.
+
+**Tests:** EditMode 448/448, PlayMode 259/259.
+
+**Evidence:** evidence/m37 (5 shots: broke shop with the AD reroll, the ad playing, after the free reroll, defeat with revive, revived at half HP) and evidence/m37-review (23 shots).

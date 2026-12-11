@@ -104,5 +104,42 @@ namespace DoggoToss.Tests.Core
             Assert.That(back.Revived, Is.False);
             Assert.That(back.Shop.CanFreeReroll, Is.EqualTo(back.Run.Coins < back.Shop.RerollCost));
         }
+
+        // Review M37: the lost battle's kills and leaks do not count twice after a revive.
+        [Test]
+        public void Revive_PutsBackTheKillsAndLeaksOfTheLostBattle()
+        {
+            var f = new RunFlow(L(1), 3);
+            int k0 = f.Kills, l0 = f.Leaks;
+            foreach (var uid in f.Run.Bag.Items.Select(i => i.Uid).ToList()) f.Inventory.Sell(uid);
+            f.Inventory.MoveToBag(f.Run.Stash.Get(0).Uid, new Cell(0, 0));
+            f.Run.Hp = 1;
+            f.StartBattle();
+            for (int i = 0; i < 60 * 180 && f.Phase == RunPhase.Battle; i++) f.Tick();
+            Assume.That(f.Leaks, Is.GreaterThan(l0));
+            f.Revive();
+            Assert.That(f.Kills, Is.EqualTo(k0));
+            Assert.That(f.Leaks, Is.EqualTo(l0));
+        }
+
+        // Review M37: the app closed on the defeat (or killed during the ad) comes back to that defeat, offer intact —
+        // never to a free retry of the battle, never to a lost run.
+        [Test]
+        public void DefeatMark_ComesBackAsTheDefeat_WithTheReviveOffer()
+        {
+            var f = new RunFlow(L(1), 3);
+            string prep = RunSnapshot.Capture(f, 1);
+            string lost = RunSnapshot.MarkDefeat(prep);
+            Assert.That(lost, Is.Not.EqualTo(prep));
+            Assert.That(RunSnapshot.MarkDefeat(RunSnapshot.MarkBattle(prep)), Is.EqualTo(lost), "the battle mark becomes the defeat mark");
+            var back = RunSnapshot.Restore(lost, L, 1, out _, out bool inBattle);
+            Assert.That(back, Is.Not.Null);
+            Assert.That(inBattle, Is.False);
+            Assert.That(back.Phase, Is.EqualTo(RunPhase.Defeat));
+            Assert.That(back.CanRevive, Is.True);
+            Assert.That(back.Revive(), Is.True);
+            Assert.That(back.Phase, Is.EqualTo(RunPhase.Prepare));
+            Assert.That(back.Run.Hp, Is.EqualTo(back.Run.MaxHp / 2), "half HP, not the HP the battle started with");
+        }
     }
 }

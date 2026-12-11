@@ -116,5 +116,25 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.Shop.RerollAd, Is.False, "once per wave");
             Assert.That(before, Is.Not.Empty);
         }
+
+        // Review M37: the app closed on the defeat (or killed during the ad) reopens on that defeat with its offer.
+        [UnityTest]
+        public IEnumerator Relaunch_OnTheDefeat_KeepsTheReviveOffer()
+        {
+            yield return Lose();
+            SceneManager.LoadScene("Prepare");
+            yield return null;
+            yield return null;
+            _run = Object.FindFirstObjectByType<RunScreen>();
+            _boot = Object.FindFirstObjectByType<Bootstrap>();
+            if (_run.Home.gameObject.activeSelf) _run.Home.Hide();
+            Assert.That(Flow.Phase, Is.EqualTo(RunPhase.Defeat), "not a free retry of the battle");
+            yield return new WaitForSecondsRealtime(RunScreen.ResultDelay + 0.3f);
+            Assert.That(_run.Result.ReviveButton.gameObject.activeInHierarchy, Is.True);
+            _run.Result.ReviveButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(FakeAds.Seconds + 0.3f);
+            Assert.That(Flow.Phase, Is.EqualTo(RunPhase.Prepare));
+            Assert.That(Flow.Run.Hp, Is.EqualTo(Flow.Run.MaxHp / 2));
+        }
     }
 }

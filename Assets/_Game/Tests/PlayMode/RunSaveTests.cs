@@ -88,9 +88,16 @@ namespace DoggoToss.Tests.PlayMode
         {
             yield return Launch();
             Boot.Flow.DebugFinish(won: false);
-            Assert.That(PlayerPrefs.HasKey(Bootstrap.RunKey), Is.False, "a defeat cannot be resumed");
+            // M37: a defeat that can still be revived is kept — as that defeat, never as a free retry.
+            Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Does.EndWith("|D"));
+            yield return Launch();
+            Assert.That(Boot.Flow.Phase, Is.EqualTo(RunPhase.Defeat), "a defeat cannot be resumed as a battle");
+            Assert.That(Boot.Flow.Revive(), Is.True);
+            Boot.Flow.DebugFinish(won: false);
+            Assert.That(PlayerPrefs.HasKey(Bootstrap.RunKey), Is.False, "nothing left to offer: the defeat clears the save");
             yield return Launch();
             Assert.That(Boot.Flow.Wave, Is.EqualTo(1));
+            Assert.That(Boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare), "a fresh run");
             Boot.Flow.DebugFinish(won: true);
             Assert.That(PlayerPrefs.HasKey(Bootstrap.RunKey), Is.False, "nor a win (no replaying the reward)");
         }

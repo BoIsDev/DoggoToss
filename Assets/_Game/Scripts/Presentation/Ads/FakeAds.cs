@@ -81,6 +81,7 @@ namespace DoggoToss.Presentation
 
         void Update()
         {
+            if (transform.GetSiblingIndex() != transform.parent.childCount - 1) transform.SetAsLastSibling(); // nothing opens over the ad
             _t += Time.unscaledDeltaTime;
             SetBar(_t / Seconds);
             if (_t >= Seconds) End(true);

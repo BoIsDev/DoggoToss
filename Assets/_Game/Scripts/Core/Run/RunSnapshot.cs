@@ -49,6 +49,17 @@ namespace DoggoToss.Core
             return sb.ToString();
         }
 
+        /// <summary>
+        /// M37 (review): the Prepare save of a battle that was lost and may still be revived. It comes back as that Defeat
+        /// (not a free retry): the revive offer survives the app being closed, or killed while the ad plays.
+        /// </summary>
+        public static string MarkDefeat(string prepare)
+        {
+            if (prepare == null) return null;
+            if (prepare.EndsWith("|B", StringComparison.Ordinal)) prepare = prepare.Substring(0, prepare.Length - 2);
+            return prepare.EndsWith("|D", StringComparison.Ordinal) ? prepare : prepare + "|D";
+        }
+
         /// <summary>The Prepare save of a battle that has started (resumes into that battle). Null stays null.</summary>
         public static string MarkBattle(string prepare) =>
             prepare == null || prepare.EndsWith("|B", StringComparison.Ordinal) ? prepare : prepare + "|B";
@@ -78,7 +89,9 @@ namespace DoggoToss.Core
             var f = data.Split('|');
             int fields = f[0] == Version ? 18 : f[0] == "v2" ? 16 : f[0] == "v1" ? 13 : -1;
             if (fields < 0) return null;
+            bool lost = false;
             if (f.Length == fields + 1 && f[fields] == "B") inBattle = true;
+            else if (f.Length == fields + 1 && f[fields] == "D") lost = true;
             else if (f.Length != fields) return null;
             int lv = int.Parse(f[1], Inv);
             if (lv < 1 || lv > Levels.Count || lv > unlockedLevel) return null;
@@ -147,6 +160,11 @@ namespace DoggoToss.Core
                 }
             }
             level = lv;
+            if (lost)
+            {
+                if (flow.Revived) return null; // a defeat with nothing left to offer is not saved: never comes back
+                flow.RestoreDefeat();
+            }
             return flow;
         }
 

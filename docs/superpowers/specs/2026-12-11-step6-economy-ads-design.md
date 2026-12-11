@@ -49,7 +49,7 @@
 
 - **Core**
   - `RunFlow.CanRevive`: Defeat and not yet revived.
-  - `RunFlow.Revive()`: HP = max(1, MaxHp/2); Phase = Prepare at the same wave; the shop for that wave is opened again (same seed: the same cards); `Revived = true`.
+  - `RunFlow.Revive()`: HP = max(1, MaxHp/2); Phase = Prepare at the same wave; the bag and the shop stay as they were when the battle started (a battle changes neither); Kills/Leaks go back to their values at that start; `Revived = true`. A defeat that can still be revived is saved as that Defeat (`|D`), so closing the app — or the OS killing it during the ad — keeps the offer (review M37).
   - `RunSnapshot` saves `Revived` (v3; v1 and v2 still load).
   - `ShopService.CanFreeReroll`: not used this wave and coins < reroll cost.
   - `ShopService.FreeReroll()`: does not change the cost ladder.

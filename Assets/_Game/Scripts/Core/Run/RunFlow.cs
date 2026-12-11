@@ -60,6 +60,8 @@ namespace DoggoToss.Core
         public bool StartBattle()
         {
             if (!CanStartBattle) return false;
+            _killsAtStart = Kills;
+            _leaksAtStart = Leaks;
             BattleSeed = unchecked(_runSeed * 31u + (uint)Wave);
             Battle = new CombatSim(_balance, Run, CurrentWave, BattleSeed);
             SetPhase(RunPhase.Battle);
@@ -123,6 +125,15 @@ namespace DoggoToss.Core
 
         /// <summary>M37 (step 6): the rewarded revive was used this run (saved).</summary>
         public bool Revived { get; internal set; }
+        int _killsAtStart, _leaksAtStart;
+
+        /// <summary>M37 save: the run comes back as its saved Defeat (Prepare state, battle lost).</summary>
+        internal void RestoreDefeat()
+        {
+            _killsAtStart = Kills;
+            _leaksAtStart = Leaks;
+            Phase = RunPhase.Defeat; // no listeners yet: the screens bind to it afterwards
+        }
         public bool CanRevive => Phase == RunPhase.Defeat && !Revived;
 
         /// <summary>
@@ -134,6 +145,8 @@ namespace DoggoToss.Core
             if (!CanRevive) return false;
             Revived = true;
             Run.Hp = Math.Max(1, Run.MaxHp / 2);
+            Kills = _killsAtStart; // the lost battle is replayed: its kills and leaks do not count twice
+            Leaks = _leaksAtStart;
             Battle = null;
             SetPhase(RunPhase.Prepare);
             return true;

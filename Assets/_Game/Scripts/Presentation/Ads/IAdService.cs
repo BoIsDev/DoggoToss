@@ -17,6 +17,8 @@ namespace DoggoToss.Presentation
     public static class AdService
     {
         public static IAdService Current;
-        public static bool Ready => Current != null && Current.IsReady && !Current.Showing;
+        public static bool Ready => Alive && Current.IsReady && !Current.Showing;
+        /// <summary>A destroyed MonoBehaviour service (scene reload) counts as none.</summary>
+        static bool Alive => Current != null && !(Current is UnityEngine.Object o && o == null);
     }
 }
