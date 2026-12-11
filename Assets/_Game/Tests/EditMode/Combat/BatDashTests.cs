@@ -16,7 +16,7 @@ namespace DoggoToss.Tests.Combat
         {
             var sim = L(3);
             var c = sim.Balance.Combat;
-            int a = sim.DebugPlaceEnemy('A', 0.39f, 1);
+            int a = sim.DebugPlaceEnemy('A', 0.67f, 1);
             float normal = c.BaseSpeed * sim.Enemy(a).Def.SpeedFactor * Dt;
             RunUntil(sim, () => sim.Enemy(a).Dash == DashPhase.Windup);
             float t0 = sim.Time, p0 = sim.Enemy(a).P;
@@ -70,7 +70,7 @@ namespace DoggoToss.Tests.Combat
         public void ControlCancelsTheDash_ItIsUsedUp()
         {
             var sim = L(3);
-            int a = sim.DebugPlaceEnemy('A', 0.40f, 1);
+            int a = sim.DebugPlaceEnemy('A', 0.68f, 1);
             sim.Tick();
             Assert.That(sim.Enemy(a).Dash, Is.EqualTo(DashPhase.Windup));
             sim.ApplyControl(a, 0.3f);
