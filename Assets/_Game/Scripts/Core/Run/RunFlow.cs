@@ -121,6 +121,24 @@ namespace DoggoToss.Core
             }
         }
 
+        /// <summary>M37 (step 6): the rewarded revive was used this run (saved).</summary>
+        public bool Revived { get; internal set; }
+        public bool CanRevive => Phase == RunPhase.Defeat && !Revived;
+
+        /// <summary>
+        /// M37: after a defeat, once per run — the same wave again from its Prepare at half HP. The bag and the shop are
+        /// as they were when the battle started (a battle changes neither).
+        /// </summary>
+        public bool Revive()
+        {
+            if (!CanRevive) return false;
+            Revived = true;
+            Run.Hp = Math.Max(1, Run.MaxHp / 2);
+            Battle = null;
+            SetPhase(RunPhase.Prepare);
+            return true;
+        }
+
         /// <summary>Tests: ends the run now as a win or a loss (result/level flow without playing five waves).</summary>
         internal void DebugFinish(bool won) => SetPhase(won ? RunPhase.Victory : RunPhase.Defeat);
 

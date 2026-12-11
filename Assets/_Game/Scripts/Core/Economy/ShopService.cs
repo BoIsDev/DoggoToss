@@ -19,6 +19,10 @@ namespace DoggoToss.Core
 
         public IReadOnlyList<ShopCard> Cards => _cards;
         public int RerollCount { get; private set; }
+        /// <summary>M37 (step 6): the rewarded reroll of this wave was used (saved).</summary>
+        public bool FreeRerollUsed { get; private set; }
+        /// <summary>Offered only to a player who cannot pay for a reroll, once per wave.</summary>
+        public bool CanFreeReroll => !FreeRerollUsed && _run.Coins < RerollCost;
         public int RerollCost => _balance.Economy.RerollBase + RerollCount;
         public int Wave { get; private set; }
 
@@ -40,6 +44,7 @@ namespace DoggoToss.Core
         {
             Wave = wave;
             RerollCount = 0;
+            FreeRerollUsed = false;
             if (firstShop)
             {
                 for (int i = 0; i < _cards.Length; i++)
@@ -81,6 +86,18 @@ namespace DoggoToss.Core
             Changed?.Invoke();
             return true;
         }
+
+        /// <summary>M37: new cards for an ad, once per wave; the paid ladder (RerollCost) is not touched.</summary>
+        public bool FreeReroll()
+        {
+            if (!CanFreeReroll) return false;
+            FreeRerollUsed = true;
+            Fill(Wave);
+            Changed?.Invoke();
+            return true;
+        }
+
+        internal void RestoreFreeReroll(bool used) => FreeRerollUsed = used;
 
         /// <summary>M15 run save: the shop RNG's position.</summary>
         internal uint RngState => _rng.State;

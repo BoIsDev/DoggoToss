@@ -18,7 +18,7 @@ namespace DoggoToss.Core
     /// </summary>
     public static class RunSnapshot
     {
-        const string Version = "v2"; // v1 (no kills/leaks/summary) still loads
+        const string Version = "v3"; // v2 (no revive / free reroll) and v1 (no kills/leaks/summary) still load
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         /// <summary>The run as text, or null when it is not preparing (battle, victory, defeat).</summary>
@@ -45,6 +45,7 @@ namespace DoggoToss.Core
             sb.Append(string.Join(";", flow.Shop.Cards.Select(c => $"{c.Item?.Id},{(c.Sold ? 1 : 0)}")));
             sb.Append('|').Append(flow.Kills).Append('|').Append(flow.Leaks).Append('|');
             if (flow.LastSummary is WaveSummary w) sb.Append(w.Wave).Append(',').Append(w.Reward).Append(',').Append(w.Penalty);
+            sb.Append('|').Append(flow.Revived ? 1 : 0).Append('|').Append(flow.Shop.FreeRerollUsed ? 1 : 0);
             return sb.ToString();
         }
 
@@ -75,7 +76,7 @@ namespace DoggoToss.Core
             inBattle = false;
             if (string.IsNullOrEmpty(data)) return null;
             var f = data.Split('|');
-            int fields = f[0] == Version ? 16 : f[0] == "v1" ? 13 : -1;
+            int fields = f[0] == Version ? 18 : f[0] == "v2" ? 16 : f[0] == "v1" ? 13 : -1;
             if (fields < 0) return null;
             if (f.Length == fields + 1 && f[fields] == "B") inBattle = true;
             else if (f.Length != fields) return null;
@@ -127,7 +128,13 @@ namespace DoggoToss.Core
 
             var flow = RunFlow.Resume(b, seed, run, wave);
             flow.Shop.Restore(wave, rerolls, items, sold, rng);
-            if (fields == 16)
+            if (fields == 18)
+            {
+                if (f[16] != "0" && f[16] != "1" || f[17] != "0" && f[17] != "1") return null;
+                flow.Revived = f[16] == "1";
+                flow.Shop.RestoreFreeReroll(f[17] == "1");
+            }
+            if (fields >= 16)
             {
                 flow.Kills = int.Parse(f[13], Inv);
                 flow.Leaks = int.Parse(f[14], Inv);
