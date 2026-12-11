@@ -180,7 +180,9 @@ namespace DoggoToss.Presentation
         void PlaceIcon(int i)
         {
             if (_iconH <= 0f) return;
-            float band = _names[i].text.Length > 0 ? _names[i].fontSize + 8f : 0f;
+            // The name band ends at fontSize + 8 (2 down, fontSize + 6 tall): 4 more of air, or the shared edge rounds
+            // into an overlap in world space on some canvas scales (a portrait Mac player window).
+            float band = _names[i].text.Length > 0 ? _names[i].fontSize + 12f : 0f;
             float h = _iconH - band, w = Mathf.Min(_iconW, h);
             UiFactory.Place((RectTransform)_icons[i].transform, (_slotW - w) / 2f, band, w, h);
         }
