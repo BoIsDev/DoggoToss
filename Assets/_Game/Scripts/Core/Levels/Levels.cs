@@ -37,9 +37,9 @@ namespace DoggoToss.Core
             new[] { "BBRMBRCBRQB", "BRMABOMRFBMPRA", "BRMCQAAATBMRCOIP", "BRMTCQOFPAIBMTCPOF", "RMCAAAQTOPIRMCIFAPOTK" },
         };
 
-        // M37 (step 6, measured by EconomyReportTests): a curve that eases in and climbs — BuyerBot wins about
-        // L1 80%, L2 60%, L3 55%, L4 48%, L5 40%. L2 and L5 are steep (bats; the King): small steps there.
-        static readonly float[] HpScales = { 0.86f, 0.78f, 0.96f, 1.03f, 0.89f };
+        // M37/M40 (measured by EconomyReportTests; M40: the bat dashes in close from L3, L5 eased to 0.80) — BuyerBot wins about
+        // L1 78%, L2 62%, L3 52%, L4 44%, L5 46%. L2 and L5 are steep (bats; the King): small steps there.
+        static readonly float[] HpScales = { 0.86f, 0.78f, 0.96f, 1.03f, 0.80f };
 
         public static string Name(int level) => Names[Clamp(level) - 1];
         public static string Twist(int level) => Twists[Clamp(level) - 1];
