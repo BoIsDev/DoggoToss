@@ -15,8 +15,11 @@ from process_flow import remove_watermark, cut_bg, silhouette_white
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, "raw", "bat")
 OUT = os.path.join(HERE, "..", "..", "..", "Assets", "_Game", "Resources", "Kit", "Enemies")
-FRAMES = ["fly_1", "fly_2", "fly_3", "fly_4", "fly_5", "fly_6", "windup", "dash_1", "dash_2", "brake"]
-BODY_FRAMES = ["fly_1", "fly_2", "fly_3", "fly_4", "fly_5", "fly_6", "windup"]  # not the brake: its puff is in front
+# M41 (user: smoother): 12 flight frames (the in-betweens "b" from a second Flow batch), a 3-frame wind-up, a launch
+# frame and a 3-frame dash loop. The brake frames are no longer used: the bat dashes all the way into Doggo.
+FLY = ["fly_1", "fly_1b", "fly_2", "fly_2b", "fly_3", "fly_3b", "fly_4", "fly_4b", "fly_5", "fly_5b", "fly_6", "fly_6b"]
+FRAMES = FLY + ["windup_a", "windup", "windup_b", "dash_launch", "dash_1", "dash_full", "dash_2"]
+BODY_FRAMES = FLY + ["windup_a", "windup", "windup_b"]  # not the dash frames: their trail streams out behind
 WIDTH = 384  # output width of the shared box
 
 

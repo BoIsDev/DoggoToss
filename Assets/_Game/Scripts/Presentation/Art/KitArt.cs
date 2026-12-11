@@ -105,11 +105,16 @@ namespace DoggoToss.Presentation
 
         // M39 (user): the bat's frame-by-frame art (Flow; tools/kit/flow/process_bat.py). One shared box per frame; the
         // body fills BatBodyX0..X1 of its width (drawn mirrored: the dash trail streams out behind, to the right).
-        public const float BatBodyX0 = 0.2527f, BatBodyX1 = 0.9752f;
-        public const float BatFps = 12f, BatDashFrameTime = 0.08f;
+        public const float BatBodyX0 = 0.2945f, BatBodyX1 = 0.9602f;
+        // M41 (user: smoother): 12 flight frames, a 3-frame wind-up, a launch frame, then a 3-frame dash loop until it hits.
+        public const float BatFps = 20f, BatWindupFrameTime = 0.15f, BatLaunchTime = 0.08f, BatDashFrameTime = 0.07f;
         static Sprite[] _bat, _batFlash;
-        static readonly string[] BatNames = { "fly-1", "fly-2", "fly-3", "fly-4", "fly-5", "fly-6", "windup", "dash-1", "dash-2", "brake" };
-        public const int BatWindup = 6, BatDash = 7, BatBrake = 9;
+        static readonly string[] BatNames =
+        {
+            "fly-1", "fly-1b", "fly-2", "fly-2b", "fly-3", "fly-3b", "fly-4", "fly-4b", "fly-5", "fly-5b", "fly-6", "fly-6b",
+            "windup-a", "windup", "windup-b", "dash-launch", "dash-1", "dash-full", "dash-2",
+        };
+        public const int BatFlyFrames = 12, BatWindup = 12, BatWindupFrames = 3, BatLaunch = 15, BatDash = 16, BatDashFrames = 3;
 
         public static bool HasBatFrames
         {
@@ -130,15 +135,17 @@ namespace DoggoToss.Presentation
             }
         }
 
-        /// <summary>The bat's frame index for its dash phase at sim time <paramref name="t"/> (each bat flaps out of step).</summary>
+        /// <summary>The bat's frame for its dash phase, <paramref name="t"/> s of sim time (each bat flaps out of step).</summary>
         public static int BatFrameIndex(DoggoToss.Core.DashPhase phase, float t, float phaseStart, int id)
         {
+            float u = t - phaseStart;
             switch (phase)
             {
-                case DoggoToss.Core.DashPhase.Windup: return BatWindup;
-                case DoggoToss.Core.DashPhase.Dash: return BatDash + ((int)((t - phaseStart) / BatDashFrameTime) & 1);
-                case DoggoToss.Core.DashPhase.Brake: return BatBrake;
-                default: return (int)(t * BatFps + id * 1.7f) % 6;
+                case DoggoToss.Core.DashPhase.Windup: return BatWindup + Mathf.Min(BatWindupFrames - 1, (int)(u / BatWindupFrameTime));
+                case DoggoToss.Core.DashPhase.Dash:
+                case DoggoToss.Core.DashPhase.Brake:
+                    return u < BatLaunchTime ? BatLaunch : BatDash + (int)((u - BatLaunchTime) / BatDashFrameTime) % BatDashFrames;
+                default: return (int)(t * BatFps + id * 3.3f) % BatFlyFrames;
             }
         }
 

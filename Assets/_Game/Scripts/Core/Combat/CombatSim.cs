@@ -190,7 +190,7 @@ namespace DoggoToss.Core
             }
             if (e.Charging && Time >= e.ChargeUntil - 1e-4f) e.Charging = false;
 
-            // M39: the bat's dash — wind up (still), dash (fast), brake (slow), then fly on. Once.
+            // M39/M41 (user): close to Doggo the bat winds up (still), then dashes straight into him — it never stops on the way.
             if ((e.Def.Skills & EnemySkill.DashOnce) != 0)
             {
                 if (!e.DashUsed && e.P >= _c.BatDashAtP)
@@ -201,9 +201,7 @@ namespace DoggoToss.Core
                 }
                 if (e.Dash != DashPhase.None && Time >= e.DashUntil - 1e-4f)
                 {
-                    if (e.Dash == DashPhase.Windup) { e.Dash = DashPhase.Dash; e.DashUntil = Time + _c.BatDashTime; }
-                    else if (e.Dash == DashPhase.Dash) { e.Dash = DashPhase.Brake; e.DashUntil = Time + _c.BatBrakeTime; }
-                    else e.Dash = DashPhase.None;
+                    if (e.Dash == DashPhase.Windup) { e.Dash = DashPhase.Dash; e.DashUntil = float.MaxValue; } // until it hits
                 }
                 if (e.Dash == DashPhase.Windup) return false; // holds still: the player's window
             }

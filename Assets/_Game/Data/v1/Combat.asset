@@ -68,7 +68,7 @@ MonoBehaviour:
     BoarChargeAtP: 0.32
     BoarChargeMul: 2.5
     BoarChargeDuration: 1.5
-    BatDashAtP: 0.68
+    BatDashAtP: 0.7
     BatWindup: 0.45
     BatDashMul: 7
     BatDashTime: 0.6

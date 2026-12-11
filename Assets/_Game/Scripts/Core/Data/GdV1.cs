@@ -61,7 +61,7 @@ namespace DoggoToss.Core
             RopePull = 0.03f,
             // M3 enemies (GD 5.1, 6.4, 7)
             BoarChargeAtP = 0.32f, BoarChargeMul = 2.5f, BoarChargeDuration = 1.5f,
-            BatDashAtP = 0.68f, BatWindup = 0.45f, BatDashMul = 7f, BatDashTime = 0.6f, BatBrakeMul = 0.3f, BatBrakeTime = 0.25f, // M39 [Claude]
+            BatDashAtP = 0.70f, BatWindup = 0.45f, BatDashMul = 7f, BatDashTime = 0.6f, BatBrakeMul = 0.3f, BatBrakeTime = 0.25f, // M39 [Claude]
             FishJumpInterval = 3f, FishJumpDuration = 0.4f, FishJumpDistance = 0.05f,
             SplitCount = 2, SummonCount = 2, SummonThresholds = new[] { 0.6f, 0.3f },
             BossControlFactor = 0.5f, ArmoredPushFactor = 0.5f,

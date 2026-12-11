@@ -51,7 +51,7 @@ namespace DoggoToss.Tests.LevelLadder
                 var waves = Levels.Build(Gd, level).Waves;
                 int count = waves.Sum(w => w.SpawnCodes.Length);
                 Assert.That(count, Is.GreaterThan(prevCount), $"L{level} has more enemies than L{level - 1}");
-                Assert.That(Levels.HpScale(level), Is.InRange(0.75f, 1.3f), $"L{level} HP scale stays near the GD numbers");
+                Assert.That(Levels.HpScale(level), Is.InRange(0.65f, 1.3f), $"L{level} HP scale stays near the GD numbers"); // M41: L5 softer to pay for its dashing bats
                 prevCount = count;
                 for (int w = 1; w < 5; w++)
                     Assert.That(waves[w].SpawnCodes.Length, Is.GreaterThanOrEqualTo(waves[w - 1].SpawnCodes.Length), $"L{level} wave {w + 1} not smaller");
