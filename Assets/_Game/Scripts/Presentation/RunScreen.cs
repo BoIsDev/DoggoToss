@@ -122,6 +122,7 @@ namespace DoggoToss.Presentation
             _settings = Boot != null ? Boot.Settings : null;
             _lastPhase = null;
             _clearHoldLeft = 0f; // a hold from the last run never resumes into this one
+            _previewWait = -1f;
             _flow.PhaseChanged += OnPhaseChanged;
             _flow.Inventory.Changed += RefreshPrepare;
             _flow.Shop.Changed += RefreshPrepare;
@@ -401,13 +402,25 @@ namespace DoggoToss.Presentation
         float _clearHoldLeft;
         bool _afterHold;
         public bool ClearHolding => _clearHoldLeft > 0f;
+        /// <summary>M36 (user): the next wave's preview waits for the coins to land, then a short gap.</summary>
+        public const float PreviewGap = 0.15f;
+        float _previewWait = -1f;
+        public bool PreviewWaiting => _previewWait >= 0f;
+        void OpenWaitingPreview() { if (_previewWait < 0f) return; _previewWait = -1f; if (_flow.Phase == RunPhase.Prepare) WavePanel.Expand(); }
         /// <summary>Tests: battles set up by OnPhaseChanged.</summary>
         public int BattleBegins { get; private set; }
 
         /// <summary>Ends the beat now (tests, captures, a tap on the field).</summary>
         public void FinishClearHold()
         {
-            if (_clearHoldLeft <= 0f) return;
+            if (_clearHoldLeft > 0f) EndHold();
+            if (!PreviewWaiting) return;
+            Coins.Finish(); // rushed (tests, Home, Back): the coins land and the preview opens now
+            OpenWaitingPreview();
+        }
+
+        void EndHold()
+        {
             _clearHoldLeft = 0f;
             _afterHold = true;
             try { OnPhaseChanged(); } finally { _afterHold = false; }
@@ -417,7 +430,8 @@ namespace DoggoToss.Presentation
         {
             var phase = _flow.Phase;
             bool hold = _lastPhase == RunPhase.Battle && phase == RunPhase.Prepare && !_afterHold && !Juice.ReduceMotion;
-            if (!hold) _clearHoldLeft = 0f; // any other phase change (a battle started in the beat) ends the beat
+            if (!hold) _clearHoldLeft = 0f;
+            if (!_afterHold) _previewWait = -1f; // a new phase drops a preview still waiting // any other phase change (a battle started in the beat) ends the beat
             if (hold)
             {
                 _clearHoldLeft = ClearHold;
@@ -464,7 +478,8 @@ namespace DoggoToss.Presentation
             else if (phase == RunPhase.Prepare)
             {
                 Battle.End();
-                WavePanel.Expand(); // a new wave: the preview opens big, then folds into its corner badge
+                // A new wave: the preview opens big, then folds into its corner badge — once the wave's coins have landed (M36).
+                if (Coins.Flying) _previewWait = PreviewGap; else WavePanel.Expand();
             }
             if (phase != RunPhase.Battle)
             {
@@ -650,10 +665,15 @@ namespace DoggoToss.Presentation
                 var g = BattleGlow.color;
                 if (!Mathf.Approximately(g.a, a)) { g.a = a; BattleGlow.color = g; }
             }
+            if (_previewWait >= 0f && !Coins.Flying)
+            {
+                _previewWait -= Time.unscaledDeltaTime;
+                if (_previewWait < 0f) { _previewWait = 0f; OpenWaitingPreview(); }
+            }
             if (_clearHoldLeft > 0f)
             {
                 _clearHoldLeft -= Time.unscaledDeltaTime;
-                if (_clearHoldLeft <= 0f) { _clearHoldLeft = 0.0001f; FinishClearHold(); }
+                if (_clearHoldLeft <= 0f) EndHold(); // the beat ends on its own: coins keep flying, the preview waits for them
             }
             if (_resultDelay > 0f)
             {

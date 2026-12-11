@@ -157,6 +157,8 @@ namespace DoggoToss.Tests.PlayMode
         IEnumerator ClearWave1()
         {
             _boot.Flow.Run.Hp = 100000;
+            _run.WavePanel.CloseTap();
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.1f);
             _run.BattleButton.onClick.Invoke();
             yield return null;
             for (int i = 0; i < 60 * 180 && _boot.Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);
@@ -201,6 +203,25 @@ namespace DoggoToss.Tests.PlayMode
             ExecuteEvents.Execute(b.gameObject, Pointer(), ExecuteEvents.pointerUpHandler);
             yield return new WaitForSecondsRealtime(0.6f);
             Assert.That(rt.localScale.x, Is.EqualTo(1f).Within(0.001f));
+        }
+
+        // M36 (user): the coins land in the wallet first, then the next wave's enemies are shown — not both at once.
+        [UnityTest]
+        public IEnumerator NextWavePreview_WaitsForTheCoinsToLand()
+        {
+            yield return ClearWave1();
+            Assume.That(_run.Coins.Flying, Is.True, "wave 1 pays coins");
+            Assert.That(_run.WavePanel.Expanded, Is.False, "wave 1's preview was closed");
+            bool sawOverlap = false;
+            float t = 0f;
+            while (t < 4f && !_run.WavePanel.Expanded)
+            {
+                yield return null;
+                t += Time.unscaledDeltaTime;
+            }
+            Assert.That(_run.WavePanel.Expanded, Is.True, "the preview does open");
+            if (_run.Coins.Flying) sawOverlap = true;
+            Assert.That(sawOverlap, Is.False, "no coins still flying when the preview opens");
         }
     }
 }
