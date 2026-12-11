@@ -11,34 +11,31 @@ namespace DoggoToss.Tests.Combat
         static CombatSim L(int level) => new CombatSim(Levels.Build(GdV1.Build(), level), RunWithBag(), new WaveDef(3, ""), 1);
         static void Ticks(CombatSim sim, int n) { for (int i = 0; i < n; i++) sim.Tick(); }
 
+        // M41 (user): close to Doggo the bat winds up, then dashes straight into him — no stop on the way.
         [Test]
-        public void Level3Bat_WindsUp_Dashes_Brakes_ThenFlies()
+        public void Level3Bat_WindsUp_ThenDashesAllTheWayIntoDoggo()
         {
-            var sim = L(3);
+            var run = RunWithBag();
+            var sim = new CombatSim(Levels.Build(GdV1.Build(), 3), run, new WaveDef(3, ""), 1);
             var c = sim.Balance.Combat;
-            int a = sim.DebugPlaceEnemy('A', 0.67f, 1);
+            int a = sim.DebugPlaceEnemy('A', c.BatDashAtP - 0.01f, 1);
             float normal = c.BaseSpeed * sim.Enemy(a).Def.SpeedFactor * Dt;
             RunUntil(sim, () => sim.Enemy(a).Dash == DashPhase.Windup);
-            float t0 = sim.Time, p0 = sim.Enemy(a).P;
-            Assert.That(p0, Is.GreaterThanOrEqualTo(c.BatDashAtP));
+            float t0 = sim.Time;
             RunUntil(sim, () => sim.Enemy(a).Dash == DashPhase.Dash);
             Assert.That(sim.Time - t0, Is.EqualTo(c.BatWindup).Within(2 * Dt), "the wind-up lasts its time");
-            // Still through the wind-up: the only ground covered is the first dash tick (the one that ended it).
-            Assert.That(sim.Enemy(a).P - p0, Is.EqualTo(normal * c.BatDashMul).Within(normal * 0.5f), "it holds still while winding up");
             float p1 = sim.Enemy(a).P;
             sim.Tick();
             Assert.That(sim.Enemy(a).P - p1, Is.EqualTo(normal * c.BatDashMul).Within(1e-6f), "the dash is fast");
-            float t1 = sim.Time;
-            RunUntil(sim, () => sim.Enemy(a).Dash == DashPhase.Brake);
-            Assert.That(sim.Time - t1, Is.EqualTo(c.BatDashTime - Dt).Within(2 * Dt));
-            float p2 = sim.Enemy(a).P;
-            sim.Tick();
-            Assert.That(sim.Enemy(a).P - p2, Is.EqualTo(normal * c.BatBrakeMul).Within(1e-6f), "it brakes");
-            RunUntil(sim, () => sim.Enemy(a).Dash == DashPhase.None);
-            float p3 = sim.Enemy(a).P;
-            Ticks(sim, 30);
-            Assert.That(sim.Enemy(a).P - p3, Is.EqualTo(normal * 30).Within(1e-4f), "then flies on");
-            Assert.That(sim.Enemy(a).Dash, Is.EqualTo(DashPhase.None), "once only");
+            int hp = run.Hp;
+            for (int i = 0; i < 60 * 3 && sim.Enemy(a).Alive; i++)
+            {
+                Assert.That(sim.Enemy(a).Dash, Is.EqualTo(DashPhase.Dash), "it never stops on the way");
+                sim.Tick();
+            }
+            Assert.That(sim.Enemy(a).Alive, Is.False, "it reached Doggo");
+            Assert.That(run.Hp, Is.LessThan(hp), "and hit him");
+            Assert.That(c.BatDashAtP, Is.GreaterThanOrEqualTo(0.65f), "it starts close to Doggo");
         }
 
         [TestCase(1)]
@@ -70,7 +67,7 @@ namespace DoggoToss.Tests.Combat
         public void ControlCancelsTheDash_ItIsUsedUp()
         {
             var sim = L(3);
-            int a = sim.DebugPlaceEnemy('A', 0.68f, 1);
+            int a = sim.DebugPlaceEnemy('A', sim.Balance.Combat.BatDashAtP, 1);
             sim.Tick();
             Assert.That(sim.Enemy(a).Dash, Is.EqualTo(DashPhase.Windup));
             sim.ApplyControl(a, 0.3f);

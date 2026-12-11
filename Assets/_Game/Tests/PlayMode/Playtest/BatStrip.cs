@@ -43,22 +43,22 @@ namespace DoggoToss.Tests.PlayMode.Playtest
             int bat = -1, shots = 0;
             DashPhase last = DashPhase.None;
             int sinceShot = 99;
-            for (int i = 0; i < 60 * 120 && f.Phase == RunPhase.Battle && shots < 18; i++)
+            for (int i = 0; i < 60 * 120 && f.Phase == RunPhase.Battle && shots < 14; i++)
             {
                 run.StepTicks(1);
                 yield return null;
                 var sim = f.Battle;
                 if (bat < 0)
                     for (int s = 0; s < sim.EnemyCapacity; s++)
-                        if (sim.Enemy(s).Alive && sim.Enemy(s).Def.Code == 'A' && sim.Enemy(s).P > 0.25f) { bat = sim.Enemy(s).Id; break; }
+                        if (sim.Enemy(s).Alive && sim.Enemy(s).Def.Code == 'A' && sim.Enemy(s).P > 0.62f) { bat = sim.Enemy(s).Id; break; }
                 if (bat < 0) continue;
                 int slot = -1;
                 for (int s = 0; s < sim.EnemyCapacity; s++) if (sim.Enemy(s).Alive && sim.Enemy(s).Id == bat) slot = s;
-                if (slot < 0) break;
+                if (slot < 0) { bot.Screenshot("hit"); break; }
                 var e = sim.Enemy(slot);
                 sinceShot++;
                 bool phaseChange = e.Dash != last;
-                int every = e.Dash == DashPhase.None ? 12 : e.Dash == DashPhase.Windup ? 9 : 5;
+                int every = e.Dash == DashPhase.None ? 6 : e.Dash == DashPhase.Windup ? 9 : 2;
                 if (phaseChange || sinceShot >= every)
                 {
                     bot.Screenshot($"{e.Dash.ToString().ToLowerInvariant()}-p{e.P:0.00}");

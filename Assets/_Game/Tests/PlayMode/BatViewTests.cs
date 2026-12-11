@@ -63,17 +63,19 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Level3_Bat_Flies_WindsUp_Dashes_Brakes_OnItsFrames()
+        public IEnumerator Level3_Bat_Flies_WindsUp_ThenDashesIntoDoggo_OnItsFrames()
         {
             var seen = new List<int>();
             yield return Watch(3, seen);
-            Assert.That(seen.FindAll(x => x < 6).Count, Is.GreaterThan(5), "flaps through the flight frames");
-            int w = seen.IndexOf(KitArt.BatWindup), d = seen.IndexOf(KitArt.BatDash), b = seen.IndexOf(KitArt.BatBrake);
+            // M41 (user): 12 flight frames, a 3-frame wind-up, a launch, then the dash loop all the way into Doggo.
+            Assert.That(seen.FindAll(x => x < KitArt.BatFlyFrames).Count, Is.GreaterThan(KitArt.BatFlyFrames), "flaps through the flight frames");
+            int w = seen.IndexOf(KitArt.BatWindup), l = seen.IndexOf(KitArt.BatLaunch), d = seen.IndexOf(KitArt.BatDash);
             Assert.That(w, Is.GreaterThan(0), "wind-up after some flight");
-            Assert.That(d, Is.GreaterThan(w), "then the dash");
-            Assert.That(seen.Contains(KitArt.BatDash + 1), Is.True, "both dash frames");
-            Assert.That(b, Is.GreaterThan(d), "then the brake");
-            Assert.That(seen[seen.Count - 1], Is.LessThan(6), "and back to flying");
+            Assert.That(seen.IndexOf(KitArt.BatWindup + 2), Is.GreaterThan(w), "the wind-up coils through its frames");
+            Assert.That(l, Is.GreaterThan(w), "then it bursts out");
+            Assert.That(d, Is.GreaterThan(l), "then the dash loop");
+            for (int k = 1; k < KitArt.BatDashFrames; k++) Assert.That(seen.Contains(KitArt.BatDash + k), Is.True, "every dash frame");
+            Assert.That(seen[seen.Count - 1], Is.GreaterThanOrEqualTo(KitArt.BatLaunch), "it never goes back to flying: it dashes into Doggo");
             Assert.That(_run.Battle.BatWindups, Is.GreaterThan(0), "the wind-up shows its \"!\"");
         }
 
@@ -82,7 +84,7 @@ namespace DoggoToss.Tests.PlayMode
         {
             var seen = new List<int>();
             yield return Watch(1, seen);
-            Assert.That(seen.TrueForAll(x => x < 6), Is.True, "no dash before level 3");
+            Assert.That(seen.TrueForAll(x => x < KitArt.BatFlyFrames), Is.True, "no dash before level 3");
             Assert.That(seen.Count, Is.GreaterThan(5));
         }
 
