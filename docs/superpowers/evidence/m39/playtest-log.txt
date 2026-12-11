@@ -7,7 +7,7 @@ screenshot docs/superpowers/evidence/m39/06-none-p0.37.png
 screenshot docs/superpowers/evidence/m39/07-none-p0.40.png
 screenshot docs/superpowers/evidence/m39/08-windup-p0.40.png
 screenshot docs/superpowers/evidence/m39/09-windup-p0.40.png
-screenshot docs/superpowers/evidence/m39/10-dash-p0.41.png
+screenshot docs/superpowers/evidence/m39/10-dash-p0.42.png
 screenshot docs/superpowers/evidence/m39/11-dash-p0.45.png
 screenshot docs/superpowers/evidence/m39/12-brake-p0.48.png
 screenshot docs/superpowers/evidence/m39/13-none-p0.48.png
