@@ -46,6 +46,8 @@ namespace DoggoToss.Core
 
         // M3 enemies (GD 5.1, 6.4, 7)
         public float BoarChargeAtP, BoarChargeMul, BoarChargeDuration;
+        /// <summary>M39: the bat's dash (level 3+) — where it starts, wind-up, dash and brake times and speed factors.</summary>
+        public float BatDashAtP, BatWindup, BatDashMul, BatDashTime, BatBrakeMul, BatBrakeTime;
         public float FishJumpInterval, FishJumpDuration, FishJumpDistance;
         public int SplitCount, SummonCount, RaccoonPenalty;
         public float[] SummonThresholds;

@@ -345,6 +345,7 @@ namespace DoggoToss.Presentation
             var _ = ProceduralArt.StatusStrip; // status badges built before the first frame
             foreach (var v in _byId.Values) { v.Hide(); _free.Push(v); }
             _byId.Clear();
+            _batPhase.Clear();
             _texts.Clear();
             LastSpawnFx = null;
             AudioPlayer.SetBossDrums(false);
@@ -598,6 +599,14 @@ namespace DoggoToss.Presentation
             return -1;
         }
 
+        readonly Dictionary<int, (DashPhase phase, float start)> _batPhase = new Dictionary<int, (DashPhase, float)>();
+        /// <summary>Tests: bat wind-ups shown (each gets a "!").</summary>
+        public int BatWindups { get; private set; }
+
+        /// <summary>M39: how high a flyer is drawn above its ground spot (share of the field's height).</summary>
+        public const float FlyLift = 0.07f;
+        const float FlyerLayer = 100000f;
+
         public void Sync(CombatSim sim)
         {
             _stamp++;
@@ -620,7 +629,7 @@ namespace DoggoToss.Presentation
                 if ((e.Def.Skills & EnemySkill.Boss) == 0) // M32: a crowd in one lane fans out a little (drawn only, small: hits still land on it)
                     at.x += ((((e.Id * 5) % 3) + 3) % 3 - 1) * 0.015f * _map.Width;
                 float lift = 0f; // above the ground: the shadow stays down (M7 C1)
-                if (e.Def.Flying) lift = 0.03f * _map.Height;
+                if (e.Def.Flying) lift = FlyLift * _map.Height; // M39: above the heads of the crowd, not among them
                 if (e.Jumping)
                 {
                     float u = Mathf.Clamp01((sim.Time - e.JumpStart) / _c.FishJumpDuration);
@@ -634,7 +643,22 @@ namespace DoggoToss.Presentation
                 var status = EnemyLook.StatusOf(in e, sim.Time);
                 float bobRate = status == EnemyLook.Status.Control ? 0f : sim.Time < e.SlowUntil ? 8f * Mathf.Clamp(e.SlowMul, 0.3f, 1f) : 8f;
                 float bob = Juice.ReduceMotion ? 0f : Mathf.Abs(Mathf.Sin(sim.Time * bobRate + e.Id)) * 6f;
-                view.Show(in e, at, size, EnemyLook.StatusRim(in e, sim.Time), bob, status, lift);
+                // M39: the bat's dash phases read — "!" on the wind-up, a whoosh into the dash, a puff on the brake.
+                if (e.Def.Code == 'A')
+                {
+                    _batPhase.TryGetValue(e.Id, out var was);
+                    if (was.phase != e.Dash)
+                    {
+                        _batPhase[e.Id] = (e.Dash, sim.Time);
+                        var head = at - new Vector2(0f, size * 1.05f);
+                        if (e.Dash == DashPhase.Windup) { _texts.Spawn("!", head, ShoutColor, 56); BatWindups++; }
+                        else if (e.Dash == DashPhase.Dash) AudioPlayer.Play(Sfx.Throw, 0.7f);
+                        else if (e.Dash == DashPhase.Brake && !Juice.ReduceMotion) Particles.Burst(at - new Vector2(size * 0.45f, size * 0.4f), SpawnDust, 6, 160f);
+                    }
+                    if (e.Dash == DashPhase.Windup && !Juice.ReduceMotion) bob = Mathf.Sin(sim.Time * 70f) * 2.5f; // it quivers, coiled
+                }
+                _batPhase.TryGetValue(e.Id, out var bp);
+                view.Show(in e, at, size, EnemyLook.StatusRim(in e, sim.Time), bob, status, lift, sim.Time, bp.start);
                 view.SetMood(e.Charging, e.Enraged, sim.Time);
                 // Charging boar kicks up dust behind it (GD 7.1: the charge must read).
                 if (e.Charging && !Juice.ReduceMotion && (sim.TickCount + e.Id) % 9 == 0)
@@ -646,6 +670,7 @@ namespace DoggoToss.Presentation
             {
                 var v = _byId[id];
                 _byId.Remove(id);
+                _batPhase.Remove(id);
                 if (v.Killed && v.DieHere()) _dying.Add(v); // back to the pool when its pop ends
                 else { v.Hide(); _free.Push(v); }
             }
@@ -679,7 +704,7 @@ namespace DoggoToss.Presentation
             {
                 if (n >= _sortT.Length) break;
                 _sortT[n] = v.Rect;
-                _sortY[n++] = v.FeetY;
+                _sortY[n++] = v.FeetY + (v.Flying ? FlyerLayer : 0f); // M39: flyers over the ground crowd
             }
             for (int i = 1; i < n; i++)
             {

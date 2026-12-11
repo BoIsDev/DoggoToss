@@ -62,6 +62,8 @@ namespace DoggoToss.Presentation
 
         /// <summary>Screen y (down) of the feet, used to draw nearer actors on top.</summary>
         public float FeetY { get; private set; }
+        /// <summary>M39: flyers are drawn over the ground crowd (a bat behind a turtle could not be seen).</summary>
+        public bool Flying { get; private set; }
 
         RawImage _statusIcon;
         EnemyLook.Status _shownStatus;
@@ -70,10 +72,15 @@ namespace DoggoToss.Presentation
         /// <summary>How far the shadow sits below the drawn feet (flyers, hops).</summary>
         public float ShadowDrop { get; private set; }
 
+        // M39: a bat drawn frame by frame (the body rect is widened so the bat itself keeps its old size).
+        bool _framed;
+        public int BatFrame { get; private set; } = -1;
+
         public void Show(in EnemyState e, Vector2 feet, float size, Color? rim, float bob = 0f,
-            EnemyLook.Status status = EnemyLook.Status.None, float lift = 0f)
+            EnemyLook.Status status = EnemyLook.Status.None, float lift = 0f, float simTime = 0f, float phaseStart = 0f)
         {
             FeetY = feet.y;
+            Flying = e.Def.Flying;
             feet.y -= bob;
             if (EnemyId != e.Id)
             {
@@ -93,6 +100,25 @@ namespace DoggoToss.Presentation
                 _flashLeft = 0f;
                 _flash.color = new Color(1f, 1f, 1f, 0f);
                 _body.color = Color.white;
+                _framed = e.Def.Code == 'A' && KitArt.HasBatFrames;
+                BatFrame = -1;
+                // Mirrored, the body sits at 1-X1 .. 1-X0 of the picture: stretch the picture so that span fills the rect.
+                float span = KitArt.BatBodyX1 - KitArt.BatBodyX0, w = 1f / span, x0 = -(1f - KitArt.BatBodyX1) * w;
+                foreach (var g in new Graphic[] { _body, _flash })
+                {
+                    g.rectTransform.anchorMin = _framed ? new Vector2(x0, 0f) : Vector2.zero;
+                    g.rectTransform.anchorMax = _framed ? new Vector2(x0 + w, 1f) : Vector2.one;
+                }
+            }
+            if (_framed)
+            {
+                int f = KitArt.BatFrameIndex(e.Dash, simTime, phaseStart, e.Id);
+                if (f != BatFrame)
+                {
+                    BatFrame = f;
+                    _body.sprite = KitArt.BatFrame(f);
+                    _flash.sprite = KitArt.BatFlash(f);
+                }
             }
             // Always enabled; no status = transparent (enabling Graphics mid-battle re-registers them with the canvas).
             _rim.color = rim ?? Color.clear;

@@ -11,6 +11,8 @@ namespace DoggoToss.Core
     public static class Levels
     {
         public const int Count = 5;
+        /// <summary>M39 (user): bats dash from this level on.</summary>
+        public const int DashFromLevel = 3;
 
         public static int Clamp(int level) => Math.Max(1, Math.Min(Count, level));
 
@@ -52,7 +54,11 @@ namespace DoggoToss.Core
             var waves = level == 1
                 ? gd.Waves.Select(w => new WaveDef(w.Number, w.SpawnCodes, hpScale))
                 : Waves[level - 1].Select((codes, i) => new WaveDef(i + 1, codes, hpScale));
-            return new BalanceDef(gd.Version, gd.Items, gd.Enemies, waves, gd.Economy, gd.Combat, gd.Shop);
+            // M39 (user): from level 3 the bat has its dash.
+            var enemies = level < DashFromLevel ? gd.Enemies : gd.Enemies.Select(e => e.Code != 'A' ? e
+                : new EnemyDef(e.Id, e.Code, e.Name, e.HpFactor, e.FixedHp, e.SpeedFactor, e.Armor, e.LeakDamage, e.FromWave,
+                    e.Flying, e.Skills | EnemySkill.DashOnce, e.IsSummon)).ToList();
+            return new BalanceDef(gd.Version, gd.Items, enemies, waves, gd.Economy, gd.Combat, gd.Shop);
         }
     }
 }

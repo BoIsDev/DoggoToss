@@ -25,6 +25,8 @@ namespace DoggoToss.Core
         StealsReward = 128,
         /// <summary>Boss: control/slow durations and push/pull halved.</summary>
         Boss = 256,
+        /// <summary>M39 bat (level 3+): at p BatDashAtP winds up, dashes, brakes — once.</summary>
+        DashOnce = 1024,
         /// <summary>Armoured big enemy: Chicken pushes it half as far.</summary>
         Armored = 512,
     }
