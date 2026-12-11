@@ -77,3 +77,12 @@ Test added: IMMUNE ×4 all shown. Suites: EditMode 436/436, PlayMode 244/244. Sc
 - **Tests:** EditMode 440/440, PlayMode 252/252. Evidence:
   - evidence/m35-feel holds 17 frames over time: press, popup, finale and beat, victory.
   - evidence/m35-review holds the 23 shots.
+
+## M36 — the next wave's preview waits for the coins (user)
+
+- Before: the hold ended at 0.7 s and opened the Wave N preview while the wave's coins (up to about 1.2 s) were still flying.
+- Now the preview waits until the coins have landed, plus 0.15 s (`PreviewGap`).
+- `FinishClearHold()` (Home, Back, Settings, tests) still lands the coins and opens the preview at once. A natural end of the hold does not.
+- Test: Step5FeelTests.NextWavePreview_WaitsForTheCoinsToLand. It failed first; the first failure exposed a test bug (wave 1's preview was never closed), which is fixed.
+- Evidence: the m35-feel finale frames at 0, 0.3, 0.75, 1.1, 1.4 and 1.9 s.
+- Suites: EditMode 440/440, PlayMode 253/253.

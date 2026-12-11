@@ -56,7 +56,7 @@ namespace DoggoToss.Tests.PlayMode.Playtest
             for (int i = 0; i < 60 * 180 && boot.Flow.Phase == RunPhase.Battle; i++) run.StepTicks(1);
             bot.Screenshot("finale-0ms");
             float t = 0f;
-            foreach (float at in new[] { 0.12f, 0.3f, 0.6f, 1.0f })
+            foreach (float at in new[] { 0.3f, 0.75f, 1.1f, 1.4f, 1.9f })
             {
                 yield return new WaitForSecondsRealtime(at - t);
                 t = at;
