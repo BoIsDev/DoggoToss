@@ -361,7 +361,8 @@ namespace DoggoToss.Presentation
         void StartReveal()
         {
             _rewardTargets = new int[RewardTexts.Length];
-            for (int i = 0; i < RewardTexts.Length; i++) int.TryParse(RewardTexts[i].TrimStart('+'), out _rewardTargets[i]);
+            for (int i = 0; i < RewardTexts.Length; i++)
+                if (!int.TryParse(RewardTexts[i].TrimStart('+'), out _rewardTargets[i])) _rewardTargets[i] = -1; // shown as is
             _revealAge = 0f;
             _chimed = 0;
             Revealing = !Juice.ReduceMotion;
@@ -405,6 +406,7 @@ namespace DoggoToss.Presentation
             }
             for (int i = 0; i < _rewardTargets.Length; i++)
             {
+                if (_rewardTargets[i] < 0) { _rewardValues[i].text = RewardTexts[i]; continue; }
                 int v = RewardReveal.CountUp(_rewardTargets[i], t);
                 _rewardValues[i].text = RewardTexts[i].StartsWith("+") ? "+" + v : v.ToString();
             }
@@ -422,6 +424,7 @@ namespace DoggoToss.Presentation
         /// <summary>GD 9.2: look at the final bag — the popup goes, the field shows, Play again stays.</summary>
         void ShowBag()
         {
+            FinishReveal(); // no chimes behind a hidden popup
             var tweens = GetComponentInParent<Tweener>();
             if (tweens != null) tweens.Complete(_panel);
             _panel.gameObject.SetActive(false);

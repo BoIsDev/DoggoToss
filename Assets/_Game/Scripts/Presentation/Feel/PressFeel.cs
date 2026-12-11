@@ -31,7 +31,13 @@ namespace DoggoToss.Presentation
             if (b != null && !b.IsInteractable()) return;
             AudioPlayer.Play(Sfx.Pick, 1.15f);
             if (Juice.ReduceMotion) return;
-            if (!_active) _base = transform.localScale;
+            if (!_active)
+            {
+                // A pop still running on this button would be captured half-way and left there (review M35): end it first.
+                var tw = GetComponentInParent<Tweener>();
+                if (tw != null && transform is RectTransform rt) tw.Complete(rt);
+                _base = transform.localScale;
+            }
             _active = _held = true;
             _t = 0f;
         }

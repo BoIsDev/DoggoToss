@@ -21,6 +21,7 @@ namespace DoggoToss.Presentation
         public static void Reset()
         {
             Count = 0;
+            _lastKind = HapticKind.Light;
             _lastAny = _lastLight = float.NegativeInfinity;
             Enabled = true;
         }
@@ -41,17 +42,29 @@ namespace DoggoToss.Presentation
             return true;
         }
 
+#if UNITY_ANDROID && !UNITY_EDITOR
+        static AndroidJavaObject _vibrator;
+        static bool _noVibrator;
+        // Referencing Handheld.Vibrate in Android code is what makes Unity add android.permission.VIBRATE to the manifest.
+#endif
+
         static void Device(HapticKind kind)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
+            if (_noVibrator) return;
             try
             {
-                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
-                using (var vib = activity.Call<AndroidJavaObject>("getSystemService", "vibrator"))
-                    vib?.Call("vibrate", (long)(kind == HapticKind.Heavy ? 50 : kind == HapticKind.Medium ? 25 : 12));
+                if (_vibrator == null)
+                    using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                    using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                        _vibrator = activity.Call<AndroidJavaObject>("getSystemService", "vibrator"); // looked up once
+                _vibrator.Call("vibrate", (long)(kind == HapticKind.Heavy ? 50 : kind == HapticKind.Medium ? 25 : 12));
             }
-            catch (System.Exception) { /* no vibrator: nothing to do */ }
+            catch (System.Exception)
+            {
+                _noVibrator = true; // no vibrator or no permission: stop paying for the call
+                if (kind == HapticKind.Heavy) Handheld.Vibrate();
+            }
 #elif UNITY_IOS && !UNITY_EDITOR
             if (kind == HapticKind.Heavy) Handheld.Vibrate(); // the only buzz iOS gives without a plugin: kept for the big moments
 #endif

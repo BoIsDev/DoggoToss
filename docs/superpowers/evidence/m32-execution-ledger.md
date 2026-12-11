@@ -49,3 +49,31 @@ Test added: IMMUNE ×4 all shown. Suites: EditMode 436/436, PlayMode 244/244. Sc
   Minor (fixed): pill labels could wrap, so the test now checks the line count.
 - Ruling: the text-fit / line-count assertions were added after the label change, not watched failing first. Cost if wrong: a label regression slips past the test, but the screenshots would still show it.
 - Tests: EditMode 436/436 (1 explicit skipped), PlayMode 244/244 (24 explicit). Evidence: evidence/m34-review (23 shots).
+
+## M35 — step 5, game feel (spec: specs/2026-12-11-step5-game-feel-design.md)
+
+- **Audit:** the battle feel already existed (sparks, hit-stop, combo pitch, boss moments). Five gaps were filled:
+  - PressFeel on every factory button.
+  - PopIn on Settings/pause and Quit.
+  - ScreenFade on Home, Levels and Collection.
+  - The Victory reveal: stars in turn with a rising chime, and numbers counting up.
+  - Haptics wired to the Vibration toggle: light on crit, medium on leak, heavy on boss kill, the wave's last kill and victory.
+- **Battle rhythm (found while testing):** the field was hidden in the same tick as the wave's last kill (`Battle.End` in OnPhaseChanged), so neither the finale nor "Wave cleared!" was ever seen over the field.
+  - Now the RunScreen clear hold keeps the field up 0.7 s, then the dock slides in. The beat shows the finale burst, "Wave cleared!" and the coins flying to the wallet.
+  - `FinishClearHold()` jumps to the end. Reduce Motion: no hold.
+- **Ruling:** three older tests stepped to Prepare and checked the shop at once. They now call FinishClearHold(): the beat is intended behaviour. Cost if wrong: none, because the hold is tested on its own.
+- **Opus review:** no Critical. Important, all fixed with tests watched failing first:
+  - Android vibrate permission and JNI cost: the vibrator is cached and Handheld.Vibrate is referenced.
+  - A press during a tween left the button shrunk: tweens complete on press (Press_DuringAScaleTween_EndsAtFullSize).
+  - The hold ran on behind Home: Home, Back and Settings now end the beat (ClearHold_HomeDuringTheBeat_...).
+  - A battle started during the hold was set up twice: any other phase change ends the beat (ClearHold_BattleStartedDuringTheBeat_...).
+  - Minors fixed:
+    - non-numeric reward text is kept as is;
+    - ShowBag finishes the reveal;
+    - Haptics.Reset clears the last kind.
+- **Deferred minors:**
+  - PopIn's rest scale is stale if the screen is resized during the 0.26 s open.
+  - With the star art missing, the reveal shows no stars.
+- **Tests:** EditMode 440/440, PlayMode 252/252. Evidence:
+  - evidence/m35-feel holds 17 frames over time: press, popup, finale and beat, victory.
+  - evidence/m35-review holds the 23 shots.

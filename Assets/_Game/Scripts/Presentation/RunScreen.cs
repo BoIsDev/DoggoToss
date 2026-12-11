@@ -148,6 +148,7 @@ namespace DoggoToss.Presentation
         {
             var boot = Boot;
             if (_flow == null || boot == null) return;
+            FinishClearHold(); // M35 review: the field's beat ends before Home covers it
             bool finished = _flow.Phase == RunPhase.Victory || _flow.Phase == RunPhase.Defeat;
             bool battle = _flow.Phase == RunPhase.Battle;
             if (battle && !_paused) Paused = true;
@@ -166,6 +167,7 @@ namespace DoggoToss.Presentation
         public void Back()
         {
             if (_flow == null) return;
+            FinishClearHold();
             if (QuitPopup.IsShown) { QuitPopup.Hide(); return; }
             if (Collection.IsShown) { Collection.Hide(); return; }
             if (LevelMap.gameObject.activeSelf) { LevelMap.Hide(); return; }
@@ -312,6 +314,7 @@ namespace DoggoToss.Presentation
         void OpenSettings()
         {
             if (Settings.gameObject.activeSelf) return;
+            FinishClearHold();
             if (_flow != null && _flow.Phase == RunPhase.Battle) { Paused = true; return; }
             Settings.Show(null, canReplayTutorial: _flow != null && _flow.Phase == RunPhase.Prepare);
         }
@@ -398,6 +401,8 @@ namespace DoggoToss.Presentation
         float _clearHoldLeft;
         bool _afterHold;
         public bool ClearHolding => _clearHoldLeft > 0f;
+        /// <summary>Tests: battles set up by OnPhaseChanged.</summary>
+        public int BattleBegins { get; private set; }
 
         /// <summary>Ends the beat now (tests, captures, a tap on the field).</summary>
         public void FinishClearHold()
@@ -411,7 +416,9 @@ namespace DoggoToss.Presentation
         void OnPhaseChanged()
         {
             var phase = _flow.Phase;
-            if (_lastPhase == RunPhase.Battle && phase == RunPhase.Prepare && !_afterHold && !Juice.ReduceMotion)
+            bool hold = _lastPhase == RunPhase.Battle && phase == RunPhase.Prepare && !_afterHold && !Juice.ReduceMotion;
+            if (!hold) _clearHoldLeft = 0f; // any other phase change (a battle started in the beat) ends the beat
+            if (hold)
             {
                 _clearHoldLeft = ClearHold;
                 PlayPhaseAudio(RunPhase.Battle, phase);
@@ -451,6 +458,7 @@ namespace DoggoToss.Presentation
                 _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
                 _slowMoLeft = 0f;
                 Battle.Begin(_flow.Battle);
+                BattleBegins++;
                 _screen.ShowCooldowns(_flow.Battle); // bars exist before the first battle frame (no mid-battle creation)
             }
             else if (phase == RunPhase.Prepare)

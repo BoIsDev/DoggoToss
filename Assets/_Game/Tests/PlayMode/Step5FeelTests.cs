@@ -153,5 +153,54 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.Battle.FinaleCount, Is.EqualTo(before + 1), "one finale, on the last kill");
             Assert.That(Haptics.Last, Is.EqualTo(HapticKind.Heavy));
         }
+
+        IEnumerator ClearWave1()
+        {
+            _boot.Flow.Run.Hp = 100000;
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            for (int i = 0; i < 60 * 180 && _boot.Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);
+            Assert.That(_run.ClearHolding, Is.True);
+        }
+
+        // Review M35: leaving the field during its beat ends the beat first — nothing of it lands over Home later.
+        [UnityTest]
+        public IEnumerator ClearHold_HomeDuringTheBeat_EndsIt_NothingLandsOverHome()
+        {
+            yield return ClearWave1();
+            _run.ShowHome();
+            Assert.That(_run.ClearHolding, Is.False);
+            yield return new WaitForSecondsRealtime(RunScreen.ClearHold + 0.2f);
+            Assert.That(_run.Home.transform.GetSiblingIndex(), Is.GreaterThan(_run.ClearBanner.transform.GetSiblingIndex()), "Home stays on top");
+        }
+
+        // Review M35: a battle started during the beat is set up once, and the beat does not replay over it.
+        [UnityTest]
+        public IEnumerator ClearHold_BattleStartedDuringTheBeat_IsNotSetUpTwice()
+        {
+            yield return ClearWave1();
+            Assert.That(_boot.Flow.StartBattle(), Is.True);
+            Assert.That(_run.ClearHolding, Is.False, "the beat ends when the next phase arrives");
+            int before = _run.BattleBegins;
+            yield return new WaitForSecondsRealtime(RunScreen.ClearHold + 0.2f);
+            Assert.That(_run.BattleBegins, Is.EqualTo(before), "no second set-up");
+            Assert.That(_boot.Flow.Phase, Is.EqualTo(RunPhase.Battle));
+        }
+
+        // Review M35: a press on a card whose pop is still running does not leave it shrunk.
+        [UnityTest]
+        public IEnumerator Press_DuringAScaleTween_EndsAtFullSize()
+        {
+            var b = _run.BattleButton;
+            var rt = (RectTransform)b.transform;
+            var tw = b.GetComponentInParent<Tweener>();
+            Assume.That(tw, Is.Not.Null);
+            tw.Scale(rt, 0.6f, 1f, 0.2f, Ease.OutBack);
+            yield return null;
+            ExecuteEvents.Execute(b.gameObject, Pointer(), ExecuteEvents.pointerDownHandler);
+            ExecuteEvents.Execute(b.gameObject, Pointer(), ExecuteEvents.pointerUpHandler);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(rt.localScale.x, Is.EqualTo(1f).Within(0.001f));
+        }
     }
 }
