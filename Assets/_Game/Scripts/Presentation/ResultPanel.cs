@@ -63,6 +63,16 @@ namespace DoggoToss.Presentation
             wave >= waveCount - 1 ? "SO CLOSE!" : wave >= 3 ? "GOOD EFFORT!" : wave == 2 ? "NICE TRY!" : "KEEP GOING!";
         public string CauseText => _cause.text;
         public int StarsLit { get; private set; }
+
+        // M35 (step 5): the reveal — stars pop in turn with a rising chime, reward numbers count up.
+        float _revealAge;
+        int _chimed;
+        int[] _rewardTargets = new int[0];
+        public bool Revealing { get; private set; }
+        public float StarScaleOf(int i) => _stars[i].rectTransform.localScale.x;
+        /// <summary>Star i shows gold (its turn has come); before that its empty slot shows.</summary>
+        public bool StarLit(int i) => i < StarsLit && _stars[i].sprite == KitArt.Popup("star");
+        public string ShownReward(int i) => _rewardValues[i].text;
         public string[] RewardTexts { get; private set; } = new string[0];
         /// <summary>GD 2: "Play again" after Victory, "Try again" after Defeat.</summary>
         public string PlayAgainLabel => _playLabel.text;
@@ -344,6 +354,60 @@ namespace DoggoToss.Presentation
             transform.SetAsLastSibling();
             if (info.Won) _confetti.Play(_w, _h - LayoutMath.HudHeight); else _confetti.Stop();
             Pop();
+            if (info.Won) Haptics.Pulse(HapticKind.Heavy);
+            StartReveal();
+        }
+
+        void StartReveal()
+        {
+            _rewardTargets = new int[RewardTexts.Length];
+            for (int i = 0; i < RewardTexts.Length; i++) int.TryParse(RewardTexts[i].TrimStart('+'), out _rewardTargets[i]);
+            _revealAge = 0f;
+            _chimed = 0;
+            Revealing = !Juice.ReduceMotion;
+            ApplyReveal();
+        }
+
+        /// <summary>Jumps to the end of the reveal (a tap on the popup, captures, Reduce Motion).</summary>
+        public void FinishReveal()
+        {
+            if (!Revealing) return;
+            _revealAge = RewardReveal.Duration(StarsLit) + 1f;
+            _chimed = StarsLit;
+            ApplyReveal();
+            Revealing = false;
+        }
+
+        void Update()
+        {
+            if (!Revealing) return;
+            _revealAge += Time.unscaledDeltaTime;
+            while (_chimed < StarsLit && _revealAge >= RewardReveal.StarStart(_chimed))
+            {
+                AudioPlayer.Play(Sfx.Coin, 1f + 0.15f * _chimed);
+                _chimed++;
+            }
+            ApplyReveal();
+            if (RewardReveal.Done(_revealAge, StarsLit)) Revealing = false;
+        }
+
+        void ApplyReveal()
+        {
+            float t = Revealing ? _revealAge : float.MaxValue;
+            for (int i = 0; i < 3; i++)
+            {
+                if (i >= StarsLit) { _stars[i].rectTransform.localScale = Vector3.one; continue; }
+                // An empty slot until this star's turn, then the gold star pops over it.
+                float k = RewardReveal.StarScale(i, t);
+                var lit = KitArt.Popup("star");
+                _stars[i].sprite = k > 0f ? lit : KitArt.Popup("star-empty") ?? lit;
+                _stars[i].rectTransform.localScale = Vector3.one * (k > 0f ? Mathf.LerpUnclamped(0.5f, 1f, k) : 1f); // pops up from half size
+            }
+            for (int i = 0; i < _rewardTargets.Length; i++)
+            {
+                int v = RewardReveal.CountUp(_rewardTargets[i], t);
+                _rewardValues[i].text = RewardTexts[i].StartsWith("+") ? "+" + v : v.ToString();
+            }
         }
 
         /// <summary>The popup springs in (Reduce Motion: appears at once).</summary>

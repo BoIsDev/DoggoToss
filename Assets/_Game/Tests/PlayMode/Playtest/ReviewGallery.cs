@@ -56,7 +56,7 @@ namespace DoggoToss.Tests.PlayMode
             Bootstrap.ShowHomeOnLaunch = true;
             SceneManager.LoadScene("Prepare");
             yield return null;
-            var bot = new UiBot(1080, 1920, "docs/superpowers/evidence/m34-review");
+            var bot = new UiBot(1080, 1920, "docs/superpowers/evidence/m35-review");
             yield return null;
             yield return null;
             _run = Object.FindFirstObjectByType<RunScreen>();
@@ -102,14 +102,14 @@ namespace DoggoToss.Tests.PlayMode
             yield return FightToEnd(bot, "battle-wave2", 3f);
             for (int w = 3; w <= 4; w++)
             {
-                yield return new WaitForSecondsRealtime(0.6f);
+                yield return new WaitForSecondsRealtime(0.6f + RunScreen.ClearHold); // M35: past the field's beat
                 _run.WavePanel.CloseTap();
                 yield return new WaitForSecondsRealtime(0.6f);
                 bot.Screenshot($"shop-wave{w}");
                 BuyWhatFits();
                 yield return FightToEnd(bot, $"battle-wave{w}", 3f);
             }
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return new WaitForSecondsRealtime(0.6f + RunScreen.ClearHold);
             _run.WavePanel.CloseTap();
             yield return new WaitForSecondsRealtime(0.6f);
             bot.Screenshot("shop-wave5");

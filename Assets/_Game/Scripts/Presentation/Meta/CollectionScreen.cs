@@ -356,6 +356,7 @@ namespace DoggoToss.Presentation
             Select(first);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+            ScreenFade.In(gameObject); // M35
         }
 
         public void Hide() => gameObject.SetActive(false);

@@ -417,9 +417,14 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>Turns this tick's events into feedback. Call after every sim tick.</summary>
+        /// <summary>M35 (step 5): wave finales shown — the kill that clears a wave gets its own moment.</summary>
+        public int FinaleCount { get; private set; }
+
         public void Consume(CombatSim sim)
         {
             if (!gameObject.activeSelf) return;
+            bool kill = false, boss = false;
+            Vector2 lastKill = default;
             for (int i = 0; i < sim.EventCount; i++)
             {
                 ref readonly var e = ref sim.Event(i);
@@ -467,6 +472,9 @@ namespace DoggoToss.Presentation
                         _texts.Spawn("DODGE", at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, false) * 1.2f), new Color32(0xBF, 0xE4, 0xFF, 0xFF), 36, flavor: true);
                         break;
                     case CombatEventType.Kill:
+                        kill = true;
+                        boss |= e.Code == 'K';
+                        lastKill = at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, e.Code == 'K') * 0.5f);
                         // M7 D1: kills close together climb a semitone each (up to +6) - a combo you can hear.
                         _killStreak = Time.unscaledTime - _lastKillAt < KillStreakWindow ? Mathf.Min(_killStreak + 1, 6) : 0;
                         _lastKillAt = Time.unscaledTime;
@@ -559,6 +567,16 @@ namespace DoggoToss.Presentation
                         _hurtLeft = HurtTime;
                         break;
                 }
+            }
+            // M35 (step 5): the kill that clears the wave gets a moment of its own (the King has his own, bigger one).
+            if (kill && !boss && sim.Outcome == CombatOutcome.WaveCleared)
+            {
+                FinaleCount++;
+                Haptics.Pulse(HapticKind.Heavy);
+                if (!Juice.ReduceMotion) Particles.Burst(lastKill, KillSpark, 22, 460f);
+                Impacts.Sparkle(lastKill, KillSpark, 5, 40f);
+                Shake(0.22f);
+                FlashScreen(0.1f);
             }
         }
 

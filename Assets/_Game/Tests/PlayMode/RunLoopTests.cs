@@ -69,6 +69,7 @@ namespace DoggoToss.Tests.PlayMode
             AddStrongItems();
             _runScreen.BattleButton.onClick.Invoke();
             FinishBattle();
+            _runScreen.FinishClearHold(); // M35: past the field's beat
             yield return null;
             Assert.That(Flow.Phase, Is.EqualTo(RunPhase.Prepare));
             Assert.That(Flow.Run.Coins, Is.EqualTo(32));

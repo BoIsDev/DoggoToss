@@ -50,6 +50,7 @@ namespace DoggoToss.Presentation
             var img = Image(name, parent, color, raycast: true);
             var button = img.gameObject.AddComponent<Button>();
             button.onClick.AddListener(onClick);
+            img.gameObject.AddComponent<PressFeel>(); // M35: every button dips and springs back
             text = Text("Label", img.transform, label, 30, TextAnchor.MiddleCenter, ItemPalette.Ink);
             Stretch((RectTransform)text.transform, 4f);
             return button;

@@ -42,7 +42,8 @@ namespace DoggoToss.Presentation
             if (label == null || b.image.sprite == null) return;
             label.color = Color.white;
             label.fontStyle = FontStyle.Bold;
-            var o = label.GetComponent<Outline>() ?? label.gameObject.AddComponent<Outline>();
+            var o = label.GetComponent<Outline>();
+            if (o == null) o = label.gameObject.AddComponent<Outline>(); // not ??: Unity's missing component is not a C# null
             o.effectColor = new Color32(0x2E, 0x6B, 0x12, 0xFF);
             o.effectDistance = new Vector2(2f, -2f);
         }

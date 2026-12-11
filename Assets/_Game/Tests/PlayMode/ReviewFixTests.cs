@@ -49,6 +49,7 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_boot.Flow.StartBattle(), Is.True);
             _boot.Flow.Run.Hp = 100000;
             for (int i = 0; i < 60 * 180 && _boot.Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);
+            _run.FinishClearHold(); // M35: past the field's beat
             yield return null;
             Assert.That(_boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare));
             _run.WavePanel.CloseTap();
