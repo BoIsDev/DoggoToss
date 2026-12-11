@@ -38,7 +38,7 @@ namespace DoggoToss.Tests.PlayMode
         {
             yield return Launch();
             var saved = PlayerPrefs.GetString(Bootstrap.RunKey, "");
-            Assert.That(saved, Does.StartWith("v2|1|1|"), "level 1, wave 1");
+            Assert.That(saved, Does.StartWith("v3|1|1|"), "level 1, wave 1");
             Assert.That(Boot.Flow.Shop.Buy(0), Is.EqualTo(ShopResult.Ok));
             Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Is.Not.EqualTo(saved), "the purchase is in the save");
         }
@@ -101,7 +101,7 @@ namespace DoggoToss.Tests.PlayMode
             PlayerPrefs.SetString(Bootstrap.RunKey, RunSnapshot.Capture(new RunFlow(Levels.Build(Gd, 4), 3), 4));
             yield return Launch();
             Assert.That(Boot.Level, Is.EqualTo(1));
-            Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Does.StartWith("v2|1|1|"), "replaced by the fresh run");
+            Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Does.StartWith("v3|1|1|"), "replaced by the fresh run");
             PlayerPrefs.SetString(Bootstrap.RunKey, "v1|garbage");
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("run save ignored"));
             yield return Launch();

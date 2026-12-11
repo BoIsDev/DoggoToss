@@ -16,6 +16,8 @@ namespace DoggoToss.Presentation
         public bool NextLevel;
         /// <summary>M14: the level this win just opened (0 = none).</summary>
         public int Unlocked;
+        /// <summary>M37: a defeat that may be revived for a rewarded ad (once per run, an ad ready).</summary>
+        public bool CanRevive;
     }
 
     /// <summary>
@@ -77,6 +79,10 @@ namespace DoggoToss.Presentation
         /// <summary>GD 2: "Play again" after Victory, "Try again" after Defeat.</summary>
         public string PlayAgainLabel => _playLabel.text;
         public string FooterText => _footer.text;
+        /// <summary>M37: "WATCH AD · REVIVE" in the cream of a Defeat, in place of its last line.</summary>
+        public Button ReviveButton { get; private set; }
+        public event System.Action ReviveRequested;
+        bool ReviveShown => !_info.Won && _info.CanRevive;
         public bool BoxShown => _panel.gameObject.activeSelf;
         public bool Celebrating => _confetti.Playing;
         public bool HeaderShown => _header.gameObject.activeSelf;
@@ -116,6 +122,7 @@ namespace DoggoToss.Presentation
             }
             p._footer = Label(p._content, "Footer", 34);
             p._footerInk = p._footer.color;
+            p.ReviveButton = PillButton(p._content, "Revive", "WATCH AD · REVIVE", "button-orange", () => p.ReviveRequested?.Invoke(), out _);
 
             // The header goes over the body's top band: dog, ribbon title, bone label.
             p._header = UiFactory.Image("Header", p._panel, Color.white);
@@ -195,7 +202,7 @@ namespace DoggoToss.Presentation
         // ---- Layout -------------------------------------------------------------------------------------------------
 
         float W => Mathf.Min(_w - 2 * LayoutMath.Margin, 760f);
-        const float ButtonH = PopupFrame.ButtonH;
+        const float ButtonH = PopupFrame.ButtonH, ReviveH = 88f;
 
         float HeaderH(float w)
         {
@@ -213,6 +220,7 @@ namespace DoggoToss.Presentation
             if (W <= 0f) return; // not laid out yet: the first Relayout places it
             // The body is as tall as what it holds (M12b: Defeat had a hole under its last line).
             float contentH = _info.Won ? 4f + 112f + 22f + 62f + 46f + 162f + 44f + 8f : 14f + 70f + 52f + 16f + 46f + 162f + 44f + 8f;
+            if (ReviveShown) contentH += ReviveH - 44f;
             _bodyH = PopupFrame.BodyHeight(contentH + 12f);
             float BodyH = _bodyH;
             float w = W, lift = HeaderLift(w), total = lift + BodyH;
@@ -260,6 +268,7 @@ namespace DoggoToss.Presentation
             }
             y += 162f;
             UiFactory.Place(_footer.rectTransform, 0f, y, cw, 44f);
+            UiFactory.Place((RectTransform)ReviveButton.transform, cw * 0.12f, y, cw * 0.76f, ReviveH);
 
             // Buttons sit in the bottom wooden band.
             // Bottom row: HOME (round) · PLAY AGAIN / NEXT LEVEL · VIEW BAG.
@@ -344,6 +353,8 @@ namespace DoggoToss.Presentation
                 _rewardValues[i].text = RewardTexts[i];
             }
             _playLabel.text = info.Won ? (info.NextLevel ? "NEXT LEVEL" : "PLAY AGAIN") : "TRY AGAIN";
+            ReviveButton.gameObject.SetActive(ReviveShown);
+            _footer.gameObject.SetActive(!ReviveShown);
 
             _panel.gameObject.SetActive(true);
             ViewBag.gameObject.SetActive(true);

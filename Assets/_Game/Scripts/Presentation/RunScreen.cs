@@ -91,7 +91,11 @@ namespace DoggoToss.Presentation
         /// <summary>Name of the last enemy that leaked this battle (the Defeat cause), or null.</summary>
         string _lastLeaker;
         /// <summary>GD 9.1: the death dust finishes before the result opens.</summary>
-        const float ResultDelay = 0.6f;
+        public const float ResultDelay = 0.6f;
+        /// <summary>M37: the rewarded-ad stand-in.</summary>
+        public FakeAds Ads { get; private set; }
+        /// <summary>Tests: re-renders the shop and Prepare texts after changing coins directly.</summary>
+        public void RefreshPrepareForTests() { RefreshPrepare(); Shop.Bind(_flow); }
         /// <summary>The fixed painted meadow behind everything (demo: the arena never moves between phases).</summary>
         public ArenaBackground Arena { get; private set; }
         public HudView Hud => _screen.Hud;
@@ -168,6 +172,7 @@ namespace DoggoToss.Presentation
         public void Back()
         {
             if (_flow == null) return;
+            if (Ads != null && Ads.Showing) { Ads.CloseButton.onClick.Invoke(); return; } // back closes the ad: no reward
             FinishClearHold();
             if (QuitPopup.IsShown) { QuitPopup.Hide(); return; }
             if (Collection.IsShown) { Collection.Hide(); return; }
@@ -290,6 +295,18 @@ namespace DoggoToss.Presentation
             Result.HomeButton.onClick.AddListener(ShowHome);
             LevelMap.CurrentChosen += () => { if (Home.IsShown) PlayFromHome(); }; // carry on with the run, popup and all
             QuitPopup = QuitPopup.Create(stage);
+            Ads = FakeAds.Create(stage); // M37: stands in for the real rewarded-ad SDK until release
+            AdService.Current = Ads;
+            Result.ReviveRequested += () =>
+            {
+                if (_flow == null || !_flow.CanRevive) return;
+                AdService.Current.ShowRewarded("revive", watched =>
+                {
+                    if (!watched || _flow == null || !_flow.CanRevive) return; // closed early: the Defeat stays, so does the offer
+                    Result.Hide();
+                    _flow.Revive();
+                });
+            };
             Collection = CollectionScreen.Create(stage, () => GetComponentInParent<Bootstrap>(), () => { });
             Home = HomeScreen.Create(stage, PlayFromHome, () => LevelMap.Show(), () => Collection.Show(),
                 () => Settings.Show(null, canReplayTutorial: false, overHome: true));
@@ -371,6 +388,7 @@ namespace DoggoToss.Presentation
             Home.Layout(size.x, size.y);
             Collection.Layout(size.x, size.y);
             QuitPopup.Layout(size.x, size.y);
+            Ads.Layout(size.x, size.y);
             LevelBanner.Place(size.x / 2f, size.y * 0.42f, Mathf.Min(size.x - 2 * LayoutMath.Margin, 760f), 190f);
             LevelBanner.SetFontSize(26); // three sized lines: spacing follows the base size // over the bag: the field is hidden while preparing
         }
@@ -694,6 +712,7 @@ namespace DoggoToss.Presentation
                         Stars = stars,
                         NextLevel = next,
                         Unlocked = boot != null ? boot.JustUnlocked : 0,
+                        CanRevive = defeat && _flow.CanRevive && AdService.Ready, // M37
                         Coins = _flow?.Run.Coins ?? 0,
                         Kills = RunKills,
                         Leaks = RunLeaks,
