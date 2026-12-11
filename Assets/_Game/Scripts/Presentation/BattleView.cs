@@ -160,7 +160,7 @@ namespace DoggoToss.Presentation
         {
             if (t == _doggo.rectTransform) return -t.anchoredPosition.y;
             var ev = t.GetComponent<EnemyView>();
-            return ev != null && ev.EnemyId >= 0 ? ev.FeetY : (float?)null;
+            return ev != null && ev.EnemyId >= 0 ? SortKey(ev) : (float?)null;
         }
 
         // ---- M7 group A: impact stars, crit flash, death pops, lane warnings ----
@@ -338,6 +338,7 @@ namespace DoggoToss.Presentation
         public void Begin(CombatSim sim)
         {
             _c = sim.Combat;
+            _bal = sim.Balance;
             _raccoonText = $"-{_c.RaccoonPenalty} coins"; // built once per battle, not on every raccoon leak
             // Sprites for every enemy kind (summons and splits included) and every toy, before the first frame.
             foreach (var def in sim.Balance.Enemies) { GameArt.Enemy(def.Code); GameArt.EnemyFlash(def.Code); }
@@ -429,7 +430,7 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < sim.EventCount; i++)
             {
                 ref readonly var e = ref sim.Event(i);
-                var at = _map.ToLocal(e.Pos);
+                var at = EventSpot(e.Pos, e.Code, sim.Balance);
                 switch (e.Type)
                 {
                     case CombatEventType.Throw:
@@ -599,13 +600,29 @@ namespace DoggoToss.Presentation
             return -1;
         }
 
-        readonly Dictionary<int, (DashPhase phase, float start)> _batPhase = new Dictionary<int, (DashPhase, float)>();
+        readonly Dictionary<int, (DashPhase phase, float start)> _batPhase = new Dictionary<int, (DashPhase, float)>(MaxEnemyViews * 2); // sized once: no GC in battle
         /// <summary>Tests: bat wind-ups shown (each gets a "!").</summary>
         public int BatWindups { get; private set; }
 
         /// <summary>M39: how high a flyer is drawn above its ground spot (share of the field's height).</summary>
         public const float FlyLift = 0.07f;
+        BalanceDef _bal;
+        public float FieldHeight => _map.Height;
+
+        /// <summary>
+        /// Where an event on enemy <paramref name="code"/> at sim position <paramref name="pos"/> shows: its ground spot, lifted
+        /// for a flyer so sparks and numbers land on the drawn body, not its shadow (M39 review).
+        /// </summary>
+        public Vector2 EventSpot(Vec2 pos, char code, BalanceDef balance = null)
+        {
+            var at = _map.ToLocal(pos);
+            var b = balance ?? _bal;
+            if (code != '\0' && b != null && b.Enemy(code).Flying) at.y -= FlyLift * _map.Height;
+            return at;
+        }
         const float FlyerLayer = 100000f;
+        /// <summary>Draw order of an actor: by its feet, flyers over the whole ground crowd (M39).</summary>
+        static float SortKey(EnemyView v) => v.FeetY + (v.Flying ? FlyerLayer : 0f);
 
         public void Sync(CombatSim sim)
         {
@@ -704,7 +721,7 @@ namespace DoggoToss.Presentation
             {
                 if (n >= _sortT.Length) break;
                 _sortT[n] = v.Rect;
-                _sortY[n++] = v.FeetY + (v.Flying ? FlyerLayer : 0f); // M39: flyers over the ground crowd
+                _sortY[n++] = SortKey(v);
             }
             for (int i = 1; i < n; i++)
             {

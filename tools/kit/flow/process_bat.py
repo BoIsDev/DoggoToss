@@ -3,7 +3,7 @@ M39 (user): the bat's frame-by-frame art from Google Flow (raw/bat/*.png, 1K eac
 fly_1..6 (flight loop), windup, dash_1, dash_2 (purple wind trail behind), brake (puff in front).
 Every frame: Flow sparkle removed, white cut away, then all frames cropped with ONE shared box so the body does not jump
 between frames. The dash trail makes that box wider than the body: the box's body share is written to bat-frames.json
-so the view can size the picture by the body (the trail then reaches out behind it).
+(raw/bat) so KitArt.BatBodyX0/X1 can size the picture by the body (the trail then reaches out behind it).
 Writes Resources/Kit/Enemies/bat-<frame>.png and bat-<frame>-flash.png (white silhouette for the hit flash).
 """
 import json
@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, "raw", "bat")
 OUT = os.path.join(HERE, "..", "..", "..", "Assets", "_Game", "Resources", "Kit", "Enemies")
 FRAMES = ["fly_1", "fly_2", "fly_3", "fly_4", "fly_5", "fly_6", "windup", "dash_1", "dash_2", "brake"]
-BODY_FRAMES = ["fly_1", "fly_2", "fly_3", "fly_4", "fly_5", "fly_6", "windup", "brake"]
+BODY_FRAMES = ["fly_1", "fly_2", "fly_3", "fly_4", "fly_5", "fly_6", "windup"]  # not the brake: its puff is in front
 WIDTH = 384  # output width of the shared box
 
 
@@ -75,7 +75,9 @@ def main():
                  (body[2] - union[0]) / (union[2] - union[0]), (body[3] - union[1]) / (union[3] - union[1])],
         "boxes": {n: boxes[n] for n in FRAMES},
     }
-    print(json.dumps(meta, indent=1))
+    with open(os.path.join(RAW, "bat-frames.json"), "w") as fh:
+        json.dump(meta, fh, indent=1)
+    print("KitArt.BatBodyX0 = %.4f, BatBodyX1 = %.4f" % (meta["body"][0], meta["body"][2]))
 
 
 if __name__ == "__main__":

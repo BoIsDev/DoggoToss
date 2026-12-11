@@ -26,7 +26,7 @@ The new skill is `EnemySkill.DashOnce`. Only bats in levels 3+ have it: `Levels.
 | Brake | 0.25 s | speed ×0.3 | yes |
 | Fly | after the brake | normal; the dash is used once | yes |
 
-- Control (stun, root, push, pull, slow) during the wind-up or the dash cancels the skill, as it does for the boar today. A cancelled dash is used up.
+- Control (stun, root) during the wind-up or the dash cancels the skill, as it does for the boar today; a slow does not cancel it but slows the dash (×3 × slow), like the boar's charge. Push and pull do not move flyers. A cancelled dash is used up (review M39).
 - The numbers sit in `CombatDef` (`BatDashAtP` and the others) so they can be tuned.
 - After the dash the economy report runs again, and levels 3–5 are retuned if they leave their bands.
 

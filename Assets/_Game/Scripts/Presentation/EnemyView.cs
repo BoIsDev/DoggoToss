@@ -104,11 +104,11 @@ namespace DoggoToss.Presentation
                 BatFrame = -1;
                 // Mirrored, the body sits at 1-X1 .. 1-X0 of the picture: stretch the picture so that span fills the rect.
                 float span = KitArt.BatBodyX1 - KitArt.BatBodyX0, w = 1f / span, x0 = -(1f - KitArt.BatBodyX1) * w;
-                foreach (var g in new Graphic[] { _body, _flash })
-                {
-                    g.rectTransform.anchorMin = _framed ? new Vector2(x0, 0f) : Vector2.zero;
-                    g.rectTransform.anchorMax = _framed ? new Vector2(x0 + w, 1f) : Vector2.one;
-                }
+                // No array here: this runs on every spawn, and battles must not allocate (player GC gate, M39 review).
+                var lo = _framed ? new Vector2(x0, 0f) : Vector2.zero;
+                var hi = _framed ? new Vector2(x0 + w, 1f) : Vector2.one;
+                _body.rectTransform.anchorMin = lo; _body.rectTransform.anchorMax = hi;
+                _flash.rectTransform.anchorMin = lo; _flash.rectTransform.anchorMax = hi;
             }
             if (_framed)
             {

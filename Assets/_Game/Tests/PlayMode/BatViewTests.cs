@@ -85,5 +85,19 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(seen.TrueForAll(x => x < 6), Is.True, "no dash before level 3");
             Assert.That(seen.Count, Is.GreaterThan(5));
         }
+
+        // M39 review: hits on a flyer land on its drawn body (it flies FlyLift above its ground spot), not on its shadow.
+        [Test]
+        public void HitsOnAFlyer_LandOnItsBody()
+        {
+            var b = _boot.Flow.Balance;
+            var pos = new Vec2(0.5f, 0.5f);
+            var ground = _run.Battle.EventSpot(pos, 'B', b);
+            var flyer = _run.Battle.EventSpot(pos, 'A', b);
+            Assert.That(b.Enemy('A').Flying, Is.True);
+            Assert.That(flyer.x, Is.EqualTo(ground.x));
+            Assert.That(ground.y - flyer.y, Is.EqualTo(BattleView.FlyLift * _run.Battle.FieldHeight).Within(0.01f));
+            Assert.That(_run.Battle.EventSpot(pos, '\0', b), Is.EqualTo(ground), "events without an enemy stay on the ground");
+        }
     }
 }

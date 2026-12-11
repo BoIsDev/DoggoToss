@@ -103,10 +103,9 @@ namespace DoggoToss.Presentation
             return code < 128 ? Enemies[code] : null;
         }
 
-        /// <summary>White silhouette of the kit enemy (hit flash), or null.</summary>
         // M39 (user): the bat's frame-by-frame art (Flow; tools/kit/flow/process_bat.py). One shared box per frame; the
         // body fills BatBodyX0..X1 of its width (drawn mirrored: the dash trail streams out behind, to the right).
-        public const float BatBodyX0 = 0.2505f, BatBodyX1 = 0.9935f;
+        public const float BatBodyX0 = 0.2527f, BatBodyX1 = 0.9752f;
         public const float BatFps = 12f, BatDashFrameTime = 0.08f;
         static Sprite[] _bat, _batFlash;
         static readonly string[] BatNames = { "fly-1", "fly-2", "fly-3", "fly-4", "fly-5", "fly-6", "windup", "dash-1", "dash-2", "brake" };
@@ -146,6 +145,7 @@ namespace DoggoToss.Presentation
         public static Sprite BatFrame(int i) => HasBatFrames ? _bat[i] : null;
         public static Sprite BatFlash(int i) => HasBatFrames ? _batFlash[i] : null;
 
+        /// <summary>White silhouette of the kit enemy (hit flash), or null.</summary>
         public static Sprite EnemyFlash(char code)
         {
             LoadEnemy(code);
