@@ -294,12 +294,82 @@ namespace DoggoToss.Presentation
             return ix > 0f && iy > 0f ? ix * iy : 0f;
         }
 
+        // M38 (user): the Shiba sits on the selected level; tapping another open level makes it hop over.
+        public const float HopTime = 0.42f, LandTime = 0.14f;
+        struct Seat { public float X, Y, W, H; }
+        int _seat = -1;
+        Seat _from, _to;
+        float _hopT = -1f;
+        public bool ShibaHopping => _hopT >= 0f;
+
+        /// <summary>Tests: where the Shiba sits on <paramref name="level"/>, in world space.</summary>
+        public Rect ShibaSeatWorld(int level)
+        {
+            var s = SeatFor(level - 1);
+            var p = (RectTransform)_shiba.transform.parent;
+            var r = p.rect;
+            var a = p.TransformPoint(new Vector3(r.xMin + s.X, r.yMax - s.Y - s.H));
+            var b = p.TransformPoint(new Vector3(r.xMin + s.X + s.W, r.yMax - s.Y));
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
+
+        /// <summary>Puts the Shiba on its seat now (layout, opening the map).</summary>
         void PlaceShiba()
         {
-            int cur = -1;
-            for (int i = 0; i < _nodes.Count; i++) if (_nodes[i].Current) cur = i;
-            _shiba.gameObject.SetActive(cur >= 0 && _shiba.sprite != null);
-            if (cur < 0) return;
+            _hopT = -1f;
+            _shiba.gameObject.SetActive(_seat >= 0 && _shiba.sprite != null);
+            if (_seat < 0) return;
+            Apply(SeatFor(_seat));
+        }
+
+        /// <summary>The Shiba hops from where it is to <paramref name="index"/>'s coin (Reduce Motion: it is just there).</summary>
+        void HopTo(int index)
+        {
+            if (index == _seat && !ShibaHopping) return;
+            bool from = _seat >= 0 && _shiba.gameObject.activeSelf;
+            _seat = index;
+            if (!from || Juice.ReduceMotion || _nodes.Count == 0) { PlaceShiba(); return; }
+            var rt = _shiba.rectTransform;
+            _from = new Seat { X = rt.anchoredPosition.x, Y = -rt.anchoredPosition.y, W = rt.sizeDelta.x, H = rt.sizeDelta.y };
+            _to = SeatFor(index);
+            _hopT = 0f;
+        }
+
+        void Apply(Seat s)
+        {
+            _shiba.rectTransform.pivot = new Vector2(0f, 1f);
+            _shiba.rectTransform.localScale = Vector3.one;
+            UiFactory.Place(_shiba.rectTransform, s.X, s.Y, s.W, s.H);
+            _shiba.transform.SetAsLastSibling();
+            _detail.SetAsLastSibling();
+        }
+
+        void StepHop(float dt)
+        {
+            _hopT += dt;
+            if (_hopT < HopTime)
+            {
+                float u = Ease.InOutSine(_hopT / HopTime);
+                float dist = Vector2.Distance(new Vector2(_from.X, _from.Y), new Vector2(_to.X, _to.Y));
+                float arc = (_to.H * 0.45f + dist * 0.25f) * 4f * u * (1f - u); // up and over
+                Apply(new Seat
+                {
+                    X = Mathf.Lerp(_from.X, _to.X, u), Y = Mathf.Lerp(_from.Y, _to.Y, u) - arc,
+                    W = Mathf.Lerp(_from.W, _to.W, u), H = Mathf.Lerp(_from.H, _to.H, u),
+                });
+                return;
+            }
+            float k = (_hopT - HopTime) / LandTime;
+            if (k >= 1f) { _hopT = -1f; Apply(_to); return; }
+            if (k - dt / LandTime <= 0f) AudioPlayer.Play(Sfx.Drop, 1.3f); // the paws touch down
+            // Landing: a little squash, feet staying on the coin.
+            float q = Mathf.Sin(Mathf.PI * k) * 0.1f;
+            float w = _to.W * (1f + q), h = _to.H * (1f - q);
+            Apply(new Seat { X = _to.X - (w - _to.W) / 2f, Y = _to.Y + (_to.H - h), W = w, H = h });
+        }
+
+        Seat SeatFor(int cur)
+        {
             var b = (RectTransform)_nodes[cur].Button.transform;
             // User: the Shiba sits ON its coin (the mockup). If it would cover another coin or its stars, it slides toward the
             // free side, then shrinks a little — never off its coin.
@@ -333,11 +403,7 @@ namespace DoggoToss.Presentation
                     float c = Cost(new Rect(tx, ty, w, h * 0.92f));
                     if (c < least - 1f) { least = c; sw = w; sh = h; x = tx; y = ty; }
                 }
-            _shiba.rectTransform.pivot = new Vector2(0f, 1f);
-            _shiba.rectTransform.localScale = Vector3.one;
-            UiFactory.Place(_shiba.rectTransform, x, y, sw, sh);
-            _shiba.transform.SetAsLastSibling();
-            _detail.SetAsLastSibling();
+            return new Seat { X = x, Y = y, W = sw, H = sh };
         }
 
         public void Show()
@@ -346,6 +412,7 @@ namespace DoggoToss.Presentation
             var boot = _boot();
             int current = CurrentLevel(boot);
             Select(current <= boot.Settings.UnlockedLevel ? current : 1);
+            _seat = Selected - 1; // opening the map: the Shiba is already sitting there
             if (_lw > 0f) Layout(_lw, _lh);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
@@ -410,6 +477,7 @@ namespace DoggoToss.Presentation
             }
             AudioPlayer.Play(Sfx.Pick);
             Select(level);
+            HopTo(level - 1); // M38 (user): the Shiba hops onto the tapped level
         }
 
         void Play()
@@ -422,6 +490,7 @@ namespace DoggoToss.Presentation
 
         void Update()
         {
+            if (ShibaHopping) StepHop(Time.unscaledDeltaTime);
             if (Juice.ReduceMotion) return;
             _t += Time.unscaledDeltaTime;
             float s = 1f + 0.06f * Mathf.Sin(_t * 3f); // the current level's halo breathes

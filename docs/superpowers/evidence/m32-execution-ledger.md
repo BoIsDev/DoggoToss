@@ -129,3 +129,13 @@ Test added: IMMUNE ×4 all shown. Suites: EditMode 436/436, PlayMode 244/244. Sc
 **Tests:** EditMode 448/448, PlayMode 259/259.
 
 **Evidence:** evidence/m37 (5 shots: broke shop with the AD reroll, the ad playing, after the free reroll, defeat with revive, revived at half HP) and evidence/m37-review (23 shots).
+
+## M38 — the Shiba hops onto the tapped level (user)
+
+- On the level map, the Shiba now sits on the *selected* level. When the player taps another open level, it hops over in 0.42 s: an InOutSine path with an arc, then a 0.14 s landing squash that keeps its feet on the coin and plays a paw sound.
+- A locked level keeps it where it is. Reduce Motion moves it there at once. Opening the map seats it on the current level without a hop.
+- The seat rule is unchanged: it never covers another coin's number or stars.
+- Ruling: the halo stays on the level the player is actually on (progress), while the Shiba follows the selection. Cost if wrong: one line to move the halo too.
+- Test: LevelFlowTests.TapALevel_TheShibaHopsOntoIt. It failed first: the members did not compile; then the jump-height threshold used the wrong units and was made relative.
+- Evidence: evidence/m38-hop (7 frames).
+- PlayMode 260/260.

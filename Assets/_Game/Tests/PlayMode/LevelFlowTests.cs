@@ -323,6 +323,44 @@ namespace DoggoToss.Tests.PlayMode
             }
         }
 
+        // M38 (user): tap a level and the Shiba hops over and sits on it; a locked level keeps it where it is.
+        [UnityTest]
+        public IEnumerator TapALevel_TheShibaHopsOntoIt()
+        {
+            Juice.ReduceMotion = false;
+            _boot.Settings.Unlock(3);
+            _run.LevelMap.Show();
+            yield return null;
+            var shiba = _run.LevelMap.ShibaRect;
+            var coin1 = World((RectTransform)_run.LevelMap.Card(1).transform);
+            Assert.That(World(shiba).center.x, Is.InRange(coin1.xMin, coin1.xMax), "starts on the current level");
+            Vector2 start = World(shiba).center;
+            var coin3 = World((RectTransform)_run.LevelMap.Card(3).transform);
+
+            _run.LevelMap.Card(3).onClick.Invoke();
+            Assert.That(_run.LevelMap.ShibaHopping, Is.True);
+            yield return new WaitForSecondsRealtime(LevelMapPanel.HopTime * 0.5f);
+            var mid = World(shiba).center;
+            float line = Mathf.Lerp(start.y, _run.LevelMap.ShibaSeatWorld(3).center.y, 0.5f);
+            float tall = _run.LevelMap.ShibaSeatWorld(3).height;
+            Assert.That(mid.y, Is.GreaterThan(line + tall * 0.2f), "it jumps: well above the straight line half-way");
+            yield return new WaitForSecondsRealtime(LevelMapPanel.HopTime + 0.3f);
+            Assert.That(_run.LevelMap.ShibaHopping, Is.False);
+            Assert.That(World(shiba).center.x, Is.InRange(coin3.xMin, coin3.xMax), "sits on level 3");
+            Assert.That(shiba.localScale, Is.EqualTo(Vector3.one), "the landing squash is over");
+
+            var before = World(shiba).center;
+            _run.LevelMap.Card(5).onClick.Invoke(); // locked
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.That(World(shiba).center, Is.EqualTo(before), "a locked level: it stays");
+
+            Juice.ReduceMotion = true;
+            _run.LevelMap.Card(2).onClick.Invoke();
+            var coin2 = World((RectTransform)_run.LevelMap.Card(2).transform);
+            Assert.That(World(shiba).center.x, Is.InRange(coin2.xMin, coin2.xMax), "Reduce Motion: there at once");
+            Juice.ReduceMotion = false;
+        }
+
         static Rect World(RectTransform rt)
         {
             var c = new Vector3[4];
