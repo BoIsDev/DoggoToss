@@ -185,6 +185,7 @@ namespace DoggoToss.Presentation
             _stars.text = $"{stars}/{maxStars}";
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+            ScreenFade.In(gameObject); // M35
         }
 
         public void Hide() => gameObject.SetActive(false);

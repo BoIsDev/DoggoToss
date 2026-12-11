@@ -121,6 +121,7 @@ namespace DoggoToss.Presentation
             _flow = flow;
             _settings = Boot != null ? Boot.Settings : null;
             _lastPhase = null;
+            _clearHoldLeft = 0f; // a hold from the last run never resumes into this one
             _flow.PhaseChanged += OnPhaseChanged;
             _flow.Inventory.Changed += RefreshPrepare;
             _flow.Shop.Changed += RefreshPrepare;
@@ -147,6 +148,7 @@ namespace DoggoToss.Presentation
         {
             var boot = Boot;
             if (_flow == null || boot == null) return;
+            FinishClearHold(); // M35 review: the field's beat ends before Home covers it
             bool finished = _flow.Phase == RunPhase.Victory || _flow.Phase == RunPhase.Defeat;
             bool battle = _flow.Phase == RunPhase.Battle;
             if (battle && !_paused) Paused = true;
@@ -165,6 +167,7 @@ namespace DoggoToss.Presentation
         public void Back()
         {
             if (_flow == null) return;
+            FinishClearHold();
             if (QuitPopup.IsShown) { QuitPopup.Hide(); return; }
             if (Collection.IsShown) { Collection.Hide(); return; }
             if (LevelMap.gameObject.activeSelf) { LevelMap.Hide(); return; }
@@ -311,6 +314,7 @@ namespace DoggoToss.Presentation
         void OpenSettings()
         {
             if (Settings.gameObject.activeSelf) return;
+            FinishClearHold();
             if (_flow != null && _flow.Phase == RunPhase.Battle) { Paused = true; return; }
             Settings.Show(null, canReplayTutorial: _flow != null && _flow.Phase == RunPhase.Prepare);
         }
@@ -389,13 +393,46 @@ namespace DoggoToss.Presentation
         public int RunLeaks => _flow?.Leaks ?? 0;
         public string VictorySummary => $"{RunKills} defeated · {RunLeaks} got through · {_flow.Run.Coins} {(_flow.Run.Coins == 1 ? "coin" : "coins")}";
 
+        /// <summary>
+        /// M35 (step 5, battle rhythm): after a wave's last blow the field stays up for a beat — the finale burst, "Wave
+        /// cleared!" and the coins flying home — before the dock slides in. Reduce Motion: no beat.
+        /// </summary>
+        public const float ClearHold = 0.7f;
+        float _clearHoldLeft;
+        bool _afterHold;
+        public bool ClearHolding => _clearHoldLeft > 0f;
+        /// <summary>Tests: battles set up by OnPhaseChanged.</summary>
+        public int BattleBegins { get; private set; }
+
+        /// <summary>Ends the beat now (tests, captures, a tap on the field).</summary>
+        public void FinishClearHold()
+        {
+            if (_clearHoldLeft <= 0f) return;
+            _clearHoldLeft = 0f;
+            _afterHold = true;
+            try { OnPhaseChanged(); } finally { _afterHold = false; }
+        }
+
         void OnPhaseChanged()
         {
             var phase = _flow.Phase;
+            bool hold = _lastPhase == RunPhase.Battle && phase == RunPhase.Prepare && !_afterHold && !Juice.ReduceMotion;
+            if (!hold) _clearHoldLeft = 0f; // any other phase change (a battle started in the beat) ends the beat
+            if (hold)
+            {
+                _clearHoldLeft = ClearHold;
+                PlayPhaseAudio(RunPhase.Battle, phase);
+                _paused = false;
+                _screen.HideCooldowns();
+                _screen.Hud.Heartbeat = false;
+                SyncPauseSettings();
+                ShowWaveReward();
+                return;
+            }
             bool slide = _lastPhase != null && _lastPhase != phase;
             if (slide) _screen.SnapshotPositions();
             var from = _lastPhase;
-            PlayPhaseAudio(_lastPhase, phase);
+            if (!_afterHold) PlayPhaseAudio(_lastPhase, phase);
             _lastPhase = phase;
             bool prepare = phase == RunPhase.Prepare;
             // Locking must also end a drag already in progress, or a second finger tapping Battle would let the
@@ -421,6 +458,7 @@ namespace DoggoToss.Presentation
                 _hitStopLeft = _hitStopCooldown = 0f; // a boss kill on the last tick must not freeze the next battle
                 _slowMoLeft = 0f;
                 Battle.Begin(_flow.Battle);
+                BattleBegins++;
                 _screen.ShowCooldowns(_flow.Battle); // bars exist before the first battle frame (no mid-battle creation)
             }
             else if (phase == RunPhase.Prepare)
@@ -453,13 +491,19 @@ namespace DoggoToss.Presentation
             // M7 A5: the wave reward flies from the field into the wallet.
             if (from == RunPhase.Battle && prepare)
             {
-                ClearBanner.Show("Wave cleared!", 1.3f);
-                ClearBanner.transform.SetAsLastSibling(); // over the new wave's popup for its moment (takes no taps)
-                int gained = _flow.Run.Coins - _coinsBeforeTick;
-                var size = _screen.Stage.rect.size;
-                Coins.Fly(new Vector2(size.x * 0.5f, _screen.Layout.ArenaHeight * 0.55f), _flow.Run.Coins - gained, gained, _screen.Hud);
+                if (_afterHold) ClearBanner.transform.SetAsLastSibling(); // still over the new wave's popup for its moment
+                else ShowWaveReward();
             }
             if (slide) Slide(phase);
+        }
+
+        void ShowWaveReward()
+        {
+            ClearBanner.Show("Wave cleared!", 1.3f);
+            ClearBanner.transform.SetAsLastSibling(); // over the new wave's popup for its moment (takes no taps)
+            int gained = _flow.Run.Coins - _coinsBeforeTick;
+            var size = _screen.Stage.rect.size;
+            Coins.Fly(new Vector2(size.x * 0.5f, _screen.Layout.ArenaHeight * 0.55f), _flow.Run.Coins - gained, gained, _screen.Hud);
         }
 
         const float SlideSeconds = 0.25f;
@@ -568,6 +612,9 @@ namespace DoggoToss.Presentation
                         _settings.MarkSeen(e.Code); // M18: met (saved after the battle); split children / called monkeys are not kinds
                     if ((e.Type == CombatEventType.Hit && e.Crit) || (e.Type == CombatEventType.Kill && e.Code == 'K'))
                         RequestHitStop(0.04f);
+                    if (e.Type == CombatEventType.Hit && e.Crit) Haptics.Pulse(HapticKind.Light); // M35
+                    if (e.Type == CombatEventType.Kill && e.Code == 'K') Haptics.Pulse(HapticKind.Heavy);
+                    if (e.Type == CombatEventType.Leak) Haptics.Pulse(HapticKind.Medium);
                     if (e.Type == CombatEventType.Kill && e.Code == 'K' && !Juice.ReduceMotion) _slowMoLeft = SlowMoTime; // A4: the King falls slowly
                     if (e.Type == CombatEventType.Leak) { _lastLeaker = _flow.Balance.Enemy(e.Code).Name; _screen.Hud.Hurt(); }
                     if (e.Type == CombatEventType.Throw) _screen.ViewOf(e.ItemUid)?.Kick(); // the bag piece that threw
@@ -591,7 +638,7 @@ namespace DoggoToss.Presentation
         {
             var kb = UnityEngine.InputSystem.Keyboard.current; // Android's back button arrives as Escape
             if (kb != null && kb.escapeKey.wasPressedThisFrame) Back();
-            if (_flow != null && _flow.Phase == RunPhase.Prepare)
+            if (_flow != null && _flow.Phase == RunPhase.Prepare && !ClearHolding) // M35: the field's beat shows no shop chrome
             {
                 // The big preview is an overlay; the threat line under it would peek out at the left edge (M12b).
                 bool threat = !WavePanel.Open; // shows once the popup has folded, not while it flies
@@ -602,6 +649,11 @@ namespace DoggoToss.Presentation
                 float a = !BattleButton.interactable ? 0f : Juice.ReduceMotion ? 0.15f : 0.15f + 0.15f * Mathf.Sin(Time.unscaledTime * 3.2f);
                 var g = BattleGlow.color;
                 if (!Mathf.Approximately(g.a, a)) { g.a = a; BattleGlow.color = g; }
+            }
+            if (_clearHoldLeft > 0f)
+            {
+                _clearHoldLeft -= Time.unscaledDeltaTime;
+                if (_clearHoldLeft <= 0f) { _clearHoldLeft = 0.0001f; FinishClearHold(); }
             }
             if (_resultDelay > 0f)
             {

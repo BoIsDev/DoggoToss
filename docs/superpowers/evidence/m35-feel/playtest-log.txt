@@ -1,0 +1,17 @@
+screenshot docs/superpowers/evidence/m35-feel/01-press-held.png
+screenshot docs/superpowers/evidence/m35-feel/02-press-spring.png
+screenshot docs/superpowers/evidence/m35-feel/03-press-rest.png
+screenshot docs/superpowers/evidence/m35-feel/04-popup-30ms.png
+screenshot docs/superpowers/evidence/m35-feel/05-popup-80ms.png
+screenshot docs/superpowers/evidence/m35-feel/06-popup-160ms.png
+screenshot docs/superpowers/evidence/m35-feel/07-popup-400ms.png
+screenshot docs/superpowers/evidence/m35-feel/08-finale-0ms.png
+screenshot docs/superpowers/evidence/m35-feel/09-finale-120ms.png
+screenshot docs/superpowers/evidence/m35-feel/10-finale-300ms.png
+screenshot docs/superpowers/evidence/m35-feel/11-finale-600ms.png
+screenshot docs/superpowers/evidence/m35-feel/12-finale-1000ms.png
+screenshot docs/superpowers/evidence/m35-feel/13-victory-150ms.png
+screenshot docs/superpowers/evidence/m35-feel/14-victory-400ms.png
+screenshot docs/superpowers/evidence/m35-feel/15-victory-650ms.png
+screenshot docs/superpowers/evidence/m35-feel/16-victory-900ms.png
+screenshot docs/superpowers/evidence/m35-feel/17-victory-1400ms.png

@@ -141,6 +141,7 @@ namespace DoggoToss.Presentation
             AudioPlayer.MusicVolume = Settings.MusicVolume;
             AudioPlayer.RefreshMusicVolume();
             Juice.ReduceMotion = Settings.ReduceMotion;
+            Haptics.Enabled = Settings.Vibration;
         }
 
         public void SaveSettings()

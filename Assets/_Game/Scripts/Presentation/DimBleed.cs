@@ -44,7 +44,8 @@ namespace DoggoToss.Presentation
 
         void LateUpdate() => Sync();
 
-        void Sync()
+        /// <summary>Copies the dim's colour now (a fade must not leave the bands a frame behind).</summary>
+        public void Sync()
         {
             var c = _dim.color;
             if (c == _shown) return;

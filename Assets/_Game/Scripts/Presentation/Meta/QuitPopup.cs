@@ -75,6 +75,7 @@ namespace DoggoToss.Presentation
             if (_w > 0f) Layout(_w, _h);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+            PopIn.Play(_panel, GetComponent<Image>(), 0.55f); // M35: springs in
         }
 
         public void Hide() => gameObject.SetActive(false);
