@@ -16,7 +16,7 @@ namespace DoggoToss.Presentation
 
         Image _bg, _logo, _shiba, _ribbon, _starsChip, _star, _frame, _bar, _playIcon;
         readonly Image[] _tags = new Image[3];
-        Text _tagline, _play, _level, _stars;
+        Text _play, _level, _stars;
         RectTransform _shibaRt;
         readonly Text[] _captions = new Text[3];
         float _t;
@@ -31,7 +31,6 @@ namespace DoggoToss.Presentation
         public string LevelLabel => _level.text;
         public string StarsLabel => _stars.text;
         public RectTransform RibbonRect => _ribbon.rectTransform;
-        public RectTransform TaglineRect => _tagline.rectTransform;
 
         public static HomeScreen Create(Transform parent, Action play, Action levels, Action collection, Action settings)
         {
@@ -40,8 +39,7 @@ namespace DoggoToss.Presentation
             h._bg = UiFactory.Image("Meadow", root, Color.white, raycast: true) /* white: a tint would dye the art (M25: the sky came out green) */; // blocks taps to the run
             h._bg.sprite = KitArt.Popup("home-bg") ?? KitArt.Meadow; // M25: the mockup's meadow (fences, daisies, bones)
             h._logo = Art(root, "Logo", "home-logo");
-            h._tagline = Label(h._logo.transform, "Tagline", 26, Ink);
-            h._tagline.text = "TOY-TOSSING ADVENTURE!"; // M32: back, now measured onto the ribbon's band (it sat below it)
+            // M43 (user): no tagline — the logo (its blank ribbon cut away: tools/kit/flow/logo_no_ribbon.py) stands alone.
             h._shiba = Art(root, "Shiba", "home-shiba");
             h._shibaRt = h._shiba.rectTransform;
             h._shibaRt.pivot = new Vector2(0.5f, 0f);
@@ -49,12 +47,13 @@ namespace DoggoToss.Presentation
             h.PlayButton = ResultPanel.PillButton(root, "Play", "PLAY", "button-green", () => play(), out h._play);
             ResultPanel.PillFont(h._play, 72);
             h._playIcon = Art(h.PlayButton.transform, "Icon", "icon-play"); // ▶ PLAY, as in the mockup
-            h._ribbon = Art(root, "Ribbon", "ribbon");
-            if (h._ribbon.sprite == null) { h._ribbon.sprite = KitArt.Popup("wave-plaque"); h._ribbon.enabled = h._ribbon.sprite != null; }
-            h._level = Label(h._ribbon.transform, "Level", 34, Color.white);
-            var o = h._level.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color32(0x9A, 0x4A, 0x10, 0xFF);
-            o.effectDistance = new Vector2(2f, -2f);
+            // M43 (user): the level and its name on a flat cream tag (the level map's), straight words — the curved ribbon made
+            // them hard to read and to centre.
+            h._ribbon = UiFactory.Image("LevelTag", root, new Color32(0xF6, 0xE7, 0xC8, 0xFF));
+            var ts = KitArt.Popup("cream-pill");
+            if (ts != null) UiSkin.Sliced(h._ribbon, ts, 40f);
+            h._level = Label(h._ribbon.transform, "Level", 34, Ink);
+            h._level.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             h._bar = UiFactory.Image("Bar", root, new Color32(0xF6, 0xE7, 0xC8, 0xFF)); // the wooden bottom bar under the round buttons
             var bars = KitArt.Popup("home-bar");
@@ -133,12 +132,10 @@ namespace DoggoToss.Presentation
 
             float m = LayoutMath.Margin;
 
-            float lw = Mathf.Min(width * 0.84f, 820f), lh = lw * 332f / 633f;
+            var ls = _logo.sprite;
+            float la = ls != null ? ls.rect.width / ls.rect.height : 625f / 276f;
+            float lw = Mathf.Min(width * 0.84f, 820f), lh = lw / la;
             UiFactory.Place(_logo.rectTransform, (width - lw) / 2f, height * 0.07f, lw, lh);
-            // home-logo.png (633x332): the ribbon's flat band runs ~73 %–85 % of the height between ~24 % and 76 % of the width.
-            UiFactory.Place(_tagline.rectTransform, lw * 0.24f, lh * 0.735f, lw * 0.52f, lh * 0.11f);
-            _tagline.fontSize = Mathf.RoundToInt(lh * 0.068f);
-            while (_tagline.fontSize > 10 && _tagline.preferredWidth > lw * 0.5f) _tagline.fontSize -= 1;
 
             float bigH = Mathf.Min(140f, height * 0.08f), bigW = Mathf.Min(width * 0.62f, 620f);
             float playY = height * 0.66f;
@@ -148,12 +145,12 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)PlayButton.transform, (width - bigW) / 2f, playY, bigW, bigH);
             UiFactory.Place(_playIcon.rectTransform, bigW * 0.12f, bigH * 0.2f, bigH * 0.6f, bigH * 0.6f);
             ((RectTransform)_play.transform).offsetMin = new Vector2(bigH * 0.5f, ((RectTransform)_play.transform).offsetMin.y);
-            float rw = bigW * 0.66f, rh = rw * 131f / 443f;
+            float rw = bigW * 0.9f, rh = Mathf.Min(100f, bigH * 0.74f);
             UiFactory.Place(_ribbon.rectTransform, (width - rw) / 2f, playY + bigH + 18f, rw, rh); // user: a little below PLAY, not glued to it
             UiFactory.Stretch(_level.rectTransform);
-            _level.rectTransform.offsetMax = new Vector2(-rw * 0.18f, -rh * 0.16f); // the ribbon's middle band (tails left and right)
-            _level.rectTransform.offsetMin = new Vector2(rw * 0.18f, rh * 0.3f);
-            _level.fontSize = _levelSize = Mathf.RoundToInt(rh * 0.36f);
+            _level.rectTransform.offsetMin = new Vector2(TagPad, 0f); // the words straight in the middle, clear of the ends
+            _level.rectTransform.offsetMax = new Vector2(-TagPad, 0f);
+            _level.fontSize = _levelSize = Mathf.RoundToInt(rh * 0.4f);
             FitLabels();
 
             float round = Mathf.Min(200f, width * 0.19f), gap = Mathf.Min(80f, width * 0.07f);
@@ -180,7 +177,8 @@ namespace DoggoToss.Presentation
         public void Show(int level, bool continuing, int wave, int stars, int maxStars)
         {
             _play.text = continuing ? "CONTINUE" : "PLAY";
-            _level.text = continuing ? $"LEVEL {level} · WAVE {wave}" : $"LEVEL {level}";
+            string name = $"LEVEL {level} · {Levels.Name(level).ToUpperInvariant()}"; // M43 (user): the level's name too
+            _level.text = continuing ? $"{name} · WAVE {wave}" : name;
             FitLabels();
             _stars.text = $"{stars}/{maxStars}";
             gameObject.SetActive(true);
@@ -189,6 +187,8 @@ namespace DoggoToss.Presentation
         }
 
         public void Hide() => gameObject.SetActive(false);
+
+        const float TagPad = 40f;
 
         /// <summary>CONTINUE and "LEVEL n · WAVE w" are longer than PLAY / LEVEL n: they shrink to stay off the ▶ and on the ribbon.</summary>
         void FitLabels()

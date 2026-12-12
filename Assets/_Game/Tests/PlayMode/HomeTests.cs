@@ -45,7 +45,7 @@ namespace DoggoToss.Tests.PlayMode
         {
             Assert.That(Home.IsShown, Is.True);
             Assert.That(Home.PlayLabel, Is.EqualTo("PLAY"));
-            Assert.That(Home.LevelLabel, Is.EqualTo("LEVEL 1"));
+            Assert.That(Home.LevelLabel, Is.EqualTo("LEVEL 1 · BACKYARD"));
             Assert.That(Home.StarsLabel, Is.EqualTo("0/15"));
             Assert.That(Home.transform.GetSiblingIndex(), Is.EqualTo(Home.transform.parent.childCount - 1), "above the run");
             Home.PlayButton.onClick.Invoke();
@@ -64,7 +64,7 @@ namespace DoggoToss.Tests.PlayMode
             PlayerPrefs.SetString(Bootstrap.RunKey, RunSnapshot.Capture(flow, 1));
             yield return Launch();
             Assert.That(Home.PlayLabel, Is.EqualTo("CONTINUE"));
-            Assert.That(Home.LevelLabel, Is.EqualTo("LEVEL 1 · WAVE 2"));
+            Assert.That(Home.LevelLabel, Is.EqualTo("LEVEL 1 · BACKYARD · WAVE 2"));
             foreach (var t in Home.GetComponentsInChildren<Text>())
                 if (!string.IsNullOrEmpty(t.text))
                     Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(t.rectTransform.rect.width + 1f), $"'{t.text}' fits (M25: CONTINUE ran over the ▶)");
@@ -125,7 +125,7 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             Assert.That(Home.IsShown, Is.True);
             Assert.That(Home.PlayLabel, Is.EqualTo("PLAY"));
-            Assert.That(Home.LevelLabel, Is.EqualTo("LEVEL 2"), "the win opened level 2");
+            Assert.That(Home.LevelLabel, Is.EqualTo("LEVEL 2 · NIGHT FLYERS"), "the win opened level 2");
             Assert.That(Home.StarsLabel, Does.Not.StartWith("0/"));
             Home.PlayButton.onClick.Invoke();
             yield return null;
@@ -214,15 +214,22 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Playtest_NoTaglineOrOuterFrame_RibbonClearOfPlay_ShibaWhole()
+        public IEnumerator Playtest_NoTagline_LevelTagWithName_ClearOfPlay_ShibaWhole()
         {
             yield return null;
-            // M32: the tagline is back, inside the logo ribbon's band (it used to sit below it).
-            var tag = Home.TaglineRect;
-            var logo = (RectTransform)tag.parent;
-            float top = -tag.anchoredPosition.y / logo.rect.height, bottom = top + tag.rect.height / logo.rect.height;
-            Assert.That(top, Is.GreaterThanOrEqualTo(0.72f), "on the ribbon, not on the bone");
-            Assert.That(bottom, Is.LessThanOrEqualTo(0.86f), "not below the ribbon");
+            // M43 (user): no tagline under the logo, and the logo has no ribbon left.
+            Assert.That(Home.transform.Find("Logo/Tagline"), Is.Null, "user: TOY-TOSSING ADVENTURE! is gone");
+            var logoImg = Home.transform.Find("Logo").GetComponent<Image>();
+            var lr = ((RectTransform)logoImg.transform).rect;
+            Assert.That(lr.width / lr.height, Is.EqualTo(logoImg.sprite.rect.width / logoImg.sprite.rect.height).Within(0.02f), "drawn at its own shape");
+            // M43 (user): the level and its name on a flat cream tag, the words straight, on one line, inside it.
+            var tagImg = Home.RibbonRect.GetComponent<Image>();
+            Assert.That(tagImg.sprite, Is.SameAs(KitArt.Popup("cream-pill")));
+            var label = Home.RibbonRect.GetComponentInChildren<Text>();
+            Canvas.ForceUpdateCanvases();
+            Assert.That(label.cachedTextGenerator.lineCount, Is.EqualTo(1), "one line");
+            Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width + 0.5f), "the words fit");
+            Assert.That(label.rectTransform.rect.width, Is.LessThanOrEqualTo(Home.RibbonRect.rect.width - 48f), "clear of the tag's ends");
             var frame = Home.transform.Find("Frame");
             Assert.That(frame == null || !frame.gameObject.activeSelf, Is.True, "user: no outer wooden frame");
             var play = W((RectTransform)Home.PlayButton.transform);
