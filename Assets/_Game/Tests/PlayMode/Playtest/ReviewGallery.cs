@@ -56,7 +56,7 @@ namespace DoggoToss.Tests.PlayMode
             Bootstrap.ShowHomeOnLaunch = true;
             SceneManager.LoadScene("Prepare");
             yield return null;
-            var bot = new UiBot(1080, 1920, "docs/superpowers/evidence/m42-review");
+            var bot = new UiBot(1080, 1920, "docs/superpowers/evidence/m43-review");
             yield return null;
             yield return null;
             _run = Object.FindFirstObjectByType<RunScreen>();
