@@ -208,6 +208,9 @@ namespace DoggoToss.Presentation
             label.fontSize = size;
             label.resizeTextMaxSize = size;
             label.resizeTextMinSize = Mathf.Min(label.resizeTextMinSize, size);
+            // The big pills are laid out around their word at this exact size (PLAY, BATTLE with its ▶): best fit still
+            // shrank BATTLE to 14 (its label rect is cut to the word), so they draw at their size, as before M34.
+            label.resizeTextForBestFit = false;
         }
 
         // ---- Layout -------------------------------------------------------------------------------------------------

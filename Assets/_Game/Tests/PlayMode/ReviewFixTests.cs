@@ -246,8 +246,10 @@ namespace DoggoToss.Tests.PlayMode
             Canvas.ForceUpdateCanvases();
             Assert.That(t.fontSize, Is.GreaterThan(38), "BATTLE is a big pill");
             Assert.That(t.resizeTextMaxSize, Is.GreaterThanOrEqualTo(t.fontSize), "best fit may not cap it below its size");
-            if (t.resizeTextForBestFit)
-                Assert.That(t.cachedTextGenerator.fontSizeUsedForBestFit, Is.EqualTo(t.fontSize), "drawn at its size, not shrunk");
+            Assert.That(t.resizeTextForBestFit, Is.False, "drawn at its size: best fit had shrunk BATTLE to 14");
+            var play = _run.Home.PlayButton.GetComponentInChildren<Text>();
+            Assert.That(play.fontSize, Is.GreaterThan(38), "PLAY is a big pill");
+            Assert.That(play.resizeTextForBestFit, Is.False);
         }
     }
 }
