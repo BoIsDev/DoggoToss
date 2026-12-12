@@ -47,7 +47,7 @@ namespace DoggoToss.Presentation
             h._shibaRt.pivot = new Vector2(0.5f, 0f);
 
             h.PlayButton = ResultPanel.PillButton(root, "Play", "PLAY", "button-green", () => play(), out h._play);
-            h._play.fontSize = 72;
+            ResultPanel.PillFont(h._play, 72);
             h._playIcon = Art(h.PlayButton.transform, "Icon", "icon-play"); // ▶ PLAY, as in the mockup
             h._ribbon = Art(root, "Ribbon", "ribbon");
             if (h._ribbon.sprite == null) { h._ribbon.sprite = KitArt.Popup("wave-plaque"); h._ribbon.enabled = h._ribbon.sprite != null; }
