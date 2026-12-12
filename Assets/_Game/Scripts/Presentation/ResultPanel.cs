@@ -199,6 +199,17 @@ namespace DoggoToss.Presentation
             return b;
         }
 
+        /// <summary>
+        /// Sets a pill label's size. Best fit (M34) caps the word at resizeTextMaxSize, so a big pill (Home PLAY,
+        /// BATTLE) must raise the cap too, or its word renders at 38 and its preferredWidth-based centring is off.
+        /// </summary>
+        public static void PillFont(Text label, int size)
+        {
+            label.fontSize = size;
+            label.resizeTextMaxSize = size;
+            label.resizeTextMinSize = Mathf.Min(label.resizeTextMinSize, size);
+        }
+
         // ---- Layout -------------------------------------------------------------------------------------------------
 
         float W => Mathf.Min(_w - 2 * LayoutMath.Margin, 760f);

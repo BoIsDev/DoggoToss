@@ -232,7 +232,7 @@ namespace DoggoToss.Presentation
             var stage = _screen.Stage;
             // M28 (user): the same Flow pill as Home's ▶ PLAY — green, white ▶ before the word (was the old kit button, ▶ after).
             BattleButton = ResultPanel.PillButton(stage, "BattleButton", "BATTLE", "button-green", StartBattle, out _battleLabel);
-            _battleLabel.fontSize = 64;
+            ResultPanel.PillFont(_battleLabel, 64);
             var play = UiFactory.Image("PlayIcon", BattleButton.transform, Color.white);
             play.sprite = KitArt.Popup("icon-play") ?? KitArt.Gui(KitGui.Play);
             play.preserveAspect = true;
@@ -358,7 +358,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)BattleButton.transform, l.BattleX, l.BattleY, l.BattleW, l.BattleH);
             StatsBar.Layout(LayoutMath.GridSize(4, l.Cell, LayoutMath.Spacing), l.BagY - l.StatsY);
             // "▶ BATTLE" as one group centred on the pill's face (its lip is at the bottom), like Home's PLAY.
-            _battleLabel.fontSize = Mathf.RoundToInt(Mathf.Min(64f, l.BattleH * 0.42f));
+            ResultPanel.PillFont(_battleLabel, Mathf.RoundToInt(Mathf.Min(64f, l.BattleH * 0.42f)));
             _battleLabel.alignment = TextAnchor.MiddleLeft;
             float iconS = l.BattleH * 0.46f, gapI = l.BattleH * 0.14f, textW = _battleLabel.preferredWidth;
             float start = (l.BattleW - (iconS + gapI + textW)) / 2f, face = l.BattleH * 0.06f;

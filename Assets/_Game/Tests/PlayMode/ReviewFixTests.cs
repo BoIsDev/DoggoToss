@@ -235,5 +235,19 @@ namespace DoggoToss.Tests.PlayMode
             for (int a = FloatingTextPool.HitSlotCount; a < FloatingTextPool.HitSlotCount + 8; a++)
                 if (pool.IsLive(a)) Assert.That(pool.Box(a).center.y, Is.LessThanOrEqualTo(400f + 1f), "no word below the floor (on the bodies)");
         }
+
+        // Windows review of m37-review: M34's best fit capped every pill word at 38, so the big BATTLE (64) shrank
+        // and its ▶-plus-word centring (measured at 64) drifted off the pill's middle.
+        [UnityTest]
+        public IEnumerator BigPill_WordKeepsItsSize()
+        {
+            yield return null;
+            var t = _run.BattleButton.GetComponentInChildren<Text>();
+            Canvas.ForceUpdateCanvases();
+            Assert.That(t.fontSize, Is.GreaterThan(38), "BATTLE is a big pill");
+            Assert.That(t.resizeTextMaxSize, Is.GreaterThanOrEqualTo(t.fontSize), "best fit may not cap it below its size");
+            if (t.resizeTextForBestFit)
+                Assert.That(t.cachedTextGenerator.fontSizeUsedForBestFit, Is.EqualTo(t.fontSize), "drawn at its size, not shrunk");
+        }
     }
 }
