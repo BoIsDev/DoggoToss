@@ -90,10 +90,10 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(StepUntil(CombatEventType.Hit), Is.True);
             Assert.That(_run.Battle.Impacts.ActiveCount, Is.GreaterThan(0), "impact star at the hit");
             var v = _run.Battle.ViewOfEnemy(_lastEnemy); // the enemy this hit landed on
-            Assert.That(v.BodySquash.x, Is.GreaterThan(1.05f), "squashed wide");
+            Assert.That(v.HitSquash.x, Is.GreaterThan(1.05f), "squashed wide");
             Assert.That(v.BodyOffsetX, Is.GreaterThan(1f), "knocked back from Doggo");
             yield return new WaitForSecondsRealtime(0.3f);
-            Assert.That(v.BodySquash.x, Is.EqualTo(1f).Within(1e-3f));
+            Assert.That(v.HitSquash.x, Is.EqualTo(1f).Within(1e-3f));
             Assert.That(v.BodyOffsetX, Is.EqualTo(0f).Within(1e-3f));
         }
 
@@ -171,7 +171,7 @@ namespace DoggoToss.Tests.PlayMode
             Flow.Battle.DebugPlaceEnemy('B', 0.3f, 1);
             Assert.That(StepUntil(CombatEventType.Hit), Is.True);
             Assert.That(_screen.ViewOf(tennis.Uid).Kicking, Is.False);
-            Assert.That(_run.Battle.ViewOfEnemy(_lastEnemy).BodySquash.x, Is.EqualTo(1f).Within(1e-3f));
+            Assert.That(_run.Battle.ViewOfEnemy(_lastEnemy).HitSquash.x, Is.EqualTo(1f).Within(1e-3f));
             Assert.That(StepUntil(CombatEventType.Kill), Is.True);
             _run.StepTicks(0);
             Assert.That(_run.Battle.DyingCount, Is.Zero);
@@ -276,6 +276,40 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Enemies_WalkInTheirOwnGait_OnTheBattleClock()
+        {
+            BagOnly("tennis-ball");
+            yield return StartPaused();
+            int chicken = Flow.Battle.DebugPlaceEnemy('C', 0.3f, 0);
+            int slime = Flow.Battle.DebugPlaceEnemy('B', 0.3f, 2);
+            _run.StepTicks(1);
+            var c = _run.Battle.ViewOfEnemy(Flow.Battle.Enemy(chicken).Id);
+            var s = _run.Battle.ViewOfEnemy(Flow.Battle.Enemy(slime).Id);
+            float clock = c.GaitClock, tilt = c.BodyLean;
+            yield return null; // paused: the gait waits for the battle
+            Assert.That(c.GaitClock, Is.EqualTo(clock));
+            _run.StepTicks(7);
+            Assert.That(c.GaitClock, Is.GreaterThan(clock + 0.05f), "the gait runs on battle time");
+            Assert.That(c.BodyLean, Is.Not.EqualTo(tilt).Within(0.1f), "the chicken waddles");
+            Assert.That(Mathf.DeltaAngle(0f, c.BodyLean), Is.EqualTo(c.Pose.Tilt).Within(1e-2f));
+            Assert.That(c.FlashLean, Is.EqualTo(c.BodyLean).Within(1e-3f), "the hit flash follows the waddle");
+            var squashes = new System.Collections.Generic.List<float>();
+            int slimeId = Flow.Battle.Enemy(slime).Id;
+            for (int i = 0; i < 40 && Flow.Battle.Enemy(slime).Alive && Flow.Battle.Enemy(slime).Id == slimeId; i++)
+            {
+                _run.StepTicks(1);
+                if (s.EnemyId == slimeId && !s.Dying) squashes.Add(s.Pose.ScaleY);
+            }
+            Assert.That(squashes.Count, Is.GreaterThanOrEqualTo(20), "the slime lived long enough to watch");
+            Assert.That(squashes.Max() - squashes.Min(), Is.GreaterThan(0.08f), "the slime squashes and stretches");
+            Juice.ReduceMotion = true;
+            _run.StepTicks(1);
+            Assert.That(c.BodyLean, Is.EqualTo(0f).Within(1e-3f), "Reduce Motion: still");
+            Assert.That(c.Pose.ScaleY, Is.EqualTo(1f).Within(1e-3f));
+            Assert.That(c.Pose.Bob, Is.EqualTo(0f));
+        }
+
+        [UnityTest]
         public IEnumerator NewEnemy_GrowsIn()
         {
             BagOnly("tennis-ball");
@@ -286,7 +320,7 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(v.Spawning, Is.True);
             yield return new WaitForSecondsRealtime(0.35f);
             Assert.That(v.Spawning, Is.False);
-            Assert.That(v.BodySquash.y, Is.EqualTo(1f).Within(1e-3f), "full size once grown");
+            Assert.That(v.HitSquash.y, Is.EqualTo(1f).Within(1e-3f), "full size once grown");
         }
 
         [UnityTest]

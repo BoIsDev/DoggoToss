@@ -76,6 +76,31 @@ namespace DoggoToss.Presentation
         bool _framed;
         public int BatFrame { get; private set; } = -1;
 
+        // M45: the enemy's own gait clock (sim seconds × speed: stops while tied, slows while slowed) and its pose now.
+        int _gaitId = -1;
+        float _gaitClock, _gaitSim;
+        EnemyGait.Pose _pose = EnemyGait.Pose.Rest;
+        public EnemyGait.Pose Pose => _pose;
+        public float GaitClock => _gaitClock;
+
+        /// <summary>
+        /// Advances this enemy's gait to <paramref name="simTime"/> at <paramref name="speed"/> (0 = frozen) and returns its
+        /// pose; applied by <see cref="SetMood"/>. Reduce Motion rests every enemy.
+        /// </summary>
+        public EnemyGait.Pose Gait(in EnemyState e, float simTime, float speed)
+        {
+            if (_gaitId != e.Id)
+            {
+                _gaitId = e.Id;
+                _gaitClock = e.Id * 0.37f; // out of step with its neighbours
+                _gaitSim = simTime;
+            }
+            _gaitClock += Mathf.Max(0f, simTime - _gaitSim) * speed;
+            _gaitSim = simTime;
+            _pose = Juice.ReduceMotion ? EnemyGait.Pose.Rest : EnemyGait.For(e.Def.Code, _gaitClock);
+            return _pose;
+        }
+
         public void Show(in EnemyState e, Vector2 feet, float size, Color? rim, float bob = 0f,
             EnemyLook.Status status = EnemyLook.Status.None, float lift = 0f, float simTime = 0f, float phaseStart = 0f)
         {
@@ -109,6 +134,9 @@ namespace DoggoToss.Presentation
                 var hi = _framed ? new Vector2(x0 + w, 1f) : Vector2.one;
                 _body.rectTransform.anchorMin = lo; _body.rectTransform.anchorMax = hi;
                 _flash.rectTransform.anchorMin = lo; _flash.rectTransform.anchorMax = hi;
+                // M45: gaits squash and sway about the feet (the bat keeps its centre: its frames carry the motion).
+                var pivot = _framed ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 0.05f);
+                _body.rectTransform.pivot = pivot; _flash.rectTransform.pivot = pivot;
             }
             if (_framed)
             {
@@ -165,9 +193,10 @@ namespace DoggoToss.Presentation
             ShowsCharge = charging;
             ShowsEnrage = enraged;
             bool still = Juice.ReduceMotion;
-            var lean = new Vector3(0f, 0f, charging && !still ? 9f : 0f);
+            var lean = new Vector3(0f, 0f, (charging && !still ? 9f : 0f) + _pose.Tilt);
             _body.rectTransform.localEulerAngles = lean;
             _flash.rectTransform.localEulerAngles = lean; // the white hit flash must cover the leaning body
+            ApplyHit(_hitLeft > 0f ? _hitLeft / HitTime : 0f); // M45: the gait's squash, under any hit squash
             float pulse = still ? 0.5f : 0.5f + 0.5f * Mathf.Sin(time * 10f);
             _body.color = enraged ? Color.Lerp(Color.white, new Color(1f, 0.55f, 0.5f, 1f), 0.35f + 0.45f * pulse) : Color.white;
         }
@@ -194,12 +223,14 @@ namespace DoggoToss.Presentation
 
         /// <summary>Body squash this frame (1 = none): tests read it.</summary>
         public Vector2 BodySquash => new Vector2(Mathf.Abs(_body.rectTransform.localScale.x), _body.rectTransform.localScale.y);
+        /// <summary>M45: the hit/spawn squash alone, without the gait's own squash.</summary>
+        public Vector2 HitSquash => new Vector2(BodySquash.x / _pose.ScaleX, BodySquash.y / _pose.ScaleY);
         public float BodyOffsetX => _body.rectTransform.anchoredPosition.x;
 
         void ApplyHit(float k)
         {
             // k: 1 at the hit, 0 at rest. Squash wide-and-short, pushed away from Doggo (to the right).
-            float sx = 1f + 0.18f * k, sy = 1f - 0.16f * k;
+            float sx = (1f + 0.18f * k) * _pose.ScaleX, sy = (1f - 0.16f * k) * _pose.ScaleY;
             float g = _spawnLeft > 0f ? Ease.OutBack(1f - _spawnLeft / SpawnTime) : 1f; // spawn pop-in
             var s = new Vector3(_face * sx * g, sy * g, 1f);
             _body.rectTransform.localScale = s;
@@ -266,6 +297,8 @@ namespace DoggoToss.Presentation
         public void Hide()
         {
             EnemyId = -1;
+            _gaitId = -1;
+            _pose = EnemyGait.Pose.Rest;
             _dieLeft = _hitLeft = 0f;
             Killed = false;
             Rect.localScale = Vector3.one;
