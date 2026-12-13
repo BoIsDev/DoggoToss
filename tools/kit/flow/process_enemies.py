@@ -24,6 +24,7 @@ Run: python tools/kit/flow/process_enemies.py
 """
 import json
 import os
+import sys
 
 import numpy as np
 from PIL import Image
@@ -38,11 +39,11 @@ ENEMIES = [
     ("B", "slime-blue", "slime-blue-a", (6, 4), 0.45),
     ("R", "slime-red", "slime-red-a", (6, 4), 0.45),
     ("P", "slime-purple", "slime-purple-a", (6, 4), 0.45),
-    ("M", "monkey", {"walk": "monkey8-a", "walk_rows": (4, 4), "attack": "monkey12-a"}, (6, 6, 4), 1.0),
-    ("C", "chicken", {"walk": "chicken8-a", "walk_rows": (4, 4), "attack": "chicken12-a"}, (6, 6, 4), 1.0),
+    ("M", "monkey", {"walk": "monkey8-a", "walk_rows": (4, 4), "ib": ["monkey8ib-a", "monkey8ib-b"], "attack": "monkey12-a"}, (6, 6, 4), 1.0),
+    ("C", "chicken", {"walk": "chicken8-a", "walk_rows": (4, 4), "ib": ["chicken8ib-a", "chicken8ib-b"], "attack": "chicken12-a"}, (6, 6, 4), 1.0),
     ("Q", "raccoon", {"walk": "raccoon8-a", "walk_rows": (4, 4), "attack": "raccoon-a"}, (6, 4), 1.0),
     ("O", "boar", {"walk": "boar8-a", "walk_rows": (4, 4), "attack": "boar-a"}, (6, 4), 1.0),
-    ("T", "turtle", {"walk": "turtle8-a", "walk_rows": (4, 4), "attack": "turtle-a"}, (6, 4), 1.0),
+    ("T", "turtle", {"walk": "turtle8-a", "walk_rows": (4, 4), "ib": ["turtle8ib-a", "turtle8ib-b"], "attack": "turtle-a"}, (6, 4), 1.0),
     ("K", "gorilla", {"walk": "king8-a", "walk_rows": (4, 4), "attack": "king-a"}, (6, 4), 1.0),
     ("F", "fish", "fish-a", (6, 4), 1.0),
     ("I", "ice-cube", "ice-a", (6, 4), 1.0),
@@ -215,6 +216,51 @@ def sheet_frames_at(take, counts, hop, height):
     return frames
 
 
+def leg_mask(f, height):
+    """The frame's opaque pixels in a window around its feet, aligned on its body centre and ground line."""
+    solid = (f["alpha"] > 128) & f["keep"]
+    cx, g = int(f["cx"]), int(f["ground"])
+    h, w = int(height * 0.35), int(height * 0.9)
+    win = np.zeros((h, 2 * w), bool)
+    sub = solid[max(0, g - h):g, max(0, cx - w):cx + w]
+    win[:sub.shape[0], :sub.shape[1]] = sub
+    return win
+
+
+def leg_distance(p, q):
+    return 1 - (p & q).sum() / max(1, (p | q).sum())
+
+
+def with_inbetweens(walk, ib_takes, rows, hop, code):
+    """
+    M46c (user: slower and smoother): a 16-slot stride. Between each pair of poses goes the best in-between Flow drew
+    (raw/enemies/<name>8ib-a/b.png, drawn from the stride sheet): its feet must sit between the two poses, nearer to
+    neither than a quarter of the way. Where no take does, the pose holds a second slot, so every slot keeps the
+    same time.
+    """
+    height = body_height(walk)
+    legs = [leg_mask(f, height) for f in walk]
+    sheets = [sheet_frames_at(t, rows, hop, height) for t in ib_takes]
+    out, report = [], []
+    for i, f in enumerate(walk):
+        j = (i + 1) % len(walk)
+        span = leg_distance(legs[i], legs[j])
+        best, best_score = None, None
+        for s in sheets:
+            m = leg_mask(s[i], height)
+            near, far = leg_distance(legs[i], m), leg_distance(m, legs[j])
+            if min(near, far) > span * 0.25 and max(near, far) < span * 1.1:
+                score = max(near, far)
+                if best is None or score < best_score:
+                    best, best_score = s[i], score
+        out += [f, best if best is not None else f]
+        report.append("+" if best is not None else "=")
+    print("%s in-betweens: %s" % (code, "".join(report)), file=sys.stderr)
+    for f in out:
+        f["row"] = 0
+    return out
+
+
 def process(code, file, take, counts, hop):
     if isinstance(take, dict):
         # M46 second playtest (user: the walk only stepped one leg, then repeated): a full stride from its own sheet,
@@ -222,9 +268,11 @@ def process(code, file, take, counts, hop):
         # (a four-legged animal moves its diagonal pairs the same way). The attack stays the first sheet's bottom row.
         base = sheet_frames(take["attack"], counts, hop)
         attack = [f for f in base if f["row"] == len(counts) - 1]
-        walk_rows = len(take["walk_rows"])
+        walk_rows = 1 if "ib" in take else len(take["walk_rows"])
         # Same body size as the first sheet's walk (the attack poses crouch and stretch, so they would shrink it).
         frames = sheet_frames_at(take["walk"], take["walk_rows"], hop, body_height([f for f in base if f["row"] == 0]))
+        if "ib" in take:
+            frames = with_inbetweens(frames, take["ib"], take["walk_rows"], hop, code)
         for f in attack:
             f["row"] = walk_rows
         frames += attack

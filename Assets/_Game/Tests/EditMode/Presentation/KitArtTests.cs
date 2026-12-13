@@ -63,7 +63,8 @@ namespace DoggoToss.Tests.Presentation
                 Assert.That(box.BodyH, Is.InRange(0.3f, 1f), $"{code} body height");
                 int walk = KitArt.WalkFrameCount(code);
                 bool stride = "CMmQOTK".IndexOf(code) >= 0; // legged: a full left-right stride over two steps
-                Assert.That(walk, Is.EqualTo(stride ? 8 : 6), $"{code} walk frames");
+                // M46c: the chicken, the monkey and the turtle add in-betweens (16 slots); the other legged ones stay at 8.
+                Assert.That(walk, Is.EqualTo("CMmT".IndexOf(code) >= 0 ? 16 : stride ? 8 : 6), $"{code} walk frames");
                 Assert.That(KitArt.WalkSteps(code), Is.EqualTo(stride ? 2 : 1), $"{code} steps per loop");
                 Assert.That(KitArt.EnemyFrameCount(code), Is.EqualTo(walk + KitArt.AttackFrames));
                 for (int i = 0; i < KitArt.EnemyFrameCount(code); i++)

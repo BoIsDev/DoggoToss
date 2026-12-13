@@ -60,13 +60,31 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>
+        /// M46c (user: the chicken, the monkey and the turtle stepped too fast and jerky; the bat's pace is right): seconds
+        /// of gait clock one full left-right stride takes for these, played over 16 frames; 0 = one loop per
+        /// <see cref="Rate"/> cycle per step.
+        /// </summary>
+        public static float StrideSeconds(Kind k)
+        {
+            switch (k)
+            {
+                case Kind.Chicken: return 1.0f;
+                case Kind.Monkey: return 1.1f;
+                case Kind.Turtle: return 2.6f;
+                default: return 0f;
+            }
+        }
+
+        /// <summary>
         /// M46: the walk frame (0..frames-1) <paramref name="clock"/> seconds into this enemy's gait: one whole walk loop per
-        /// gait cycle (or per <paramref name="steps"/> cycles: a full left-right stride spans two steps), so a tied enemy
-        /// stops mid-step and a slowed one steps slower.
+        /// gait cycle (or per <paramref name="steps"/> cycles: a full left-right stride spans two steps; or per
+        /// <see cref="StrideSeconds"/> where set), so a tied enemy stops mid-step and a slowed one steps slower.
         /// </summary>
         public static int WalkFrame(char code, float clock, int frames, int steps = 1)
         {
-            float u = Mathf.Max(0f, clock) * Rate(KindOf(code)) / Mathf.Max(1, steps);
+            var k = KindOf(code);
+            float stride = StrideSeconds(k);
+            float u = Mathf.Max(0f, clock) * (stride > 0f ? 1f / stride : Rate(k) / Mathf.Max(1, steps));
             u -= Mathf.Floor(u);
             return Mathf.Min(frames - 1, (int)(u * frames));
         }

@@ -85,7 +85,8 @@ namespace DoggoToss.Tests.Presentation
             foreach (int walk in new[] { 6, 8 }) // slimes, fish and ice walk in 6 frames, the legged ones in an 8-frame stride
             foreach (char c in Animated)
             {
-                float period = 1f / EnemyGait.Rate(EnemyGait.KindOf(c));
+                float stride = EnemyGait.StrideSeconds(EnemyGait.KindOf(c)); // M46c: a set stride wins over the rate
+                float period = stride > 0f ? stride : 1f / EnemyGait.Rate(EnemyGait.KindOf(c));
                 for (int k = 0; k < walk; k++)
                 {
                     float mid = period * (k + 0.5f) / walk;
@@ -103,10 +104,24 @@ namespace DoggoToss.Tests.Presentation
         public void WalkFrame_FullStride_SpansTwoSteps()
         {
             // A left-right stride covers two gait steps: one step in, it is halfway through its loop.
-            float step = 1f / EnemyGait.Rate(EnemyGait.Kind.Chicken);
-            Assert.That(EnemyGait.WalkFrame('C', step * 0.99f, 8, 2), Is.EqualTo(3), "end of the first step");
-            Assert.That(EnemyGait.WalkFrame('C', step * 1.01f, 8, 2), Is.EqualTo(4), "the other leg's step starts");
-            Assert.That(EnemyGait.WalkFrame('C', step * 2.01f, 8, 2), Is.Zero, "two steps: the loop starts over");
+            float step = 1f / EnemyGait.Rate(EnemyGait.Kind.Boar);
+            Assert.That(EnemyGait.WalkFrame('O', step * 0.99f, 8, 2), Is.EqualTo(3), "end of the first step");
+            Assert.That(EnemyGait.WalkFrame('O', step * 1.01f, 8, 2), Is.EqualTo(4), "the other leg's step starts");
+            Assert.That(EnemyGait.WalkFrame('O', step * 2.01f, 8, 2), Is.Zero, "two steps: the loop starts over");
+        }
+
+        [Test]
+        public void WalkFrame_StrideSeconds_SetTheLoop()
+        {
+            // M46c (user): the chicken, the monkey and the turtle take a fixed, slower stride, at least as slow as before.
+            foreach (var (code, kind) in new[] { ('C', EnemyGait.Kind.Chicken), ('M', EnemyGait.Kind.Monkey), ('T', EnemyGait.Kind.Turtle) })
+            {
+                float stride = EnemyGait.StrideSeconds(kind);
+                Assert.That(stride, Is.GreaterThanOrEqualTo(2f / EnemyGait.Rate(kind)), $"{kind} slower than its old stride");
+                Assert.That(EnemyGait.WalkFrame(code, stride * 0.49f, 16, 2), Is.EqualTo(7), $"{kind} halfway");
+                Assert.That(EnemyGait.WalkFrame(code, stride * 1.01f, 16, 2), Is.Zero, $"{kind} loops after one stride");
+            }
+            Assert.That(EnemyGait.StrideSeconds(EnemyGait.Kind.Boar), Is.Zero, "the others keep their rate");
         }
     }
 }
