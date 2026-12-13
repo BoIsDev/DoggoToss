@@ -12,7 +12,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`): bước 1 xong; đang ở **bước 2 — vertical slice 5 level, chốt UI/visual**. Đã merge: M7c (shop chạm-là-mua, thanh chỉ số, dải quảng cáo), M9/M9b/M9c (popup Thắng/Thua/Settings theo Google Flow; pause = Settings có RESUME/RESTART), M10 (xem trước wave 2B, bóng NEW), M13 (art Google Flow cho 5 đồ chơi × 4 cấp + 6 quái), M14 (5 level làm tay + mở khoá level, bảng LEVELS). **1 level = 1 run 5 wave** (L1 = GD). Việc tiếp: chạy lại cổng GC khi màn hình mở; người dùng chơi thử 5 level; điều tra bài đo GC thất thường (chip đã tạo). Bộ sinh 20 level + tuner ở branch `m8/levels` (bước 7–8) |
+| Phase Superpowers đang ở | **Theo quy trình 11 bước của người dùng** (memory `doggotoss-dev-process`). Bước 1–3 xong (M1–M17: prototype, 5 level làm tay, lưu/tiếp tục run, save v2 rồi v3). Bước 4 UI/UX xong phần code (M18–M34: Home, bản đồ đường mòn, Collection, một khung popup chung, soát 8 dáng màn hình). **Đang ở bước 5 — game feel** (M35 nhấn nút/popup/chuyển màn/rung, M36, M38 Shiba nhảy trên bản đồ), xen các sửa theo playtest của người dùng (M39–M41 dơi bay từng khung và lao vào Doggo, M42–M43 Home hiện level kèm tên, bỏ tagline/ribbon). Bước 6 làm trước một phần: M37 kinh tế đo bằng báo cáo + quảng cáo thưởng (dịch vụ giả: hồi sinh 1 lần/run, reroll miễn phí 1 lần/wave); tutorial ngoài phạm vi theo lời người dùng. **1 level = 1 run 5 wave** (L1 = GD). Việc tiếp: người dùng chơi thử 5 level trên bản M43; chạy lại cổng GC trên player; chốt bước 5 rồi làm nốt bước 6. Bộ sinh 20 level + tuner ở branch `m8/levels` (bước 7–8). Bàn giao mới nhất: `docs/HANDOFF-2026-12-13.md` |
 | Milestone | M1–M4d + M5a + M6 + M6b + **M7** xong. M5b: cài `Builds/Android/DoggoToss-dev.apk` (build lại bằng `BuildTool.AndroidDev`), đo FPS/GC bằng Profiler, rung native (Android VibrationEffect / iOS UIImpactFeedbackGenerator), safe area thật, iOS build bằng Xcode |
 | Spec mới nhất | `docs/superpowers/specs/2026-12-08-m5a-optimize-qa-design.md` (M5b chưa có spec) |
 | Plan mới nhất | `docs/superpowers/plans/2026-12-08-m5a-optimize-qa.md` (đã xong) |
@@ -231,6 +231,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 ---
 
 ## 14. Nhật ký (append, mới nhất ở trên)
+
+- **2026-12-13** — (Windows) Cập nhật bảng trạng thái và viết `docs/HANDOFF-2026-12-13.md` từ lịch sử git M15–M43; không đổi code. Windows đã pull tới `c532789`, cài CodeGraph 1.6.7 và index lại repo. Chưa chạy test trên Windows.
 
 - **2026-12-10** — Bước 4: Google Flow vẽ 4 mockup (Home A/B, bản đồ level, Collection), người dùng chọn Home A + bản đồ đường mòn + làm Collection luôn. M22 Home (PLAY/CONTINUE, LEVELS/COLLECTION/SETTINGS, nút HOME trong Settings/tạm dừng/kết quả), M23 bản đồ đường mòn (chọn level rồi PLAY), M24 Collection (12 loại, đã gặp có màu + thông tin, chưa gặp '???'). M18–M21: popup xem trước wave hiện đủ quái, quái chưa gặp ẩn, sửa chữ/viền theo góp ý.
 
