@@ -659,7 +659,12 @@ namespace DoggoToss.Presentation
                 // M7 C2: a slowed enemy bobs slower, a tied one stands still.
                 var status = EnemyLook.StatusOf(in e, sim.Time);
                 float bobRate = status == EnemyLook.Status.Control ? 0f : sim.Time < e.SlowUntil ? 8f * Mathf.Clamp(e.SlowMul, 0.3f, 1f) : 8f;
-                float bob = Juice.ReduceMotion ? 0f : Mathf.Abs(Mathf.Sin(sim.Time * bobRate + e.Id)) * 6f;
+                // M45: each kind has its own gait on its own clock (frozen when tied, slower when slowed, faster on a charge).
+                float gaitSpeed = bobRate / 8f * (e.Charging ? 1.8f : 1f);
+                var pose = view.Gait(in e, sim.Time, gaitSpeed);
+                float bob = Juice.ReduceMotion ? 0f
+                    : EnemyGait.KindOf(e.Def.Code) == EnemyGait.Kind.None ? Mathf.Abs(Mathf.Sin(sim.Time * bobRate + e.Id)) * 6f
+                    : pose.Bob * size;
                 // M39: the bat's dash phases read — "!" on the wind-up, a whoosh into the dash, a puff on the brake.
                 if (e.Def.Code == 'A')
                 {
