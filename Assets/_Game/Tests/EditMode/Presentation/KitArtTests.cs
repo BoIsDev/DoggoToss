@@ -49,6 +49,38 @@ namespace DoggoToss.Tests.Presentation
         }
 
         [Test]
+        public void Enemies_WalkAndAttackFrames()
+        {
+            // M46: every enemy but the bat has a walk (6 frames; 12 for the chicken and the monkey) and a 4-frame attack,
+            // each with its white flash, all one box.
+            foreach (var code in "BRMmCTKQOFIPp")
+            {
+                Assert.That(KitArt.HasEnemyFrames(code), Is.True, code.ToString());
+                Assert.That(KitArt.TryFrameBox(code, out var box), Is.True, code.ToString());
+                Assert.That(box.CenterX, Is.InRange(0.3f, 0.7f), $"{code} body centre");
+                Assert.That(box.Ground, Is.InRange(0.9f, 1f), $"{code} ground near the bottom");
+                Assert.That(box.BodyW, Is.InRange(0.3f, 1f), $"{code} body width");
+                Assert.That(box.BodyH, Is.InRange(0.3f, 1f), $"{code} body height");
+                int walk = KitArt.WalkFrameCount(code);
+                Assert.That(walk, Is.EqualTo(code == 'C' || code == 'M' || code == 'm' ? 12 : 6), $"{code} walk frames");
+                Assert.That(KitArt.EnemyFrameCount(code), Is.EqualTo(walk + KitArt.AttackFrames));
+                for (int i = 0; i < KitArt.EnemyFrameCount(code); i++)
+                {
+                    var f = KitArt.EnemyFrame(code, i);
+                    Assert.That(f, Is.Not.Null, $"{code} frame {i}");
+                    Assert.That(KitArt.EnemyFrameFlash(code, i), Is.Not.Null, $"{code} flash {i}");
+                    Assert.That(f.rect.width, Is.EqualTo(box.W), $"{code} frame {i} shares the box");
+                    Assert.That(f.rect.height, Is.EqualTo(box.H), $"{code} frame {i} shares the box");
+                }
+            }
+            Assert.That(KitArt.EnemyFrame('m', 3), Is.SameAs(KitArt.EnemyFrame('M', 3)), "summoned monkeys walk like monkeys");
+            Assert.That(KitArt.EnemyFrame('p', 7), Is.SameAs(KitArt.EnemyFrame('P', 7)));
+            Assert.That(KitArt.HasEnemyFrames('A'), Is.False, "the bat keeps its own frames");
+            Assert.That(KitArt.HasEnemyFrames('?'), Is.False);
+            Assert.That(KitArt.EnemyFrame('?', 0), Is.Null);
+        }
+
+        [Test]
         public void Doggo_FramesLoaded()
         {
             for (int i = 0; i < KitArt.IdleFrameCount; i++) Assert.That(KitArt.DoggoIdle(i), Is.Not.Null, $"idle {i}");

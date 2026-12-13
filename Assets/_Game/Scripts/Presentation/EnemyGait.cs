@@ -6,6 +6,8 @@ namespace DoggoToss.Presentation
     /// M45 (user: animate the other enemies): each kind moves its one picture in its own way: slimes squash and hop,
     /// walkers waddle, the turtle plods, the King stomps, the fish flops, the ice cube jiggles as it slides. The bat has
     /// its Flow frames and keeps the plain bob. Pure maths on the enemy's own gait clock: no allocation, no art.
+    /// M46: enemies with Flow walk frames step through them on this clock (<see cref="WalkFrame"/>); the poses below
+    /// remain for any enemy without frames.
     /// </summary>
     public static class EnemyGait
     {
@@ -55,6 +57,17 @@ namespace DoggoToss.Presentation
                 case Kind.Ice: return 1.5f;
                 default: return 0f;
             }
+        }
+
+        /// <summary>
+        /// M46: the walk frame (0..frames-1) <paramref name="clock"/> seconds into this enemy's gait: one whole walk loop per
+        /// gait cycle, so a tied enemy stops mid-step and a slowed one steps slower.
+        /// </summary>
+        public static int WalkFrame(char code, float clock, int frames)
+        {
+            float u = Mathf.Max(0f, clock) * Rate(KindOf(code));
+            u -= Mathf.Floor(u);
+            return Mathf.Min(frames - 1, (int)(u * frames));
         }
 
         /// <summary>The pose <paramref name="clock"/> seconds into this enemy's gait (its own clock: it stops when tied).</summary>

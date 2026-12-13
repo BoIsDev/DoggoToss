@@ -558,6 +558,7 @@ namespace DoggoToss.Presentation
                         break;
                     case CombatEventType.Leak:
                         AudioPlayer.Play(Sfx.Leak);
+                        if (_byId.TryGetValue(e.EnemyId, out var leaked)) leaked.Leaked = true; // M46: it attacks before it goes
                         var doggo = _map.ToLocal(_c.DoggoPos);
                         _texts.Spawn(NumberText.Minus(e.Amount), doggo, new Color32(0xFF, 0x5A, 0x4A, 0xFF), 40);
                         var leaker = sim.Balance.Enemy(e.Code);
@@ -694,6 +695,7 @@ namespace DoggoToss.Presentation
                 _byId.Remove(id);
                 _batPhase.Remove(id);
                 if (v.Killed && v.DieHere()) _dying.Add(v); // back to the pool when its pop ends
+                else if (v.Leaked && v.AttackHere()) _dying.Add(v); // M46: back to the pool when its attack ends
                 else { v.Hide(); _free.Push(v); }
             }
             VisibleEnemyCount = visible;
@@ -853,7 +855,7 @@ namespace DoggoToss.Presentation
             if (_texts.Ceiling > 0f && !_banner.Showing) _texts.Ceiling = 0f; // the banner is gone: the sky is free again
             float dt = Time.unscaledDeltaTime;
             for (int i = _dying.Count - 1; i >= 0; i--)
-                if (!_dying[i].Dying) { var v = _dying[i]; _dying.RemoveAt(i); v.Hide(); _free.Push(v); }
+                if (!_dying[i].Busy) { var v = _dying[i]; _dying.RemoveAt(i); v.Hide(); _free.Push(v); }
             if (_critFlashLeft > 0f)
             {
                 _critFlashLeft = Mathf.Max(0f, _critFlashLeft - dt);

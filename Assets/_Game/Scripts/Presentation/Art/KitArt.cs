@@ -94,8 +94,94 @@ namespace DoggoToss.Presentation
         /// <summary>Loads every kit enemy (and builds its flash) up front, so nothing stalls mid-battle.</summary>
         public static void PrewarmEnemies()
         {
-            foreach (var c in "BRMmCTKAQOFIPp") LoadEnemy(c);
+            foreach (var c in "BRMmCTKAQOFIPp") { LoadEnemy(c); HasEnemyFrames(c); }
         }
+
+        // M46 (user): every enemy but the bat walks and attacks frame by frame (Flow; tools/kit/flow/process_enemies.py).
+        // Frames 0..N-1 are the walk loop (6, or 12 for the chicken and the monkey after the playtest), then 4 attack frames
+        // (anticipation, strike, impact, recover). All of one enemy's
+        // frames share one box; the table says where the body stands in it, so the view can draw the body at the size
+        // and spot of the enemy's single picture.
+        public const int AttackFrames = 4;
+        public const float AttackFrameTime = 0.09f;
+
+        /// <summary>One enemy's frame box: pixels, then the body's centre x and ground line y (0..1, y down) and its usual size.</summary>
+        public readonly struct FrameBox
+        {
+            public readonly char Code;
+            public readonly int W, H, Walk;
+            public readonly float CenterX, Ground, BodyW, BodyH;
+
+            public FrameBox(char code, int w, int h, int walk, float centerX, float ground, float bodyW, float bodyH)
+            {
+                Code = code; W = w; H = h; Walk = walk; CenterX = centerX; Ground = ground; BodyW = bodyW; BodyH = bodyH;
+            }
+        }
+
+        // Printed by process_enemies.py: box w/h, walk frames, body centre x, ground y, median walk body width and height.
+        static readonly FrameBox[] FrameBoxes =
+        {
+            new FrameBox('B', 320, 220, 6, 0.4592f, 0.9864f, 0.6023f, 0.7319f),
+            new FrameBox('R', 320, 223, 6, 0.5318f, 0.9873f, 0.5598f, 0.6693f),
+            new FrameBox('P', 320, 199, 6, 0.5053f, 0.9850f, 0.5315f, 0.7347f),
+            new FrameBox('M', 320, 253, 12, 0.5129f, 0.9844f, 0.6307f, 0.9211f),
+            new FrameBox('C', 320, 288, 12, 0.4240f, 0.9818f, 0.6830f, 0.9295f),
+            new FrameBox('Q', 320, 220, 6, 0.5366f, 0.9884f, 0.5741f, 0.9438f),
+            new FrameBox('O', 320, 248, 6, 0.5539f, 0.9872f, 0.6863f, 0.7062f),
+            new FrameBox('T', 320, 185, 6, 0.4523f, 0.9780f, 0.8309f, 0.9359f),
+            new FrameBox('K', 320, 345, 6, 0.5068f, 0.9911f, 0.6551f, 0.6349f),
+            new FrameBox('F', 320, 300, 6, 0.5227f, 0.9883f, 0.6724f, 0.6774f),
+            new FrameBox('I', 320, 263, 6, 0.4679f, 0.9806f, 0.6330f, 0.7780f),
+        };
+
+        static readonly Sprite[][] EnemyFrames = new Sprite[128][], EnemyFrameFlashes = new Sprite[128][];
+        static readonly bool[] EnemyFramesLoaded = new bool[128];
+
+        /// <summary>Summoned monkeys and split slimes walk with their parent's frames.</summary>
+        static char FrameParent(char code) => code == 'm' || code == 'p' ? char.ToUpperInvariant(code) : code;
+
+        /// <summary>True when this enemy has all its walk and attack frames (loaded on first ask; prewarmed).</summary>
+        public static bool HasEnemyFrames(char code)
+        {
+            code = FrameParent(code);
+            if (code >= 128) return false;
+            if (!EnemyFramesLoaded[code])
+            {
+                EnemyFramesLoaded[code] = true;
+                var file = EnemyFile(code);
+                if (file == null || code == 'A' || !TryFrameBox(code, out var box)) return false;
+                int walk = box.Walk, count = walk + AttackFrames;
+                var frames = new Sprite[count];
+                var flashes = new Sprite[count];
+                for (int i = 0; i < count; i++)
+                {
+                    string name = "Kit/Enemies/" + file + (i < walk ? "-walk-" + (i + 1) : "-attack-" + (i - walk + 1));
+                    frames[i] = Resources.Load<Sprite>(name);
+                    flashes[i] = Resources.Load<Sprite>(name + "-flash");
+                    if (frames[i] == null || flashes[i] == null) return false;
+                }
+                EnemyFrames[code] = frames;
+                EnemyFrameFlashes[code] = flashes;
+            }
+            return EnemyFrames[code] != null;
+        }
+
+        public static bool TryFrameBox(char code, out FrameBox box)
+        {
+            code = FrameParent(code);
+            for (int i = 0; i < FrameBoxes.Length; i++)
+                if (FrameBoxes[i].Code == code) { box = FrameBoxes[i]; return true; }
+            box = default;
+            return false;
+        }
+
+        /// <summary>Walk frames of this enemy (0 without frames); its attack frames follow them.</summary>
+        public static int WalkFrameCount(char code) => HasEnemyFrames(code) && TryFrameBox(code, out var b) ? b.Walk : 0;
+        public static int EnemyFrameCount(char code) => HasEnemyFrames(code) ? EnemyFrames[FrameParent(code)].Length : 0;
+
+        /// <summary>Frame <paramref name="i"/> (walk frames, then the attack); null without frames.</summary>
+        public static Sprite EnemyFrame(char code, int i) => HasEnemyFrames(code) ? EnemyFrames[FrameParent(code)][i] : null;
+        public static Sprite EnemyFrameFlash(char code, int i) => HasEnemyFrames(code) ? EnemyFrameFlashes[FrameParent(code)][i] : null;
 
         public static Sprite Enemy(char code)
         {

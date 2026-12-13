@@ -285,28 +285,72 @@ namespace DoggoToss.Tests.PlayMode
             _run.StepTicks(1);
             var c = _run.Battle.ViewOfEnemy(Flow.Battle.Enemy(chicken).Id);
             var s = _run.Battle.ViewOfEnemy(Flow.Battle.Enemy(slime).Id);
-            float clock = c.GaitClock, tilt = c.BodyLean;
-            yield return null; // paused: the gait waits for the battle
+            float clock = c.GaitClock;
+            int frame = c.Frame;
+            Assert.That(c.Walker, Is.True, "M46: the chicken walks frame by frame");
+            Assert.That(frame, Is.InRange(0, KitArt.WalkFrameCount('C') - 1));
+            yield return null; // paused: the walk waits for the battle
             Assert.That(c.GaitClock, Is.EqualTo(clock));
-            _run.StepTicks(7);
-            Assert.That(c.GaitClock, Is.GreaterThan(clock + 0.05f), "the gait runs on battle time");
-            Assert.That(c.BodyLean, Is.Not.EqualTo(tilt).Within(0.1f), "the chicken waddles");
-            Assert.That(Mathf.DeltaAngle(0f, c.BodyLean), Is.EqualTo(c.Pose.Tilt).Within(1e-2f));
-            Assert.That(c.FlashLean, Is.EqualTo(c.BodyLean).Within(1e-3f), "the hit flash follows the waddle");
-            var squashes = new System.Collections.Generic.List<float>();
+            Assert.That(c.Frame, Is.EqualTo(frame));
+            var seen = new System.Collections.Generic.HashSet<int>();
             int slimeId = Flow.Battle.Enemy(slime).Id;
-            for (int i = 0; i < 40 && Flow.Battle.Enemy(slime).Alive && Flow.Battle.Enemy(slime).Id == slimeId; i++)
+            var slimeFrames = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < 40; i++)
             {
                 _run.StepTicks(1);
-                if (s.EnemyId == slimeId && !s.Dying) squashes.Add(s.Pose.ScaleY);
+                seen.Add(c.Frame);
+                if (s.EnemyId == slimeId && !s.Busy) slimeFrames.Add(s.Frame);
+                Assert.That(c.Frame, Is.InRange(0, KitArt.WalkFrameCount('C') - 1), "walking, never the attack frames");
             }
-            Assert.That(squashes.Count, Is.GreaterThanOrEqualTo(20), "the slime lived long enough to watch");
-            Assert.That(squashes.Max() - squashes.Min(), Is.GreaterThan(0.08f), "the slime squashes and stretches");
+            Assert.That(c.GaitClock, Is.GreaterThan(clock + 0.05f), "the walk runs on battle time");
+            Assert.That(seen.Count, Is.GreaterThanOrEqualTo(6), "the chicken steps through its walk loop");
+            Assert.That(slimeFrames.Count, Is.GreaterThanOrEqualTo(2), "the slime hops through its frames");
+            Assert.That(c.Pose.ScaleY, Is.EqualTo(1f), "frames carry the motion: no squash on top");
+            Assert.That(c.Pose.Tilt, Is.EqualTo(0f));
+            Assert.That(c.FacingLeft, Is.True, "the frames are mirrored to face Doggo");
             Juice.ReduceMotion = true;
             _run.StepTicks(1);
-            Assert.That(c.BodyLean, Is.EqualTo(0f).Within(1e-3f), "Reduce Motion: still");
-            Assert.That(c.Pose.ScaleY, Is.EqualTo(1f).Within(1e-3f));
+            Assert.That(c.BodyLean, Is.EqualTo(0f).Within(1e-3f), "Reduce Motion: no lean");
             Assert.That(c.Pose.Bob, Is.EqualTo(0f));
+        }
+
+        [UnityTest]
+        public IEnumerator Leak_TheEnemyAttacks_ThenReturnsToThePool()
+        {
+            BagOnly("tennis-ball");
+            yield return StartPaused();
+            int slot = Flow.Battle.DebugPlaceEnemy('M', 0.99f, 1);
+            _run.StepTicks(1);
+            var v = _run.Battle.ViewOfEnemy(Flow.Battle.Enemy(slot).Id);
+            Assert.That(v, Is.Not.Null);
+            Assert.That(StepUntil(CombatEventType.Leak), Is.True, "the monkey gets through");
+            Assert.That(_run.Battle.ViewOfEnemy(_lastEnemy), Is.Null, "released by the sync of that tick");
+            Assert.That(v.Attacking, Is.True, "M46: it attacks Doggo before it goes");
+            Assert.That(v.Frame, Is.EqualTo(KitArt.WalkFrameCount('M')), "anticipation first");
+            Assert.That(_run.Battle.DyingCount, Is.GreaterThanOrEqualTo(1));
+            Assert.That(v.HpBar.gameObject.activeInHierarchy, Is.False, "no HP bar over the attack");
+            var frames = new System.Collections.Generic.List<int>();
+            for (float t = 0f; t < 0.6f && v.Attacking; t += Time.unscaledDeltaTime)
+            {
+                frames.Add(v.Frame);
+                yield return null;
+            }
+            Assert.That(frames.Distinct().Count(), Is.GreaterThanOrEqualTo(3), "strike and impact play");
+            Assert.That(frames, Is.Ordered, "the attack plays once, in order");
+            yield return new WaitForSecondsRealtime(0.1f);
+            Assert.That(_run.Battle.DyingCount, Is.Zero, "and goes back to the pool");
+            Assert.That(v.gameObject.activeSelf, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Leak_ReduceMotion_NoAttack()
+        {
+            Juice.ReduceMotion = true;
+            BagOnly("tennis-ball");
+            yield return StartPaused();
+            Flow.Battle.DebugPlaceEnemy('M', 0.99f, 1);
+            Assert.That(StepUntil(CombatEventType.Leak), Is.True);
+            Assert.That(_run.Battle.DyingCount, Is.Zero, "Reduce Motion: it just goes");
         }
 
         [UnityTest]
