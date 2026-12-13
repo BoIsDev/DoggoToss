@@ -290,6 +290,14 @@ namespace DoggoToss.Presentation
             if (Juice.ReduceMotion) Collapse();
         }
 
+        /// <summary>M44: shut at once, no fold and no Folded event (the kit choice comes before the wave preview).</summary>
+        public void Shut()
+        {
+            _shrink = -1f;
+            _box.gameObject.SetActive(false);
+            Badge.gameObject.SetActive(true);
+        }
+
         void Collapse()
         {
             _shrink = -1f;

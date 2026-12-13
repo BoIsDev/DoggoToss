@@ -87,10 +87,11 @@ namespace DoggoToss.Presentation
         public void ShowShopCard(ShopService shop, int card)
         {
             Hide();
+            var item = shop.Cards[card].Item;
+            if (item == null) return; // M44: no shop yet (the kit is being chosen)
             _shop = shop;
             _shopCard = card;
-            var item = shop.Cards[card].Item;
-            _text.text = Describe(item, 1, null, null);
+            _text.text = Describe(item, shop.Cards[card].Level, null, null, shop.Cards[card].Price); // M44: a level-2 deal shows its level-2 stats
             Fit();
             _error.text = "";
             BuyButton.gameObject.SetActive(false); // M7c: info only — tapping the card buys
@@ -101,7 +102,7 @@ namespace DoggoToss.Presentation
         void RefreshBuy()
         {
             var card = _shop.Cards[_shopCard];
-            _buyLabel.text = card.Sold ? "Sold" : $"Buy {card.Item.Price}";
+            _buyLabel.text = card.Sold ? "Sold" : $"Buy {card.Price}";
             BuyButton.interactable = true; // errors are explained in place rather than silently disabled
         }
 
@@ -157,13 +158,13 @@ namespace DoggoToss.Presentation
             if (_error != null) _error.text = "";
         }
 
-        static string Describe(ItemDef d, int level, int? sellPrice, Buffs? buffs)
+        static string Describe(ItemDef d, int level, int? sellPrice, Buffs? buffs, int? shopPrice = null)
         {
             var sb = new StringBuilder();
             sb.AppendLine($"<b>{d.Name}</b>   Level {level}");
             sb.AppendLine(sellPrice.HasValue
                 ? $"Sell {sellPrice.Value}   Size {d.Footprint.Width}×{d.Footprint.Height}"
-                : $"Price {d.Price}   Size {d.Footprint.Width}×{d.Footprint.Height}");
+                : $"Price {shopPrice ?? d.Price}   Size {d.Footprint.Width}×{d.Footprint.Height}");
             if (d.Kind == ItemKind.Attack)
             {
                 float dmg = d.BaseDamage * BalanceDef.LevelMultiplier(level);

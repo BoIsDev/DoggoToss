@@ -60,6 +60,7 @@ namespace DoggoToss.Tests.PlayMode
             boot.Settings.RecordStars(4, 1);
             boot.PlayLevel(4);
             yield return null;
+            KitPopupTests.PickKit();
             foreach (var c in "MCA") boot.Settings.MarkSeen(c);
             run.ShowHome();
             yield return new WaitForSecondsRealtime(0.4f);

@@ -23,7 +23,81 @@ namespace DoggoToss.Tests.Core
                 var i = f.Run.Stash.Get(s);
                 return i == null ? "-" : $"{i.Uid}:{i.Def.Id}{i.Level}/{i.Invested}";
             })) +
-            " shop " + string.Join(",", f.Shop.Cards.Select(c => c.Item.Id + (c.Sold ? "*" : "")));
+            " shop " + string.Join(",", f.Shop.Cards.Select(c => c.Item?.Id + (c.Level == 2 ? "²" : "") + (c.Sold ? "*" : ""))) +
+            $" kit {f.KitIndex}{(f.KitPending ? "?" : "")}";
+
+        // ---- M44: save v4 keeps the start kit and level-2 cards ----
+
+        [Test]
+        public void V4_RoundTrip_KitAndLevel2Card()
+        {
+            var f = new RunFlow(ForLevel(3), 4040);
+            Assert.That(f.ChooseKit(1), Is.True);
+            f.Run.Coins = 500;
+            for (int w = 0; w < 2; w++) { BuyerBot.Prepare(f); f.Run.Coins = 500; PlayBattle(f); }
+            Assert.That(f.Phase, Is.EqualTo(RunPhase.Prepare));
+            for (int i = 0; i < 300 && !f.Shop.Cards.Any(c => c.Level == 2); i++) f.Shop.Reroll();
+            int deal = f.Shop.Cards.ToList().FindIndex(c => c.Level == 2);
+            Assert.That(deal, Is.GreaterThanOrEqualTo(0));
+            string data = RunSnapshot.Capture(f, 3);
+            Assert.That(data, Does.StartWith("v4|3|"));
+            var back = RunSnapshot.Restore(data, ForLevel, 3, out int level, out _);
+            Assert.That(back, Is.Not.Null);
+            Assert.That(level, Is.EqualTo(3));
+            Assert.That(Describe(back), Is.EqualTo(Describe(f)));
+            Assert.That(back.Shop.Cards[deal].Price, Is.EqualTo(f.Shop.Cards[deal].Price));
+            Assert.That(RunSnapshot.Capture(back, 3), Is.EqualTo(data));
+        }
+
+        [Test]
+        public void V4_PendingKit_RestoresPending_EmptyBag()
+        {
+            var f = new RunFlow(ForLevel(2), 9);
+            string data = RunSnapshot.Capture(f, 2);
+            Assert.That(data, Does.EndWith("|-1"));
+            var back = RunSnapshot.Restore(data, ForLevel, 2, out _, out _);
+            Assert.That(back, Is.Not.Null);
+            Assert.That(back.KitPending, Is.True);
+            Assert.That(back.Run.Bag.Items, Is.Empty);
+            Assert.That(back.Shop.Cards.All(c => c.Item == null));
+            Assert.That(back.ChooseKit(0), Is.True, "the choice is still open");
+            Assert.That(back.Shop.Cards.All(c => c.Item != null));
+        }
+
+        [Test]
+        public void V3Save_OnLevel3_LoadsAsClassic_NotPending()
+        {
+            const string v3 = "v3|3|1|100|18|5|4|1|0|1234|1,bone-boomerang,1,9,0,0;2,tennis-ball,1,6,2,0|0,3,water-balloon,1,9|tennis-ball,0;frisbee,0;fish-toy,1|0|0||0|0";
+            var back = RunSnapshot.Restore(v3, ForLevel, 3, out int level, out _);
+            Assert.That(back, Is.Not.Null);
+            Assert.That(level, Is.EqualTo(3));
+            Assert.That(back.KitPending, Is.False, "no popup in the middle of an old run");
+            Assert.That(back.KitIndex, Is.EqualTo(2), "Classic");
+            Assert.That(back.Shop.Cards.All(c => c.Level == 1));
+            Assert.That(back.Shop.Cards[2].Sold, Is.True);
+        }
+
+        [Test]
+        public void V4_BadKit_IsIgnored()
+        {
+            string pending = RunSnapshot.Capture(new RunFlow(ForLevel(2), 9), 2);
+            string Kit(string s, string k) => s.Substring(0, s.LastIndexOf('|') + 1) + k;
+            Assert.That(RunSnapshot.Restore(Kit(pending, "3"), ForLevel, 2, out _, out _), Is.Null, "no such kit");
+            Assert.That(RunSnapshot.Restore(Kit(pending, "0"), ForLevel, 2, out _, out _), Is.Null, "a chosen kit with an empty shop");
+            string l1 = RunSnapshot.Capture(new RunFlow(ForLevel(1), 9), 1);
+            Assert.That(RunSnapshot.Restore(Kit(l1, "0"), ForLevel, 1, out _, out _), Is.Null, "level 1 has no kits");
+            Assert.That(RunSnapshot.Restore(Kit(l1, "-1"), ForLevel, 1, out _, out _), Is.Not.Null);
+            var chosen = new RunFlow(ForLevel(2), 9);
+            chosen.ChooseKit(0);
+            Assert.That(RunSnapshot.Restore(Kit(RunSnapshot.Capture(chosen, 2), "-1"), ForLevel, 2, out _, out _), Is.Null,
+                "pending with a full bag");
+            string badLevel = RunSnapshot.Capture(chosen, 2).Replace(",0,1;", ",0,7;");
+            Assert.That(RunSnapshot.Restore(badLevel, ForLevel, 2, out _, out _), Is.Null, "card level out of range");
+            int at = l1.IndexOf(",0,1;");
+            Assert.That(at, Is.GreaterThan(0));
+            string l1Deal = l1.Substring(0, at) + ",0,2;" + l1.Substring(at + 5);
+            Assert.That(RunSnapshot.Restore(l1Deal, ForLevel, 1, out _, out _), Is.Null, "no level-2 deals on level 1");
+        }
 
         static void PlayBattle(RunFlow f)
         {
@@ -35,6 +109,7 @@ namespace DoggoToss.Tests.Core
         public void RoundTrip_AfterBuyRerollAndMoves_IsIdentical()
         {
             var f = new RunFlow(ForLevel(2), 777);
+            Assert.That(f.ChooseKit(2), Is.True, "M44: the Classic kit (the GD start)");
             Assert.That(f.Shop.Buy(0), Is.EqualTo(ShopResult.Ok));
             f.Shop.Reroll();
             var water = f.Run.Stash.Get(0);

@@ -35,6 +35,7 @@ namespace DoggoToss.Tests.PlayMode
             _boot.Settings.Unlock(level);
             _boot.PlayLevel(level);
             yield return null;
+            KitPopupTests.PickKit(); // M44: levels 2–5 start from a kit
             var f = _boot.Flow;
             f.Run.Hp = 100000;
             while (f.Phase == RunPhase.Prepare && !System.Array.Exists(f.CurrentWave.SpawnCodes.ToCharArray(), c => c == 'A'))

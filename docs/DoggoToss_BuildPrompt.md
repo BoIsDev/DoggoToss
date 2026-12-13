@@ -232,6 +232,8 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
 ## 14. Nhật ký (append, mới nhất ở trên)
 
+- **2026-12-13** — (Windows) **M44 túi khởi đầu + shop thông minh (L2–L5)**, merge vào `main`. Mỗi run L2–L5 bắt đầu bằng popup CHOOSE YOUR KIT (3 túi theo level, túi Classic luôn có); shop L2–L5 không trùng thẻ, đồ khắc chế wave tới ra gấp đôi kèm nhãn GOOD VS + icon quái, từ wave 3 có 15% một thẻ LV 2 giá ×1.5. L1 giữ nguyên GD (roll shop được ghim bằng test). Save v4 (kit + cấp thẻ; v1–v3 vẫn đọc, run L2–5 cũ thành Classic). Chỉnh độ khó: HP 0.86/0.62/0.87/0.90/0.50 → L1 78% · L2 65% · L3 57% · L4 51% · L5 42% (`evidence/m44-economy-report.md`). Review độc lập: 0 Critical, 1 Important (giá thẻ LV 2 trong bảng chi tiết) đã sửa cùng 4 minor. Test: EditMode 487 (481 đạt, 6 bỏ qua), PlayMode 299 (271 đạt, 28 bỏ qua), cổng GC player 4/4; sau sửa review chạy lại Core 203/203 và PlayMode liên quan 56/56. Ledger `evidence/m44-execution-ledger.md`, ảnh `evidence/m44/`.
+
 - **2026-12-13** — (Windows) Cập nhật bảng trạng thái và viết `docs/HANDOFF-2026-12-13.md` từ lịch sử git M15–M43; không đổi code. Windows đã pull tới `c532789`, cài CodeGraph 1.6.7 và index lại repo. Test trên Windows (Unity 6000.0.71f1): EditMode 456/456, PlayMode 264/264, cổng GC player StandaloneWindows64 4/4.
 
 - **2026-12-10** — Bước 4: Google Flow vẽ 4 mockup (Home A/B, bản đồ level, Collection), người dùng chọn Home A + bản đồ đường mòn + làm Collection luôn. M22 Home (PLAY/CONTINUE, LEVELS/COLLECTION/SETTINGS, nút HOME trong Settings/tạm dừng/kết quả), M23 bản đồ đường mòn (chọn level rồi PLAY), M24 Collection (12 loại, đã gặp có màu + thông tin, chưa gặp '???'). M18–M21: popup xem trước wave hiện đủ quái, quái chưa gặp ẩn, sửa chữ/viền theo góp ý.

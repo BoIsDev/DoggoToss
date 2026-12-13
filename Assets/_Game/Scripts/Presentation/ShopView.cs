@@ -44,8 +44,18 @@ namespace DoggoToss.Presentation
         public RectTransform PriceChip(int i) => _chips[i];
         public Text PriceText(int i) => _prices[i];
         public Text NameText(int i) => _names[i];
+        // M44: "GOOD VS <enemy>" on offers that answer the coming wave, and the LV 2 mark of a level-2 deal.
+        readonly Image[] _tags = new Image[3], _tagIcons = new Image[3];
+        readonly Text[] _tagTexts = new Text[3], _levelMarks = new Text[3];
+        static readonly Color TagInk = new Color32(0x2E, 0x6B, 0x1E, 0xFF);
+        public RectTransform TagRect(int i) => _tags[i].rectTransform;
+        public bool TagShown(int i) => _tags[i].gameObject.activeSelf;
+        public Image TagIcon(int i) => _tagIcons[i];
+        public Text TagText(int i) => _tagTexts[i];
+        public Text LevelMark(int i) => _levelMarks[i];
+        public Image Icon(int i) => _icons[i];
         public RectTransform IconRect(int i) => (RectTransform)_icons[i].transform;
-        float _iconW, _iconH, _slotW;
+        float _iconW, _iconH, _slotW, _tagRow;
 
         public static ShopView Create(Transform parent, PrepareScreen screen)
         {
@@ -68,6 +78,27 @@ namespace DoggoToss.Presentation
                 soldText.fontStyle = FontStyle.Bold;
                 UiFactory.Stretch((RectTransform)soldText.transform);
                 v._sold[i] = sold.gameObject;
+                var tag = UiFactory.Image("Tag", v._cards[i].transform, new Color32(0xF6, 0xE7, 0xC8, 0xFF));
+                var pill = KitArt.Popup("cream-pill");
+                if (pill != null) UiSkin.Sliced(tag, pill, 20f);
+                var tagText = UiFactory.Text("Good", tag.transform, "GOOD VS", 18, TextAnchor.MiddleLeft, TagInk);
+                tagText.fontStyle = FontStyle.Bold;
+                tagText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                var tagIcon = UiFactory.Image("Enemy", tag.transform, Color.white);
+                tagIcon.preserveAspect = true;
+                v._tags[i] = tag;
+                v._tagTexts[i] = tagText;
+                v._tagIcons[i] = tagIcon;
+                tag.gameObject.SetActive(false);
+                var mark = UiFactory.Text("Level", v._cards[i].transform, "LV 2", 22, TextAnchor.MiddleRight, new Color32(0xFF, 0xD8, 0x4A, 0xFF));
+                mark.fontStyle = FontStyle.Bold;
+                mark.horizontalOverflow = HorizontalWrapMode.Overflow;
+                var mo2 = mark.gameObject.AddComponent<Outline>();
+                mo2.effectColor = new Color32(0x6A, 0x3A, 0x08, 0xFF);
+                mo2.effectDistance = new Vector2(2f, -2f);
+                v._levelMarks[i] = mark;
+                mark.gameObject.SetActive(false);
+                sold.transform.SetAsLastSibling(); // SOLD covers the tag and the mark too
                 var relay = v._cards[i].gameObject.AddComponent<PointerRelay>();
                 relay.Enter = touch => v.PointerEnter(index, touch);
                 relay.Exit = touch => { if (!touch) v.Hover(index, false); };
@@ -140,6 +171,8 @@ namespace DoggoToss.Presentation
             _cardH = card;
             EndFlip();
             float chipH = Mathf.Clamp(card * 0.24f, 30f, 56f);
+            float tagH = Mathf.Clamp(chipH * 0.72f, 24f, 40f);
+            _tagRow = tagH + chipH * 0.15f + 3f; // M44: smart-shop toys stand above their tag row
             for (int i = 0; i < 3; i++)
             {
                 UiFactory.Place((RectTransform)_cards[i].transform, i * slot, 0, slot - LayoutMath.Spacing, card);
@@ -157,6 +190,26 @@ namespace DoggoToss.Presentation
                 _names[i].horizontalOverflow = HorizontalWrapMode.Overflow;
                 FitName(i);
                 PlaceIcon(i); // after the name's font size: the name band depends on it
+                // M44: the tag sits on the bottom of the toy, just above the price; LV 2 at the toy's top right.
+                float tagW = Mathf.Min(_slotW - 8f, tagH * 4.8f);
+                UiFactory.Place(_tags[i].rectTransform, (_slotW - tagW) / 2f, card - chipH * 1.15f - tagH - 3f, tagW, tagH); // clear of the coin, which rides 15% above the chip
+                float iconS = tagH - 6f, textW = Mathf.Max(0f, tagW - iconS - tagH * 0.35f - tagH * 0.25f - 4f);
+                UiFactory.Place(_tagTexts[i].rectTransform, tagH * 0.35f, 0f, textW, tagH);
+                // The words never run into the enemy: shrink them, and on narrow cards say just "VS".
+                var tagText = _tagTexts[i];
+                tagText.text = "GOOD VS";
+                tagText.fontSize = Mathf.Clamp(Mathf.RoundToInt(tagH * 0.58f), 12, 22);
+                while (tagText.fontSize > 12 && tagText.preferredWidth > textW) tagText.fontSize -= 1;
+                if (tagText.preferredWidth > textW)
+                {
+                    tagText.text = "VS";
+                    tagText.fontSize = Mathf.Clamp(Mathf.RoundToInt(tagH * 0.58f), 12, 22);
+                    while (tagText.fontSize > 10 && tagText.preferredWidth > textW) tagText.fontSize -= 1;
+                    if (tagText.preferredWidth > textW) tagText.text = ""; // no room for words: the enemy alone
+                }
+                UiFactory.Place(_tagIcons[i].rectTransform, tagW - iconS - tagH * 0.25f, 3f, iconS, iconS);
+                _levelMarks[i].fontSize = Mathf.Clamp(Mathf.RoundToInt(card * 0.15f), 16, 30);
+                UiFactory.Place(_levelMarks[i].rectTransform, 4f, _names[i].fontSize + 8f, _slotW - 10f, _levelMarks[i].fontSize + 6f);
             }
             var rr = (RectTransform)RerollButton.transform;
             UiFactory.Place(rr, width - rerollW, 0, rerollW, card);
@@ -181,7 +234,9 @@ namespace DoggoToss.Presentation
         {
             if (_iconH <= 0f) return;
             float band = _names[i].text.Length > 0 ? _names[i].fontSize + 8f : 0f;
-            float h = _iconH - band, w = Mathf.Min(_iconW, h);
+            // M44: on smart-shop levels the toy stands half a row higher: the GOOD VS tag only tucks under its lower edge.
+            float below = _flow != null && _flow.Balance.ShopRules != null ? _tagRow * 0.5f : 0f;
+            float h = _iconH - band - below, w = Mathf.Min(_iconW, h);
             UiFactory.Place((RectTransform)_icons[i].transform, (_slotW - w) / 2f, band, w, h);
         }
 
@@ -203,13 +258,22 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < 3; i++)
             {
                 var card = shop.Cards[i];
-                bool kit = GameArt.HasKitItem(card.Item.Id);
-                _icons[i].sprite = GameArt.Item(card.Item.Id, 1);
+                bool open = card.Item != null; // M44: no offers while the start kit is being chosen
+                _cards[i].gameObject.SetActive(open);
+                if (!open) continue;
+                _icons[i].sprite = GameArt.Item(card.Item.Id, card.Level);
                 _names[i].text = ItemPalette.ShortName(card.Item); // M32 (review): every offer says what it is
                 FitName(i);
                 PlaceIcon(i);
-                _prices[i].text = card.Item.Price.ToString();
-                _prices[i].color = card.Item.Price > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
+                _prices[i].text = card.Price.ToString();
+                _prices[i].color = card.Price > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
+                char vs = shop.TagFor(i);
+                var enemy = vs != '\0' ? KitArt.Enemy(vs) : null;
+                _tags[i].gameObject.SetActive(vs != '\0');
+                _tagIcons[i].sprite = enemy;
+                _tagIcons[i].enabled = enemy != null;
+                _levelMarks[i].gameObject.SetActive(card.Level >= 2);
+                _levelMarks[i].text = $"LV {card.Level}";
                 if (card.Sold && !_sold[i].activeSelf)
                 {
                     EndFlip(); // the pop starts from the card's flat resting place, not a mid-flip offset

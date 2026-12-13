@@ -14,5 +14,15 @@ namespace DoggoToss.Core
             run.Stash.Put(0, run.CreateItem(balance.Item("water-balloon")));
             return run;
         }
+
+        /// <summary>M44: a run with nothing in it yet (levels 2–5 wait for their start kit). Coins and HP as the GD.</summary>
+        public static RunState Empty(BalanceDef balance) => new RunState(balance);
+
+        /// <summary>M44: puts a start kit's items in the bag (at their anchors) and the stash (from slot 0), free.</summary>
+        public static void ApplyKit(RunState run, StartKit kit)
+        {
+            foreach (var (id, at) in kit.Bag) run.Bag.Place(run.CreateItem(run.Balance.Item(id)), at);
+            for (int i = 0; i < kit.Stash.Count; i++) run.Stash.Put(i, run.CreateItem(run.Balance.Item(kit.Stash[i])));
+        }
     }
 }

@@ -95,9 +95,11 @@ namespace DoggoToss.Tests.Core
         [Test]
         public void V2Saves_StillLoad_NotRevived()
         {
-            string v3 = RunSnapshot.Capture(new RunFlow(L(1), 11), 1);
-            Assert.That(v3, Does.StartWith("v3|"));
-            var parts = v3.Split('|');
+            string v4 = RunSnapshot.Capture(new RunFlow(L(1), 11), 1);
+            Assert.That(v4, Does.StartWith("v4|"));
+            var parts = v4.Split('|');
+            // M44: v4 cards carry a level (id,sold,level); a v2 save had id,sold.
+            parts[12] = string.Join(";", parts[12].Split(';').Select(c => string.Join(",", c.Split(',').Take(2))));
             string v2 = "v2|" + string.Join("|", parts.Skip(1).Take(15));
             var back = RunSnapshot.Restore(v2, L, 1, out _, out _);
             Assert.That(back, Is.Not.Null);

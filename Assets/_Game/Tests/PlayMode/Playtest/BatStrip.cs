@@ -27,6 +27,7 @@ namespace DoggoToss.Tests.PlayMode.Playtest
             boot.Settings.Unlock(3);
             boot.PlayLevel(3);
             yield return null;
+            KitPopupTests.PickKit();
             var f = boot.Flow;
             f.Run.Hp = 100000;
             while (!f.CurrentWave.SpawnCodes.Contains('A'))

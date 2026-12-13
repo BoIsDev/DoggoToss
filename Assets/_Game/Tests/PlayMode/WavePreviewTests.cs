@@ -120,6 +120,7 @@ namespace DoggoToss.Tests.PlayMode
             boot.Settings.Unlock(2);
             boot.PlayLevel(2); // wave 1 brings a raccoon
             yield return null;
+            KitPopupTests.PickKit();
             Assert.That(boot.Settings.HasSeen('Q'), Is.False);
             Flow.Run.Hp = 100000;
             _run.BattleButton.onClick.Invoke();
@@ -140,6 +141,7 @@ namespace DoggoToss.Tests.PlayMode
             boot.Settings.Unlock(4);
             boot.PlayLevel(4); // wave 1: purple slimes that split
             yield return null;
+            KitPopupTests.PickKit();
             Flow.Run.Hp = 100000;
             _run.BattleButton.onClick.Invoke();
             for (int i = 0; i < 60 * 180 && Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);

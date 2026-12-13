@@ -83,6 +83,8 @@ namespace DoggoToss.Presentation
         public CollectionScreen Collection { get; private set; }
         /// <summary>M29: "QUIT GAME?" for Android back on Home.</summary>
         public QuitPopup QuitPopup { get; private set; }
+        /// <summary>M44: the start-kit choice of levels 2–5.</summary>
+        public KitPopup KitPopup { get; private set; }
         /// <summary>M14: "LEVEL n · name" when a run starts.</summary>
         public BannerView LevelBanner { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
@@ -142,6 +144,7 @@ namespace DoggoToss.Presentation
             OnPhaseChanged();
             StartTutorialIfNeeded();
             ShowLevelBanner();
+            ShowKitPopupIfPending();
             // While big, the wave preview draws over the tutorial bubble; once it folds into its badge the bubble shows.
             if (WavePanel.Expanded) WavePanel.transform.SetAsLastSibling();
         }
@@ -203,10 +206,29 @@ namespace DoggoToss.Presentation
             if (Tutorial.IsShown) { LevelBanner.Hide(); _bannerText = null; return; } // the first-run tutorial talks first (review M14)
             _bannerText = $"<size=34>LEVEL {level}</size>\n<size=54>{Levels.Name(level).ToUpperInvariant()}</size>\n<size=26>{Levels.Twist(level)}</size>";
             LevelBanner.Hide();
-            if (!WavePanel.Open) ShowPendingBanner(); // else it follows the wave popup (review M18)
+            if (!WavePanel.Open && !_flow.KitPending) ShowPendingBanner(); // else it follows the wave popup (review M18)
         }
 
         string _bannerText;
+
+        /// <summary>
+        /// M44: a run on levels 2–5 opens on its kit choice; once chosen, the wave preview opens as for any new wave and
+        /// the level's banner follows it. Home (at launch) covers the popup until PLAY.
+        /// </summary>
+        void ShowKitPopupIfPending()
+        {
+            if (_flow == null || !_flow.KitPending) { KitPopup.Hide(); return; }
+            var flow = _flow;
+            int level = Boot != null ? Boot.Level : 1;
+            KitPopup.Show($"Level {level} · {Levels.Name(level)}", flow.Balance.StartKits, index =>
+            {
+                if (flow != _flow || !flow.ChooseKit(index)) return;
+                AudioPlayer.Play(Sfx.Buy);
+                WavePanel.Expand();
+                WavePanel.transform.SetAsLastSibling();
+                StartTutorialIfNeeded(); // a first run on levels 2-5 (or a replayed tutorial) starts once the bag is filled
+            });
+        }
 
         void ShowPendingBanner()
         {
@@ -221,7 +243,7 @@ namespace DoggoToss.Presentation
         {
             var boot = Boot;
             Tutorial.Stop();
-            if (boot == null || boot.Settings == null || boot.Settings.TutorialDone || _flow.Phase != RunPhase.Prepare) return;
+            if (boot == null || boot.Settings == null || boot.Settings.TutorialDone || _flow.Phase != RunPhase.Prepare || _flow.KitPending) return;
             Tutorial.Begin(() => _flow.Phase);
             Settings.transform.SetAsLastSibling();
         }
@@ -294,6 +316,7 @@ namespace DoggoToss.Presentation
             Settings.HomeRequested += ShowHome;
             Result.HomeButton.onClick.AddListener(ShowHome);
             LevelMap.CurrentChosen += () => { if (Home.IsShown) PlayFromHome(); }; // carry on with the run, popup and all
+            KitPopup = KitPopup.Create(stage); // under Home, settings and the quit question (they come to the front when shown)
             QuitPopup = QuitPopup.Create(stage);
             Ads = FakeAds.Create(stage); // M37: stands in for the real rewarded-ad SDK until release
             AdService.Current = Ads;
@@ -388,6 +411,7 @@ namespace DoggoToss.Presentation
             Home.Layout(size.x, size.y);
             Collection.Layout(size.x, size.y);
             QuitPopup.Layout(size.x, size.y);
+            KitPopup.Layout(size.x, size.y);
             Ads.Layout(size.x, size.y);
             LevelBanner.Place(size.x / 2f, size.y * 0.42f, Mathf.Min(size.x - 2 * LayoutMath.Margin, 760f), 190f);
             LevelBanner.SetFontSize(26); // three sized lines: spacing follows the base size // over the bag: the field is hidden while preparing
@@ -497,7 +521,8 @@ namespace DoggoToss.Presentation
             {
                 Battle.End();
                 // A new wave: the preview opens big, then folds into its corner badge — once the wave's coins have landed (M36).
-                if (Coins.Flying) _previewWait = PreviewGap; else WavePanel.Expand();
+                if (_flow.KitPending) WavePanel.Shut(); // M44: the wave preview opens once the kit is chosen
+                else if (Coins.Flying) _previewWait = PreviewGap; else WavePanel.Expand();
             }
             if (phase != RunPhase.Battle)
             {

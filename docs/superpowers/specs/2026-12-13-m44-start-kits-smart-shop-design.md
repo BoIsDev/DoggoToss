@@ -129,3 +129,11 @@ Per roll (open, reroll, free reroll):
 ## 7. Left to the builder
 
 Class and file names, the popup's exact layout and animation, the tag's art (built from existing kit parts; no new Flow art), and the order of the plan's tasks.
+
+## 8. Outcome (13/12, after build)
+
+- Built as designed, except for what tuning (4.7) changed. Details are in `docs/superpowers/evidence/m44-execution-ledger.md`.
+- **Kits:** every kit holds two attack or buff items. The bot cannot play banana or rope, and kits built on them fell far below target.
+- **HP scales:** 0.86 / 0.62 / 0.87 / 0.90 / 0.50.
+- **Order:** kit popup → wave preview → level banner.
+- **Win rates:** L1 78% · L2 65% · L3 57% · L4 51% · L5 42%.

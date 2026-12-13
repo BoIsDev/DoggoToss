@@ -31,6 +31,9 @@ namespace DoggoToss.Tests.PlayMode
             bot.Screenshot("level1-victory-next-level");
             run.Result.PlayAgain.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.5f);
+            bot.Screenshot("level2-kit-popup"); // M44
+            KitPopupTests.PickKit(run);
+            yield return new WaitForSecondsRealtime(0.5f);
             bot.Screenshot("level2-start-banner");
             yield return new WaitForSecondsRealtime(3f);
             bot.Screenshot("level2-prepare");
@@ -50,6 +53,8 @@ namespace DoggoToss.Tests.PlayMode
             bot.Screenshot("level-map-L5-selected");
             run.LevelMap.PlayButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.5f);
+            KitPopupTests.PickKit(run);
+            yield return new WaitForSecondsRealtime(0.3f);
             bot.Screenshot("level5-start-banner");
             yield return new WaitForSecondsRealtime(3f);
             run.BattleButton.onClick.Invoke();
