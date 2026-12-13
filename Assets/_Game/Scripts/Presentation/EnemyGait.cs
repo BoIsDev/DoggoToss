@@ -61,11 +61,12 @@ namespace DoggoToss.Presentation
 
         /// <summary>
         /// M46: the walk frame (0..frames-1) <paramref name="clock"/> seconds into this enemy's gait: one whole walk loop per
-        /// gait cycle, so a tied enemy stops mid-step and a slowed one steps slower.
+        /// gait cycle (or per <paramref name="steps"/> cycles: a full left-right stride spans two steps), so a tied enemy
+        /// stops mid-step and a slowed one steps slower.
         /// </summary>
-        public static int WalkFrame(char code, float clock, int frames)
+        public static int WalkFrame(char code, float clock, int frames, int steps = 1)
         {
-            float u = Mathf.Max(0f, clock) * Rate(KindOf(code));
+            float u = Mathf.Max(0f, clock) * Rate(KindOf(code)) / Mathf.Max(1, steps);
             u -= Mathf.Floor(u);
             return Mathf.Min(frames - 1, (int)(u * frames));
         }

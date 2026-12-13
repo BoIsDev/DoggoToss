@@ -38,12 +38,12 @@ ENEMIES = [
     ("B", "slime-blue", "slime-blue-a", (6, 4), 0.45),
     ("R", "slime-red", "slime-red-a", (6, 4), 0.45),
     ("P", "slime-purple", "slime-purple-a", (6, 4), 0.45),
-    ("M", "monkey", ("monkey12-a", "monkey-ib-a"), (6, 6, 4), 1.0),
-    ("C", "chicken", ("chicken12-a", "chicken-ib-a"), (6, 6, 4), 1.0),
-    ("Q", "raccoon", "raccoon-a", (6, 4), 1.0),
-    ("O", "boar", "boar-a", (6, 4), 1.0),
-    ("T", "turtle", "turtle-a", (6, 4), 1.0),
-    ("K", "gorilla", "king-a", (6, 4), 1.0),
+    ("M", "monkey", {"walk": "monkey8-a", "walk_rows": (4, 4), "attack": "monkey12-a"}, (6, 6, 4), 1.0),
+    ("C", "chicken", {"walk": "chicken8-a", "walk_rows": (4, 4), "attack": "chicken12-a"}, (6, 6, 4), 1.0),
+    ("Q", "raccoon", {"walk": "raccoon8-a", "walk_rows": (4, 4), "attack": "raccoon-a"}, (6, 4), 1.0),
+    ("O", "boar", {"walk": "boar8-a", "walk_rows": (4, 4), "attack": "boar-a"}, (6, 4), 1.0),
+    ("T", "turtle", {"walk": "turtle8-a", "walk_rows": (4, 4), "attack": "turtle-a"}, (6, 4), 1.0),
+    ("K", "gorilla", {"walk": "king8-a", "walk_rows": (4, 4), "attack": "king-a"}, (6, 4), 1.0),
     ("F", "fish", "fish-a", (6, 4), 1.0),
     ("I", "ice-cube", "ice-a", (6, 4), 1.0),
 ]
@@ -223,7 +223,8 @@ def process(code, file, take, counts, hop):
         base = sheet_frames(take["attack"], counts, hop)
         attack = [f for f in base if f["row"] == len(counts) - 1]
         walk_rows = len(take["walk_rows"])
-        frames = sheet_frames_at(take["walk"], take["walk_rows"], hop, body_height(attack))
+        # Same body size as the first sheet's walk (the attack poses crouch and stretch, so they would shrink it).
+        frames = sheet_frames_at(take["walk"], take["walk_rows"], hop, body_height([f for f in base if f["row"] == 0]))
         for f in attack:
             f["row"] = walk_rows
         frames += attack
@@ -265,7 +266,8 @@ def process(code, file, take, counts, hop):
         save(im, name)
         pics.append(im)
     walk = [f for f in frames if f["row"] < walk_rows]
-    meta = {"code": code, "size": size, "walk": walk_n, "cx": left / bw, "ground": up / bh,
+    # A full-stride sheet loops over two steps (left, then right); the others over one.
+    meta = {"code": code, "size": size, "walk": walk_n, "steps": 2 if isinstance(take, dict) else 1, "cx": left / bw, "ground": up / bh,
             "body_w": float(np.median([f["body"][2] - f["body"][0] for f in walk])) / bw,
             "body_h": float(np.median([f["body"][3] - f["body"][1] for f in walk])) / bh}
     return meta, pics
@@ -341,10 +343,10 @@ def main():
             t.thumbnail((cell - 6, cell - 6))
             prev.alpha_composite(t, (c * cell + (cell - t.width) // 2, r * cell + (cell - t.height) // 2))
     prev.save(os.path.join(HERE, "preview-enemies.png"))
-    print("\n// KitArt.FrameBoxes: code, box w/h, walk frames, body centre x, ground y (0..1, y down), body w, body h")
+    print("\n// KitArt.FrameBoxes: code, box w/h, walk frames, steps per walk loop, body centre x, ground y (0..1, y down), body w, body h")
     for m in metas:
-        print("            new FrameBox('%s', %d, %d, %d, %.4ff, %.4ff, %.4ff, %.4ff)," % (
-            m["code"], m["size"][0], m["size"][1], m["walk"], m["cx"], m["ground"], m["body_w"], m["body_h"]))
+        print("            new FrameBox('%s', %d, %d, %d, %d, %.4ff, %.4ff, %.4ff, %.4ff)," % (
+            m["code"], m["size"][0], m["size"][1], m["walk"], m["steps"], m["cx"], m["ground"], m["body_w"], m["body_h"]))
 
 
 if __name__ == "__main__":

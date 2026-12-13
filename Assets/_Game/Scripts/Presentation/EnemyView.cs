@@ -79,7 +79,7 @@ namespace DoggoToss.Presentation
         // M46: every other enemy walks frame by frame on its gait clock and attacks when it reaches Doggo.
         bool _walker;
         char _code;
-        int _walkCount;
+        int _walkCount, _walkSteps;
         float _attackLeft;
         /// <summary>The walk/attack frame shown (walk frames, then the attack); -1 for an enemy without frames.</summary>
         public int Frame { get; private set; } = -1;
@@ -160,10 +160,11 @@ namespace DoggoToss.Presentation
                 Frame = -1;
                 _walker = !_framed && KitArt.HasEnemyFrames(_code) && KitArt.Enemy(_code) != null;
                 _walkCount = _walker ? KitArt.WalkFrameCount(_code) : 0;
+                _walkSteps = KitArt.WalkSteps(_code);
                 if (_walker) FitFrames();
             }
             if (_walker && !Attacking)
-                SetFrame(EnemyGait.WalkFrame(_code, _gaitClock, _walkCount));
+                SetFrame(EnemyGait.WalkFrame(_code, _gaitClock, _walkCount, _walkSteps));
             if (_framed)
             {
                 int f = KitArt.BatFrameIndex(e.Dash, simTime, phaseStart, e.Id);

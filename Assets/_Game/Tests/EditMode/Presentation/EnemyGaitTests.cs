@@ -82,7 +82,7 @@ namespace DoggoToss.Tests.Presentation
         [Test]
         public void WalkFrame_OneLoopPerGaitCycle()
         {
-            foreach (int walk in new[] { 6, 12 }) // most enemies walk in 6 frames, the chicken and the monkey in 12
+            foreach (int walk in new[] { 6, 8 }) // slimes, fish and ice walk in 6 frames, the legged ones in an 8-frame stride
             foreach (char c in Animated)
             {
                 float period = 1f / EnemyGait.Rate(EnemyGait.KindOf(c));
@@ -97,6 +97,16 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(EnemyGait.WalkFrame('B', -1f, 6), Is.Zero, "a clock before the start stands on frame 0");
             float turtle = 1f / EnemyGait.Rate(EnemyGait.Kind.Turtle), chicken = 1f / EnemyGait.Rate(EnemyGait.Kind.Chicken);
             Assert.That(turtle / 6, Is.GreaterThan(chicken / 6), "the turtle steps slowest");
+        }
+
+        [Test]
+        public void WalkFrame_FullStride_SpansTwoSteps()
+        {
+            // A left-right stride covers two gait steps: one step in, it is halfway through its loop.
+            float step = 1f / EnemyGait.Rate(EnemyGait.Kind.Chicken);
+            Assert.That(EnemyGait.WalkFrame('C', step * 0.99f, 8, 2), Is.EqualTo(3), "end of the first step");
+            Assert.That(EnemyGait.WalkFrame('C', step * 1.01f, 8, 2), Is.EqualTo(4), "the other leg's step starts");
+            Assert.That(EnemyGait.WalkFrame('C', step * 2.01f, 8, 2), Is.Zero, "two steps: the loop starts over");
         }
     }
 }

@@ -51,7 +51,7 @@ namespace DoggoToss.Tests.Presentation
         [Test]
         public void Enemies_WalkAndAttackFrames()
         {
-            // M46: every enemy but the bat has a walk (6 frames; 12 for the chicken and the monkey) and a 4-frame attack,
+            // M46: every enemy but the bat has a walk (6 frames; an 8-frame left-right stride for the legged ones) and a 4-frame attack,
             // each with its white flash, all one box.
             foreach (var code in "BRMmCTKQOFIPp")
             {
@@ -62,7 +62,9 @@ namespace DoggoToss.Tests.Presentation
                 Assert.That(box.BodyW, Is.InRange(0.3f, 1f), $"{code} body width");
                 Assert.That(box.BodyH, Is.InRange(0.3f, 1f), $"{code} body height");
                 int walk = KitArt.WalkFrameCount(code);
-                Assert.That(walk, Is.EqualTo(code == 'C' || code == 'M' || code == 'm' ? 12 : 6), $"{code} walk frames");
+                bool stride = "CMmQOTK".IndexOf(code) >= 0; // legged: a full left-right stride over two steps
+                Assert.That(walk, Is.EqualTo(stride ? 8 : 6), $"{code} walk frames");
+                Assert.That(KitArt.WalkSteps(code), Is.EqualTo(stride ? 2 : 1), $"{code} steps per loop");
                 Assert.That(KitArt.EnemyFrameCount(code), Is.EqualTo(walk + KitArt.AttackFrames));
                 for (int i = 0; i < KitArt.EnemyFrameCount(code); i++)
                 {
