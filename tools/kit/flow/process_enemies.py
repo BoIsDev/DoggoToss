@@ -200,8 +200,34 @@ def sheet_frames(take, counts, hop):
     return frames
 
 
+def body_height(frames):
+    return float(np.median([f["body"][3] - f["body"][1] for f in frames]))
+
+
+def sheet_frames_at(take, counts, hop, height):
+    """Like sheet_frames, with the sheet scaled so the median body is `height` px tall (frames from two sheets match)."""
+    first = sheet_frames(take, counts, hop)
+    rgb, alpha = scaled(first[0]["rgb"], first[0]["alpha"], height / body_height(first))
+    lab, objs, rows = frames_of(alpha, counts)
+    frames = measure(lab, objs, rows, alpha, hop)
+    for f in frames:
+        f["rgb"], f["alpha"] = rgb, alpha
+    return frames
+
+
 def process(code, file, take, counts, hop):
-    if isinstance(take, tuple):
+    if isinstance(take, dict):
+        # M46 second playtest (user: the walk only stepped one leg, then repeated): a full stride from its own sheet,
+        # drawn from the enemy's first sheet as reference: the near leg forward, passing, the far leg forward, passing
+        # (a four-legged animal moves its diagonal pairs the same way). The attack stays the first sheet's bottom row.
+        base = sheet_frames(take["attack"], counts, hop)
+        attack = [f for f in base if f["row"] == len(counts) - 1]
+        walk_rows = len(take["walk_rows"])
+        frames = sheet_frames_at(take["walk"], take["walk_rows"], hop, body_height(attack))
+        for f in attack:
+            f["row"] = walk_rows
+        frames += attack
+    elif isinstance(take, tuple):
         # M46 playtest: Flow drew the 12-frame walk as its 6 poses twice, so the 6 in-betweens come from a second sheet
         # drawn from the first one (raw/enemies/<name>-ib-a.png, one row of 6), scaled to the same body height and
         # slotted between the poses: 1, 1-2, 2, 2-3 … 6, 6-1. The attack is the base sheet's bottom row.
@@ -209,14 +235,7 @@ def process(code, file, take, counts, hop):
         base = sheet_frames(base_take, counts, hop)
         walk = [f for f in base if f["row"] == 0]
         attack = [f for f in base if f["row"] == len(counts) - 1]
-        ib = sheet_frames(ib_take, (6,), hop)
-        s = float(np.median([f["body"][3] - f["body"][1] for f in walk])) / \
-            float(np.median([f["body"][3] - f["body"][1] for f in ib]))
-        rgb, alpha = scaled(ib[0]["rgb"], ib[0]["alpha"], s)
-        lab, objs, rows = frames_of(alpha, (6,))
-        ib = measure(lab, objs, rows, alpha, hop)
-        for f in ib:
-            f["rgb"], f["alpha"] = rgb, alpha
+        ib = sheet_frames_at(ib_take, (6,), hop, body_height(walk))
         frames = []
         for a, b in zip(walk, ib):
             frames += [a, b]

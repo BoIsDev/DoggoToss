@@ -169,3 +169,14 @@ The bat (A) already has its frames (M39–M41). Its attack is the dash.
 - Frames are cut and cropped with one shared box for each enemy, the same way as the bat (`tools/kit/flow/process_bat.py`).
 - Each frame also gets a white flash copy.
 - The M45 code gaits stay only as a fallback for any enemy without frames.
+
+## Outcome (13/12)
+
+- 11 enemies × (walk + 4-frame attack), each frame with a white flash, cut by `tools/kit/flow/process_enemies.py` from Flow sheets (raw sheets in the gitignored `tools/kit/flow/raw/enemies/`). Flow's sparkle is removed with a map measured on flat grey renders (`watermark_alpha_2720.json`).
+- After the first playtest (user: the chicken and the bat walk badly, the slimes hop too high, the monkey moves oddly, use more frames):
+  - **Chicken and monkey:** 12-frame walk. Flow drew 6 poses twice, so a second sheet drawn from the first (6 in-betweens) is slotted between them: 1, 1–2, 2 … 6, 6–1.
+  - **Bat:** a new 12-frame wing cycle from one sheet, with the body steady. It keeps 35% of its cell bob, so it rises a little on the downstroke. Every bat frame now uses a 384x300 box: the old wind-up and dash frames are padded evenly, so they look the same. EnemyView stretches the bat rect from −0.5 to 1.5 high, so the picture is still fitted by width.
+  - **Slimes:** keep 45% of their hop height.
+- Walk frame counts are set per enemy in `KitArt.FrameBoxes`. The attack plays when an enemy leaks (it reaches Doggo), then the view returns to the pool. Reduce Motion skips it.
+- Evidence: `docs/superpowers/evidence/m46/enemy-frames.html` (flipbook) and `tools/kit/flow/preview-enemies.png`.
+- Second playtest: the user approved the bat and the slimes. The legged walks (chicken, monkey, raccoon, boar, turtle, King) still step one leg and then repeat. They need a full stride redrawn in Flow: near leg forward, passing, far leg forward, passing; four-legged animals move diagonal pairs. `process()` already accepts a separate walk sheet (`take = {"walk", "walk_rows", "attack"}`), with the attack taken from the first sheet. This is not done yet: the browser pane lost its Flow sign-in.
