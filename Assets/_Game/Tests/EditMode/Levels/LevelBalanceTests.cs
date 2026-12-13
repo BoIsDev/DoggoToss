@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace DoggoToss.Tests.LevelLadder
 {
     /// <summary>
-    /// M14: the five levels with the reasonable BuyerBot. Every level can be won by buying well, none by the starter
+    /// M14: the five hand-made levels with the reasonable BuyerBot (M47: levels 6–20 in LevelLadderTests). Every level can be won by buying well, none by the starter
     /// bag alone (GD 8), and the last level is clearly harder than the first.
     /// </summary>
     public class LevelBalanceTests
@@ -26,8 +26,8 @@ namespace DoggoToss.Tests.LevelLadder
         public void EveryLevel_Winnable_NeverByTheStarterAlone_AndHarderLater()
         {
             var gd = GdV1.Build();
-            var rates = new float[Levels.Count];
-            for (int level = 1; level <= Levels.Count; level++)
+            var rates = new float[Levels.HandMade];
+            for (int level = 1; level <= Levels.HandMade; level++)
             {
                 rates[level - 1] = WinRate(gd, level, Levels.HpScale(level), Seeds, FirstSeed);
                 Assert.That(rates[level - 1], Is.GreaterThan(0.05f), $"L{level} must be winnable by buying well");
@@ -45,7 +45,7 @@ namespace DoggoToss.Tests.LevelLadder
             var gd = GdV1.Build();
             var scales = new[] { 0.85f, 0.9f, 0.95f, 1f };
             var sb = new System.Text.StringBuilder("level | " + string.Join(" | ", scales.Select(s => s.ToString("0.00"))) + "\n");
-            for (int level = 1; level <= Levels.Count; level++)
+            for (int level = 1; level <= Levels.HandMade; level++)
             {
                 sb.Append($"L{level} | " + string.Join(" | ", scales.Select(s => WinRate(gd, level, s, 48, 1).ToString("P0"))));
                 var b = Levels.Build(gd, level);

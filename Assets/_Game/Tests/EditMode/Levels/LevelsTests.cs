@@ -24,7 +24,8 @@ namespace DoggoToss.Tests.LevelLadder
         [Test]
         public void EveryLevel_FiveWaves_KingClosesTheLast_OnlyKnownRegularEnemies()
         {
-            Assert.That(Levels.Count, Is.EqualTo(5));
+            Assert.That(Levels.Count, Is.EqualTo(20));
+            Assert.That(Levels.HandMade, Is.EqualTo(5));
             for (int level = 1; level <= Levels.Count; level++)
             {
                 var waves = Levels.Build(Gd, level).Waves;
@@ -46,7 +47,7 @@ namespace DoggoToss.Tests.LevelLadder
         public void Difficulty_Rises_LevelByLevel()
         {
             int prevCount = 0;
-            for (int level = 1; level <= Levels.Count; level++)
+            for (int level = 1; level <= Levels.HandMade; level++) // M47: the generated levels are checked in LevelGenTests
             {
                 var waves = Levels.Build(Gd, level).Waves;
                 int count = waves.Sum(w => w.SpawnCodes.Length);
@@ -80,7 +81,8 @@ namespace DoggoToss.Tests.LevelLadder
                 Assert.That(Levels.Twist(level).Length, Is.LessThanOrEqualTo(48), "one line on the banner");
             }
             Assert.That(Levels.Name(0), Is.EqualTo(Levels.Name(1)), "clamped");
-            Assert.That(Levels.Name(9), Is.EqualTo(Levels.Name(5)), "clamped");
+            Assert.That(Levels.Name(99), Is.EqualTo(Levels.Name(Levels.Count)), "clamped");
+            Assert.That(Enumerable.Range(1, Levels.Count).Select(Levels.Name).Distinct().Count(), Is.EqualTo(Levels.Count), "every name its own");
         }
 
         [Test]

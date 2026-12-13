@@ -49,10 +49,10 @@ namespace DoggoToss.Core
             },
         };
 
-        /// <summary>The level's kits, or null for level 1 (the GD start).</summary>
+        /// <summary>The level's kits, or null for level 1 (the GD start). M47: a generated level uses its template's kits.</summary>
         public static IReadOnlyList<StartKit> For(int level)
         {
-            level = Levels.Clamp(level);
+            level = LevelGen.Template(Levels.Clamp(level));
             return level == 1 ? null : Kits[level - 1];
         }
     }

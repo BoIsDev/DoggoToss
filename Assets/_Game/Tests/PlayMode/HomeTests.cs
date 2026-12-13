@@ -46,7 +46,7 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(Home.IsShown, Is.True);
             Assert.That(Home.PlayLabel, Is.EqualTo("PLAY"));
             Assert.That(Home.LevelLabel, Is.EqualTo("LEVEL 1 · BACKYARD"));
-            Assert.That(Home.StarsLabel, Is.EqualTo("0/15"));
+            Assert.That(Home.StarsLabel, Is.EqualTo("0/60"));
             Assert.That(Home.transform.GetSiblingIndex(), Is.EqualTo(Home.transform.parent.childCount - 1), "above the run");
             Home.PlayButton.onClick.Invoke();
             yield return null;

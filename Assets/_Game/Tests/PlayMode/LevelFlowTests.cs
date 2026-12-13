@@ -155,7 +155,7 @@ namespace DoggoToss.Tests.PlayMode
             _boot.Settings.RecordStars(1, 3);
             _run.LevelMap.Show();
             yield return null;
-            Assert.That(_run.LevelMap.CardCount, Is.EqualTo(Levels.Count));
+            Assert.That(_run.LevelMap.CardCount, Is.EqualTo(LevelMapPanel.PerPage), "M47: one page of coins");
             Assert.That(_run.LevelMap.IsLocked(1), Is.False);
             Assert.That(_run.LevelMap.IsLocked(2), Is.False);
             Assert.That(_run.LevelMap.IsLocked(3), Is.True);
@@ -267,7 +267,7 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             var panel = World((RectTransform)_run.LevelMap.PlayButton.transform.parent);
             float prevY = float.MinValue;
-            for (int level = 1; level <= Levels.Count; level++)
+            for (int level = 1; level <= LevelMapPanel.PerPage; level++) // M47: every page uses the same five spots
             {
                 var node = World((RectTransform)_run.LevelMap.Card(level).transform);
                 Assert.That(node.center.y, Is.GreaterThan(prevY), $"L{level} above L{level - 1} (the path climbs)");
@@ -276,6 +276,66 @@ namespace DoggoToss.Tests.PlayMode
                 for (int other = 1; other < level; other++)
                     Assert.That(node.Overlaps(World((RectTransform)_run.LevelMap.Card(other).transform)), Is.False, $"L{level} does not cover L{other} (taps)");
             }
+        }
+
+        // M47: twenty levels, five to a page.
+        [UnityTest]
+        public IEnumerator LevelMap_Pages_OpenOnTheCurrentLevel_ArrowsTurnThem()
+        {
+            Assert.That(LevelMapPanel.PageCount, Is.EqualTo(4));
+            _boot.Settings.Unlock(8);
+            _boot.PlayLevel(7);
+            yield return null;
+            KitPopupTests.PickKit();
+            _run.LevelMap.Show();
+            yield return null;
+            Assert.That(_run.LevelMap.Page, Is.EqualTo(1), "opens on level 7's page");
+            Assert.That(_run.LevelMap.PageName, Is.EqualTo("LEVELS 6-10"));
+            Assert.That(_run.LevelMap.IsCurrent(7), Is.True);
+            Assert.That(_run.LevelMap.IsLocked(8), Is.False);
+            Assert.That(_run.LevelMap.IsLocked(9), Is.True);
+            Assert.That(_run.LevelMap.PrevPage.gameObject.activeSelf && _run.LevelMap.NextPage.gameObject.activeSelf, Is.True);
+            Assert.That(_run.LevelMap.ShibaRect.gameObject.activeSelf, Is.True, "the Shiba sits on level 7");
+
+            _run.LevelMap.NextPage.onClick.Invoke();
+            Assert.That(_run.LevelMap.Page, Is.EqualTo(2));
+            Assert.That(_run.LevelMap.PageName, Is.EqualTo("LEVELS 11-15"));
+            Assert.That(_run.LevelMap.ShibaRect.gameObject.activeSelf, Is.False, "the Shiba stays on its own page");
+            Assert.That(_run.LevelMap.Selected, Is.EqualTo(7), "turning a page keeps the selection");
+            _run.LevelMap.NextPage.onClick.Invoke();
+            Assert.That(_run.LevelMap.PageName, Is.EqualTo("LEVELS 16-20"));
+            Assert.That(_run.LevelMap.NextPage.gameObject.activeSelf, Is.False, "the last page");
+            for (int i = 0; i < 3; i++) _run.LevelMap.PrevPage.onClick.Invoke();
+            Assert.That(_run.LevelMap.Page, Is.Zero);
+            Assert.That(_run.LevelMap.PrevPage.gameObject.activeSelf, Is.False, "the first page");
+
+            _run.LevelMap.Card(8).onClick.Invoke(); // turns to its page
+            Assert.That(_run.LevelMap.Page, Is.EqualTo(1));
+            Assert.That(_run.LevelMap.Selected, Is.EqualTo(8));
+            _run.LevelMap.PlayButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_boot.Level, Is.EqualTo(8));
+        }
+
+        [UnityTest]
+        public IEnumerator LevelMap_PageArrows_ClearOfCoinsAndPanel()
+        {
+            _boot.Settings.Unlock(Levels.Count);
+            _run.LevelMap.Show();
+            yield return null;
+            _run.LevelMap.NextPage.onClick.Invoke();
+            var panel = World((RectTransform)_run.LevelMap.PlayButton.transform.parent);
+            foreach (var arrow in new[] { _run.LevelMap.PrevPage, _run.LevelMap.NextPage })
+            {
+                var a = World((RectTransform)arrow.transform);
+                Assert.That(a.Overlaps(panel), Is.False, $"{arrow.name} clear of the panel");
+                for (int l = 6; l <= 10; l++)
+                    Assert.That(a.Overlaps(World((RectTransform)_run.LevelMap.Card(l).transform)), Is.False, $"{arrow.name} clear of coin {l}");
+            }
+            var prev = World((RectTransform)_run.LevelMap.PrevPage.transform);
+            var next = World((RectTransform)_run.LevelMap.NextPage.transform);
+            Assert.That(prev.center.y, Is.EqualTo(next.center.y).Within(0.01f), "the arrows line up");
+            Assert.That(prev.center.x, Is.LessThan(next.center.x));
         }
 
         [UnityTest]
@@ -318,7 +378,7 @@ namespace DoggoToss.Tests.PlayMode
             float shibaClear = shiba.height * 0.1f; // the bottom tenth (feet/tail) may overlap the coin's own rim only
             shiba = new Rect(shiba.x, shiba.y + shibaClear, shiba.width, shiba.height - shibaClear);
             Assert.That(Mathf.Abs(shiba.center.x - coin.center.x), Is.LessThan(coin.width * 0.2f), "sitting in the middle of its coin");
-            for (int l = 1; l <= Levels.Count; l++)
+            for (int l = 1; l <= LevelMapPanel.PerPage; l++)
             {
                 if (l == 4) continue;
                 Assert.That(shiba.Overlaps(World((RectTransform)_run.LevelMap.Card(l).transform)), Is.False, $"the Shiba does not cover coin {l}");

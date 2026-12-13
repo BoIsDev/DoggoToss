@@ -1,0 +1,3 @@
+screenshot docs/superpowers/evidence/m47/mac-window-540x960\01-home.png
+screenshot docs/superpowers/evidence/m47/mac-window-540x960\02-map-page2.png
+screenshot docs/superpowers/evidence/m47/mac-window-540x960\03-map-page4.png

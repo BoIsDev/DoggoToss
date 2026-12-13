@@ -15,7 +15,7 @@ namespace DoggoToss.Tests.Balance
         {
             var gd = GdV1.Build();
             var md = new StringBuilder("level | scale | buyer win | starter win | max unspent\n");
-            for (int level = 1; level <= Levels.Count; level++)
+            for (int level = 1; level <= Levels.HandMade; level++)
                 foreach (float scale in new[] { 0.7f, 0.78f, 0.86f, 0.94f, 1.02f, 1.1f })
                 {
                     var b = Levels.Build(gd, level, scale);
