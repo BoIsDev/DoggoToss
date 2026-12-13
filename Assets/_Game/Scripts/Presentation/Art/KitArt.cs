@@ -109,29 +109,29 @@ namespace DoggoToss.Presentation
         public readonly struct FrameBox
         {
             public readonly char Code;
-            public readonly int W, H, Walk;
+            public readonly int W, H, Walk, Steps;
             public readonly float CenterX, Ground, BodyW, BodyH;
 
-            public FrameBox(char code, int w, int h, int walk, float centerX, float ground, float bodyW, float bodyH)
+            public FrameBox(char code, int w, int h, int walk, int steps, float centerX, float ground, float bodyW, float bodyH)
             {
-                Code = code; W = w; H = h; Walk = walk; CenterX = centerX; Ground = ground; BodyW = bodyW; BodyH = bodyH;
+                Code = code; W = w; H = h; Walk = walk; Steps = steps; CenterX = centerX; Ground = ground; BodyW = bodyW; BodyH = bodyH;
             }
         }
 
-        // Printed by process_enemies.py: box w/h, walk frames, body centre x, ground y, median walk body width and height.
+        // Printed by process_enemies.py: box w/h, walk frames, steps per walk loop (2: a full left-right stride), body centre x, ground y, median walk body width and height.
         static readonly FrameBox[] FrameBoxes =
         {
-            new FrameBox('B', 320, 220, 6, 0.4592f, 0.9864f, 0.6023f, 0.7319f),
-            new FrameBox('R', 320, 223, 6, 0.5318f, 0.9873f, 0.5598f, 0.6693f),
-            new FrameBox('P', 320, 199, 6, 0.5053f, 0.9850f, 0.5315f, 0.7347f),
-            new FrameBox('M', 320, 253, 12, 0.5129f, 0.9844f, 0.6307f, 0.9211f),
-            new FrameBox('C', 320, 288, 12, 0.4240f, 0.9818f, 0.6830f, 0.9295f),
-            new FrameBox('Q', 320, 220, 6, 0.5366f, 0.9884f, 0.5741f, 0.9438f),
-            new FrameBox('O', 320, 248, 6, 0.5539f, 0.9872f, 0.6863f, 0.7062f),
-            new FrameBox('T', 320, 185, 6, 0.4523f, 0.9780f, 0.8309f, 0.9359f),
-            new FrameBox('K', 320, 345, 6, 0.5068f, 0.9911f, 0.6551f, 0.6349f),
-            new FrameBox('F', 320, 300, 6, 0.5227f, 0.9883f, 0.6724f, 0.6774f),
-            new FrameBox('I', 320, 263, 6, 0.4679f, 0.9806f, 0.6330f, 0.7780f),
+            new FrameBox('B', 320, 220, 6, 1, 0.4592f, 0.9864f, 0.6023f, 0.7319f),
+            new FrameBox('R', 320, 223, 6, 1, 0.5318f, 0.9873f, 0.5598f, 0.6693f),
+            new FrameBox('P', 320, 199, 6, 1, 0.5053f, 0.9850f, 0.5315f, 0.7347f),
+            new FrameBox('M', 320, 250, 8, 2, 0.5129f, 0.9798f, 0.5675f, 0.9305f),
+            new FrameBox('C', 320, 291, 8, 2, 0.4240f, 0.9820f, 0.6933f, 0.9212f),
+            new FrameBox('Q', 320, 221, 8, 2, 0.5366f, 0.9846f, 0.6989f, 0.9411f),
+            new FrameBox('O', 320, 249, 8, 2, 0.5539f, 0.9830f, 0.7839f, 0.7053f),
+            new FrameBox('T', 320, 188, 8, 2, 0.4523f, 0.9712f, 0.8383f, 0.9227f),
+            new FrameBox('K', 320, 346, 8, 2, 0.5068f, 0.9881f, 0.7765f, 0.6337f),
+            new FrameBox('F', 320, 300, 6, 1, 0.5227f, 0.9883f, 0.6724f, 0.6774f),
+            new FrameBox('I', 320, 263, 6, 1, 0.4679f, 0.9806f, 0.6330f, 0.7780f),
         };
 
         static readonly Sprite[][] EnemyFrames = new Sprite[128][], EnemyFrameFlashes = new Sprite[128][];
@@ -177,6 +177,8 @@ namespace DoggoToss.Presentation
 
         /// <summary>Walk frames of this enemy (0 without frames); its attack frames follow them.</summary>
         public static int WalkFrameCount(char code) => HasEnemyFrames(code) && TryFrameBox(code, out var b) ? b.Walk : 0;
+        /// <summary>Gait steps one walk loop spans: 2 for a full stride (left leg, then right), else 1.</summary>
+        public static int WalkSteps(char code) => TryFrameBox(code, out var b) ? b.Steps : 1;
         public static int EnemyFrameCount(char code) => HasEnemyFrames(code) ? EnemyFrames[FrameParent(code)].Length : 0;
 
         /// <summary>Frame <paramref name="i"/> (walk frames, then the attack); null without frames.</summary>
