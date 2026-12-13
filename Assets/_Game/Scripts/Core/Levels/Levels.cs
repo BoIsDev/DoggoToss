@@ -39,7 +39,9 @@ namespace DoggoToss.Core
 
         // M37/M40 (measured by EconomyReportTests; M40: the bat dashes in close from L3, M41: the bat dashes all the way in, L4 1.0, L5 0.69) — BuyerBot wins about
         // L1 78%, L2 62%, L3 52%, L4 43%, L5 41%. L2 and L5 are steep (bats; the King): small steps there.
-        static readonly float[] HpScales = { 0.86f, 0.78f, 0.96f, 1.0f, 0.69f };
+        // M44: levels 2–5 start from a chosen kit and no longer get the GD first shop's frisbee; re-measured per kit
+        // (KitTuning, then EconomyReportTests): L2 0.62, L3 0.87, L4 0.90, L5 0.50 (the King's level leans on the shop).
+        static readonly float[] HpScales = { 0.86f, 0.62f, 0.87f, 0.90f, 0.50f };
 
         public static string Name(int level) => Names[Clamp(level) - 1];
         public static string Twist(int level) => Twists[Clamp(level) - 1];

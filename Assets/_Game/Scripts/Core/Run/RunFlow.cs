@@ -56,8 +56,8 @@ namespace DoggoToss.Core
             RunFactory.ApplyKit(Run, kits[index]);
             KitIndex = index;
             KitPending = false;
+            Shop.Open(1, firstShop: false); // first, so a save made on either change event is a whole run
             Inventory.NotifyChanged();
-            Shop.Open(1, firstShop: false);
             return true;
         }
 

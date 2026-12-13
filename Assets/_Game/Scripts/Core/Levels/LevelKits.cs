@@ -11,36 +11,40 @@ namespace DoggoToss.Core
         static StartKit Kit(string id, string name, string blurb, string a, Cell atA, string b, Cell atB, string stash) =>
             new StartKit(id, name, blurb, new[] { (a, atA), (b, atB) }, new[] { stash });
 
-        static readonly Cell C00 = new Cell(0, 0), C20 = new Cell(2, 0), C01 = new Cell(0, 1);
+        static readonly Cell C00 = new Cell(0, 0), C20 = new Cell(2, 0);
 
         static StartKit Classic() =>
             Kit("classic", "Classic", "Boomerang and ball, like the first level", "bone-boomerang", C00, "tennis-ball", C20, "water-balloon");
 
+        static readonly Cell C10 = new Cell(1, 0);
+
+        // Picked with KitTuning (BuyerBot, 32 seeds): each kit close to the level's Classic; anti-air is bought, not given,
+        // except on the last level.
         static readonly StartKit[][] Kits =
         {
             null,
             new[]
             {
-                Kit("sky-guard", "Sky Guard", "A frisbee from the start: bats beware", "frisbee", C00, "tennis-ball", C20, "water-balloon"),
-                Kit("pellet-party", "Pellet Party", "Kibble sprays the sky, fish hits hard", "kibble-bag", C00, "fish-toy", C20, "bone-biscuit"),
+                Kit("splash-start", "Splash Start", "Balloons slow, the boomerang mops up", "water-balloon", C00, "bone-boomerang", C10, "tennis-ball"),
+                Kit("double-trouble", "Double Trouble", "Two hard hitters: shop for the bats", "bone-boomerang", C00, "fish-toy", C20, "tennis-ball"),
                 Classic(),
             },
             new[]
             {
-                Kit("armor-breaker", "Armor Breaker", "Fish ignores shells, mud softens them", "fish-toy", C00, "mud-ball", C20, "water-balloon"),
-                Kit("trapper", "Trapper", "Peels and ropes stop the chargers", "banana-peel", C00, "rope-knot", C20, "fish-toy"),
+                Kit("pellet-party", "Pellet Party", "Kibble sprays, the chicken pushes back", "kibble-bag", C00, "rubber-chicken", C20, "tennis-ball"),
+                Kit("shell-cracker", "Shell Cracker", "Fish bites through shells", "rubber-chicken", C00, "fish-toy", C10, "water-balloon"),
                 Classic(),
             },
             new[]
             {
-                Kit("splash", "Splash", "Balloons slow, the boomerang mops up", "water-balloon", C20, "bone-boomerang", C00, "tennis-ball"),
-                Kit("crowd-control", "Crowd Control", "Squeak them back, then trip them", "rubber-chicken", C00, "tennis-ball", C20, "banana-peel"),
+                Kit("splash", "Splash", "Balloons slow them, the fish finishes", "water-balloon", C00, "fish-toy", C10, "tennis-ball"),
+                Kit("treat-time", "Treat Time", "A treat jar powers up the boomerang", "bone-boomerang", C00, "treat-jar", C20, "tennis-ball"),
                 Classic(),
             },
             new[]
             {
-                Kit("heavy-hitter", "Heavy Hitter", "A treat-fed fish for the King", "fish-toy", C00, "treat-jar", C01, "tennis-ball"),
-                Kit("swarm", "Swarm", "Many small hits, ground and air", "kibble-bag", C00, "tennis-ball", C20, "bone-biscuit"),
+                Kit("hard-hitters", "Hard Hitters", "Boomerang and fish for the King", "bone-boomerang", C00, "fish-toy", C20, "tennis-ball"),
+                Kit("splash-guard", "Splash Guard", "Balloons hold the line, the boomerang mops up", "water-balloon", C00, "bone-boomerang", C10, "tennis-ball"),
                 Classic(),
             },
         };

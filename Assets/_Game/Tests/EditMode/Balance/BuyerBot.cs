@@ -69,12 +69,16 @@ namespace DoggoToss.Tests.Balance
             for (int c = 0; c < flow.Shop.Cards.Count; c++)
             {
                 var card = flow.Shop.Cards[c];
-                if (card.Sold || card.Item.Price > run.Coins) continue;
+                if (card.Sold || card.Price > run.Coins) continue;
                 var def = card.Item;
                 int score = 0;
                 if (needAntiAir && def.Targets == TargetMask.GroundAndAir) score = 100;
-                else if (run.Bag.Items.Any(i => i.Def == def && i.Level < ItemInstance.MaxLevel)) score = 50;
+                // M44 (spec 4.7): a level-2 deal is a merge only onto a level-2 copy; otherwise it is valued like a new
+                // item at its level-1 price.
+                else if (card.Level >= 2 && run.Bag.Items.Any(i => i.Def == def && i.Level == card.Level && i.Level < ItemInstance.MaxLevel)) score = 50;
+                else if (card.Level == 1 && run.Bag.Items.Any(i => i.Def == def && i.Level < ItemInstance.MaxLevel)) score = 50;
                 else if (Fits(run, def)) score = def.Kind == ItemKind.Attack ? 30 - def.Price : 10;
+                if (score > 0 && flow.Shop.TagFor(c) != '\0') score += 5; // M44: the "GOOD VS" tag
                 if (score > bestScore) { bestScore = score; best = c; }
             }
             return best >= 0 && flow.Shop.Buy(best) == ShopResult.Ok;
