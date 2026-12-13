@@ -232,7 +232,7 @@ Mỗi milestone = 1 vòng Superpowers đầy đủ (mục 2):
 
 ## 14. Nhật ký (append, mới nhất ở trên)
 
-- **2026-12-13** — (Windows) Cập nhật bảng trạng thái và viết `docs/HANDOFF-2026-12-13.md` từ lịch sử git M15–M43; không đổi code. Windows đã pull tới `c532789`, cài CodeGraph 1.6.7 và index lại repo. Chưa chạy test trên Windows.
+- **2026-12-13** — (Windows) Cập nhật bảng trạng thái và viết `docs/HANDOFF-2026-12-13.md` từ lịch sử git M15–M43; không đổi code. Windows đã pull tới `c532789`, cài CodeGraph 1.6.7 và index lại repo. Test trên Windows (Unity 6000.0.71f1): EditMode 456/456, PlayMode 264/264, cổng GC player StandaloneWindows64 4/4.
 
 - **2026-12-10** — Bước 4: Google Flow vẽ 4 mockup (Home A/B, bản đồ level, Collection), người dùng chọn Home A + bản đồ đường mòn + làm Collection luôn. M22 Home (PLAY/CONTINUE, LEVELS/COLLECTION/SETTINGS, nút HOME trong Settings/tạm dừng/kết quả), M23 bản đồ đường mòn (chọn level rồi PLAY), M24 Collection (12 loại, đã gặp có màu + thông tin, chưa gặp '???'). M18–M21: popup xem trước wave hiện đủ quái, quái chưa gặp ẩn, sửa chữ/viền theo góp ý.
 
