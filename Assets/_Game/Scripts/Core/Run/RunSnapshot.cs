@@ -143,7 +143,7 @@ namespace DoggoToss.Core
                 items[i] = cards[i][0].Length == 0 && v4 ? null : b.Item(cards[i][0]);
                 sold[i] = cards[i][1] == "1";
                 levels[i] = v4 ? int.Parse(cards[i][2], Inv) : 1;
-                if (levels[i] < 1 || levels[i] > 2) return null;
+                if (levels[i] < 1 || levels[i] > 2 || (levels[i] == 2 && b.ShopRules == null)) return null; // no level-2 deals on level 1
             }
 
             // M44: the start kit — v4 saves it (−1 = still choosing); older saves on levels 2–5 played the GD start (Classic).

@@ -136,6 +136,7 @@ namespace DoggoToss.Core
         /// <summary>New random cards (no guarantee — GD only guarantees when the shop opens).</summary>
         public bool Reroll()
         {
+            if (Wave < 1) return false; // M44: no shop while the kit is chosen
             int cost = RerollCost;
             if (_run.Coins < cost) return false;
             _run.Coins -= cost;
@@ -148,7 +149,7 @@ namespace DoggoToss.Core
         /// <summary>M37: new cards for an ad, once per wave; the paid ladder (RerollCost) is not touched.</summary>
         public bool FreeReroll()
         {
-            if (!CanFreeReroll) return false;
+            if (Wave < 1 || !CanFreeReroll) return false;
             FreeRerollUsed = true;
             Fill(Wave);
             Changed?.Invoke();

@@ -36,6 +36,11 @@ namespace DoggoToss.Tests.Core
             Assert.That(f.Shop.Cards.All(c => c.Item == null), "no shop before the kit");
             Assert.That(f.CanStartBattle, Is.False);
             Assert.That(f.StartBattle(), Is.False);
+            f.Run.Coins = 100;
+            Assert.That(f.Shop.Reroll(), Is.False, "no reroll before the kit");
+            Assert.That(f.Shop.FreeReroll(), Is.False);
+            Assert.That(f.Run.Coins, Is.EqualTo(100));
+            Assert.That(f.Shop.RerollCount, Is.EqualTo(0));
         }
 
         [Test]

@@ -72,7 +72,7 @@ namespace DoggoToss.Tests.Core
         {
             // Level 2 wave 2 brings bats: kibble answers them (and mice); the rubber chicken answers nothing in that wave.
             var b = L(2);
-            Assume.That(b.Waves[1].SpawnCodes, Does.Contain("A"));
+            Assert.That(b.Waves[1].SpawnCodes, Does.Contain("A"));
             var (run, _, shop) = Shop(2, 99, "frisbee");
             run.Coins = 1 << 30;
             shop.Open(2, false);
@@ -82,7 +82,7 @@ namespace DoggoToss.Tests.Core
                 foreach (var id in Ids(shop)) count[id] = count.TryGetValue(id, out var n) ? n + 1 : 1;
                 shop.Reroll();
             }
-            Assume.That(b.Waves[1].SpawnCodes.Any(c => Counters.Answers("rubber-chicken", c)), Is.False);
+            Assert.That(b.Waves[1].SpawnCodes.Any(c => Counters.Answers("rubber-chicken", c)), Is.False);
             Assert.That(count["kibble-bag"], Is.GreaterThan(count["rubber-chicken"] * 1.4f), $"kibble {count["kibble-bag"]} vs chicken {count["rubber-chicken"]}");
         }
 
@@ -259,7 +259,7 @@ namespace DoggoToss.Tests.Core
                     }
                 }
             }
-            Assume.That(found, "no level has such a wave");
+            Assert.That(found, "no level has such a wave");
         }
     }
 }

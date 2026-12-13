@@ -35,7 +35,7 @@ namespace DoggoToss.Tests.Core
             Assert.That(f.ChooseKit(1), Is.True);
             f.Run.Coins = 500;
             for (int w = 0; w < 2; w++) { BuyerBot.Prepare(f); f.Run.Coins = 500; PlayBattle(f); }
-            Assume.That(f.Phase, Is.EqualTo(RunPhase.Prepare));
+            Assert.That(f.Phase, Is.EqualTo(RunPhase.Prepare));
             for (int i = 0; i < 300 && !f.Shop.Cards.Any(c => c.Level == 2); i++) f.Shop.Reroll();
             int deal = f.Shop.Cards.ToList().FindIndex(c => c.Level == 2);
             Assert.That(deal, Is.GreaterThanOrEqualTo(0));
@@ -93,6 +93,10 @@ namespace DoggoToss.Tests.Core
                 "pending with a full bag");
             string badLevel = RunSnapshot.Capture(chosen, 2).Replace(",0,1;", ",0,7;");
             Assert.That(RunSnapshot.Restore(badLevel, ForLevel, 2, out _, out _), Is.Null, "card level out of range");
+            int at = l1.IndexOf(",0,1;");
+            Assert.That(at, Is.GreaterThan(0));
+            string l1Deal = l1.Substring(0, at) + ",0,2;" + l1.Substring(at + 5);
+            Assert.That(RunSnapshot.Restore(l1Deal, ForLevel, 1, out _, out _), Is.Null, "no level-2 deals on level 1");
         }
 
         static void PlayBattle(RunFlow f)

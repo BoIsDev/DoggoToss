@@ -236,6 +236,10 @@ namespace DoggoToss.Tests.PlayMode
                         deal = true;
                         Assert.That(_run.Shop.Icon(i).sprite, Is.EqualTo(GameArt.Item(card.Item.Id, 2)));
                         Assert.That(card.Price, Is.EqualTo(flow.Balance.ShopRules.Level2Price(card.Item)));
+                        var detail = _run.GetComponent<PrepareScreen>().Detail;
+                        detail.ShowShopCard(flow.Shop, i);
+                        Assert.That(detail.Body, Does.Contain($"Price {card.Price} ").And.Contain("Level 2"), "the detail shows the deal's price");
+                        detail.Hide();
                     }
                 }
                 flow.Shop.Reroll();

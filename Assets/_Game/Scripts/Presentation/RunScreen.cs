@@ -226,6 +226,7 @@ namespace DoggoToss.Presentation
                 AudioPlayer.Play(Sfx.Buy);
                 WavePanel.Expand();
                 WavePanel.transform.SetAsLastSibling();
+                StartTutorialIfNeeded(); // a first run on levels 2-5 (or a replayed tutorial) starts once the bag is filled
             });
         }
 
