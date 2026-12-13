@@ -74,7 +74,7 @@ namespace DoggoToss.Tests.Balance
             const int seeds = 48;
             var scales = new[] { 0.5f, 0.6f, 0.7f, 0.8f };
             var sb = new StringBuilder("level kit | " + string.Join(" | ", scales.Select(s => s.ToString("0.00"))) + "\n");
-            for (int level = 2; level <= Levels.Count; level++)
+            for (int level = 2; level <= Levels.HandMade; level++)
             {
                 var kits = LevelKits.For(level);
                 for (int k = 0; k < kits.Count; k++)

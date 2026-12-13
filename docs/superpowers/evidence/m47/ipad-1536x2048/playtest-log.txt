@@ -1,0 +1,3 @@
+screenshot docs/superpowers/evidence/m47/ipad-1536x2048\01-home.png
+screenshot docs/superpowers/evidence/m47/ipad-1536x2048\02-map-page2.png
+screenshot docs/superpowers/evidence/m47/ipad-1536x2048\03-map-page4.png

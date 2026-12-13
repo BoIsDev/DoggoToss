@@ -56,9 +56,9 @@ namespace DoggoToss.Tests.Balance
             md.AppendLine();
             md.AppendLine("| Level | Start | HP scale | Buyer wins | Band | Starter wins | Lost at (buyer) | Max unspent coins |");
             md.AppendLine("|---|---|---|---|---|---|---|---|");
-            var rates = new int[Levels.Count];
+            var rates = new int[Levels.HandMade]; // M47: the generated levels have their own report (LevelTuner)
             var problems = new StringBuilder();
-            for (int level = 1; level <= Levels.Count; level++)
+            for (int level = 1; level <= Levels.HandMade; level++)
             {
                 var b = Levels.Build(gd, level);
                 var band = Bands[level - 1];

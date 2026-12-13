@@ -11,6 +11,8 @@ namespace DoggoToss.Presentation
     /// coins along it (stone + padlock while locked), stars under the ones won, the level being played glowing with the
     /// Shiba sitting on it. A tap selects a level — the wooden panel at the bottom gives its name and twist — and PLAY
     /// starts it (the PLAYING level just carries on). The back arrow closes the map.
+    /// M47: twenty levels, five to a page: the coins show one page (levels 1–5, 6–10 …); the ◀ ▶ arrows turn it and the
+    /// subtitle names it. The map opens on the page of the level being played.
     /// </summary>
     public sealed class LevelMapPanel : MonoBehaviour
     {
@@ -20,6 +22,23 @@ namespace DoggoToss.Presentation
         /// Heights picked where the zig-zagging dirt puts each coin well to the side of the next one (M31: the Shiba sits on the
         /// current coin and must not cover the one above); x comes from PathAt.
         static readonly Vector2[] Spots = { new Vector2(0.545f, 0.71f), new Vector2(0.74f, 0.59f), new Vector2(0.26f, 0.47f), new Vector2(0.43f, 0.375f), new Vector2(0.66f, 0.27f) };
+
+        public const int PerPage = 5;
+        public static int PageCount => (Levels.Count + PerPage - 1) / PerPage;
+        public static int PageOf(int level) => (Levels.Clamp(level) - 1) / PerPage;
+        int _page;
+        /// <summary>The page shown (0: levels 1–5).</summary>
+        public int Page => _page;
+        public Button PrevPage { get; private set; }
+        public Button NextPage { get; private set; }
+        /// <summary>The level on the coin <paramref name="slot"/> of the page shown.</summary>
+        int LevelAt(int slot) => _page * PerPage + slot + 1;
+        /// <summary>The coin showing <paramref name="level"/>; the map turns to its page first.</summary>
+        Node NodeOf(int level)
+        {
+            if (PageOf(level) != _page) ShowPage(PageOf(level));
+            return _nodes[level - 1 - _page * PerPage];
+        }
 
         sealed class Node
         {
@@ -44,20 +63,22 @@ namespace DoggoToss.Presentation
         public RectTransform Panel => _root;
         public RectTransform TitleRect => _title.rectTransform;
         public int CardCount => _nodes.Count;
-        public Button Card(int level) => _nodes[level - 1].Button;
-        public bool IsLocked(int level) => _nodes[level - 1].Locked;
-        public bool IsCurrent(int level) => _nodes[level - 1].Current;
-        public int StarsLit(int level) => _nodes[level - 1].Lit;
+        public Button Card(int level) => NodeOf(level).Button;
+        public bool IsLocked(int level) => NodeOf(level).Locked;
+        public bool IsCurrent(int level) => NodeOf(level).Current;
+        public int StarsLit(int level) => NodeOf(level).Lit;
         public int Selected { get; private set; } = 1;
         /// <summary>The level named on the panel's tag ("LEVEL 2: NIGHT FLYERS").</summary>
         public string DetailName => _tagText.text;
         public string PlayLabel => _playLabel.text;
         public RectTransform ShibaRect => _shiba.rectTransform;
-        public RectTransform CoinRect(int level) => (RectTransform)_nodes[level - 1].Button.transform;
-        public bool StarsShown(int level) => _nodes[level - 1].Stars[0].gameObject.activeSelf;
+        public RectTransform CoinRect(int level) => (RectTransform)NodeOf(level).Button.transform;
+        public bool StarsShown(int level) => NodeOf(level).Stars[0].gameObject.activeSelf;
+        /// <summary>The page's name under the title ("LEVELS 6-10").</summary>
+        public string PageName => _subtitle.text;
         public bool CurrentTagShown { get { foreach (var n in _nodes) if (n.CurrentTag.gameObject.activeSelf) return true; return false; } }
         /// <summary>The area of a coin's three stars (tests).</summary>
-        public RectTransform StarsRect(int level) => _nodes[level - 1].Stars[1].rectTransform;
+        public RectTransform StarsRect(int level) => NodeOf(level).Stars[1].rectTransform;
         float _artTop, _artH, _artLeft, _artW;
         Image _sky;
         readonly Image[] _sides = new Image[2];
@@ -76,7 +97,7 @@ namespace DoggoToss.Presentation
         /// <summary>Tests: how far a coin's centre is from the dirt at its height, as a fraction of the art's width.</summary>
         public float OffPathBy(int level)
         {
-            var b = (RectTransform)_nodes[level - 1].Button.transform;
+            var b = (RectTransform)NodeOf(level).Button.transform;
             float cx = b.anchoredPosition.x + b.sizeDelta.x / 2f, cy = -b.anchoredPosition.y + b.sizeDelta.y / 2f;
             if (_artH <= 0f) return 1f;
             return Mathf.Abs((cx - _artLeft) / _artW - PathAt((cy - _artTop) / _artH));
@@ -86,8 +107,8 @@ namespace DoggoToss.Presentation
 
         /// <summary>The texts the selected level shows (its number on the node, its name and twist in the panel).</summary>
         public Text[] Texts(int level) => level == Selected
-            ? new[] { _nodes[level - 1].Number, _tagText, _twist, _playLabel }
-            : new[] { _nodes[level - 1].Number };
+            ? new[] { NodeOf(level).Number, _tagText, _twist, _playLabel }
+            : new[] { NodeOf(level).Number };
 
         /// <summary>PLAY on another opened level.</summary>
         public event Action<int> LevelChosen;
@@ -111,9 +132,9 @@ namespace DoggoToss.Presentation
                 p._sides[i].raycastTarget = false;
                 p._sides[i].transform.SetSiblingIndex(1);
             }
-            var halos = new Image[Levels.Count]; // every halo under every node (a glow never covers a neighbour)
+            var halos = new Image[PerPage]; // every halo under every node (a glow never covers a neighbour)
             for (int i = 0; i < halos.Length; i++) halos[i] = Art(root, "Halo" + (i + 1), "map-halo");
-            for (int level = 1; level <= Levels.Count; level++) p._nodes.Add(p.MakeNode(level, halos[level - 1]));
+            for (int slot = 0; slot < PerPage; slot++) p._nodes.Add(p.MakeNode(slot, halos[slot]));
             p._shiba = Art(root, "Shiba", "home-shiba");
 
             p._plaque = Art(root, "Plaque", "map-plaque");
@@ -121,8 +142,11 @@ namespace DoggoToss.Presentation
             p._title.text = "LEVEL SELECT"; // the mockup's two lines: DOGGO TOSS over LEVEL SELECT
             Outlined(p._title, 3f);
             p._subtitle = Bold(p._plaque.transform, "Subtitle", 26, new Color32(0xFF, 0xF2, 0xD8, 0xFF));
-            p._subtitle.text = "DOGGO TOSS";
+            p._subtitle.text = "LEVELS 1-5";
             Outlined(p._subtitle, 2f);
+            // M47: page arrows, the back arrow's art (the right one mirrored).
+            p.PrevPage = p.Arrow("PrevPage", -1);
+            p.NextPage = p.Arrow("NextPage", +1);
 
             p._starsChip = UiFactory.Image("Stars", root, new Color32(0xE9, 0xB9, 0x7A, 0xFF)); // "8/15 ★" top right
             UiSkin.Sliced(p._starsChip, KitArt.Gui(KitGui.Plaque), 22f);
@@ -182,15 +206,51 @@ namespace DoggoToss.Presentation
             o.effectDistance = new Vector2(d, -d);
         }
 
-        Node MakeNode(int level, Image halo)
+        Button Arrow(string name, int step)
+        {
+            var b = UiFactory.Button(name, _root, "", Color.white, () => TurnPage(step), out var l);
+            l.text = "";
+            var s = KitArt.Popup("btn-back-green") ?? KitArt.Popup("btn-back"); // green: not the map's own (brown) back button
+            if (s != null) { b.image.sprite = s; b.image.preserveAspect = true; }
+            else l.text = step < 0 ? "<" : ">";
+            if (step > 0) b.transform.localScale = new Vector3(-1f, 1f, 1f);
+            return b;
+        }
+
+        void TurnPage(int step)
+        {
+            int page = Mathf.Clamp(_page + step, 0, PageCount - 1);
+            if (page == _page) return;
+            AudioPlayer.Play(Sfx.Pick);
+            ShowPage(page);
+        }
+
+        /// <summary>Shows the levels of <paramref name="page"/> on the coins; the Shiba stays with the selected level.</summary>
+        public void ShowPage(int page)
+        {
+            _page = Mathf.Clamp(page, 0, PageCount - 1);
+            int first = _page * PerPage + 1, last = Mathf.Min(Levels.Count, first + PerPage - 1);
+            _subtitle.text = $"LEVELS {first}-{last}";
+            PrevPage.gameObject.SetActive(_page > 0);
+            NextPage.gameObject.SetActive(_page < PageCount - 1);
+            Render();
+            _seat = PageOf(Selected) == _page ? Selected - 1 - _page * PerPage : -1;
+            PlaceShiba();
+        }
+
+        float _numberSize = 64f;
+        /// <summary>M47: two digits (10–20) a size smaller, inside the coin's face.</summary>
+        void SizeNumber(Node n, int level) => n.Number.fontSize = Mathf.RoundToInt(_numberSize * (level >= 10 ? 0.8f : 1f));
+
+        Node MakeNode(int slot, Image halo)
         {
             var n = new Node();
             n.Halo = halo;
-            n.Button = UiFactory.Button("Level" + level, _root, "", Color.white, () => Choose(level), out var l);
+            n.Button = UiFactory.Button("Level" + (slot + 1), _root, "", Color.white, () => Choose(LevelAt(slot)), out var l);
             l.text = "";
             n.Button.image.preserveAspect = true;
             n.Number = Bold(n.Button.transform, "Number", 64, Color.white);
-            n.Number.text = level.ToString();
+            n.Number.text = (slot + 1).ToString();
             Outlined(n.Number, 3f);
             n.Lock = Art(n.Button.transform, "Lock", "map-lock");
             n.CurrentTag = UiFactory.Image("Current", n.Button.transform, new Color32(0xF6, 0xE7, 0xC8, 0xFF)); // "CURRENT" under the node
@@ -228,6 +288,12 @@ namespace DoggoToss.Presentation
 
             float dh = Mathf.Min(300f, height * 0.17f), dw = width - 2 * m;
             UiFactory.Place(_detail, m, height - m - dh, dw, dh);
+            // M47: the page arrows sit just above the panel, at the screen's sides (clear of the coins, which keep to the path).
+            float arrow = back * 0.8f, ay = height - m - dh - arrow - 40f;
+            UiFactory.Place((RectTransform)PrevPage.transform, m, ay, arrow, arrow);
+            var nr = (RectTransform)NextPage.transform; // mirrored about its own centre (like the trail's side copies)
+            nr.pivot = new Vector2(0.5f, 1f);
+            UiFactory.Place(nr, width - m - arrow / 2f, ay, arrow, arrow);
             // The mockup's panel: a tag on its top edge, a line about the level, a big ▶ PLAY in the middle.
             float tagW = Mathf.Min(dw * 0.7f, 640f), tagH = 84f;
             UiFactory.Place(_nameTag.rectTransform, (dw - tagW) / 2f, -tagH * 0.45f, tagW, tagH);
@@ -241,7 +307,8 @@ namespace DoggoToss.Presentation
             // M31: the coins always sit on their spots of the path art. The art covers the screen (cover-fit, top-aligned) when the
             // stretch of path from coin 5 to coin 1 fits between the title and the panel; on wide screens it is scaled down to fit
             // that stretch, with mirrored copies on the sides and sky above.
-            float hi = m + ph + 60f, lo = height - m - dh - 120f, span = Spots[0].y - Spots[Spots.Length - 1].y;
+            // lo: coin 1's centre, low enough that its stars clear the panel's name tag (M47 review: they were cut on iPad).
+            float hi = m + ph + 60f, lo = height - m - dh - 190f, span = Spots[0].y - Spots[Spots.Length - 1].y;
             float by = Mathf.Min(0f, lo - Spots[0].y * bh);
             if (by + Spots[Spots.Length - 1].y * bh < hi)
             {
@@ -277,7 +344,8 @@ namespace DoggoToss.Presentation
                 hr.anchoredPosition = new Vector2(cx, -(cy + nh * 0.18f));
                 hr.sizeDelta = new Vector2(node * 1.6f, nh * 1.05f);
                 UiFactory.Place(n.Number.rectTransform, 0f, -nh * 0.06f, node, nh * 0.8f);
-                n.Number.fontSize = Mathf.RoundToInt(Mathf.Min(64f, nh * 0.55f)); // follows the coin's size
+                _numberSize = Mathf.Min(64f, nh * 0.55f); // follows the coin's size
+                SizeNumber(n, LevelAt(i));
                 UiFactory.Place(n.Lock.rectTransform, node * 0.62f, nh * 0.44f, node * 0.36f, node * 0.42f);
                 UiFactory.Place(n.CurrentTag.rectTransform, node * 0.08f, nh * 0.84f, node * 0.84f, node * 0.3f);
                 n.CurrentTag.GetComponentInChildren<Text>().fontSize = Mathf.RoundToInt(node * 0.12f);
@@ -305,7 +373,8 @@ namespace DoggoToss.Presentation
         /// <summary>Tests: where the Shiba sits on <paramref name="level"/>, in world space.</summary>
         public Rect ShibaSeatWorld(int level)
         {
-            var s = SeatFor(level - 1);
+            NodeOf(level); // its page
+            var s = SeatFor(level - 1 - _page * PerPage);
             var p = (RectTransform)_shiba.transform.parent;
             var r = p.rect;
             var a = p.TransformPoint(new Vector3(r.xMin + s.X, r.yMax - s.Y - s.H));
@@ -408,11 +477,12 @@ namespace DoggoToss.Presentation
 
         public void Show()
         {
-            Render();
             var boot = _boot();
             int current = CurrentLevel(boot);
-            Select(current <= boot.Settings.UnlockedLevel ? current : 1);
-            _seat = Selected - 1; // opening the map: the Shiba is already sitting there
+            Selected = current <= boot.Settings.UnlockedLevel ? current : 1;
+            ShowPage(PageOf(Selected)); // M47: open on the current level's page
+            Select(Selected);
+            _seat = Selected - 1 - _page * PerPage; // opening the map: the Shiba is already sitting there
             if (_lw > 0f) Layout(_lw, _lh);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
@@ -435,9 +505,12 @@ namespace DoggoToss.Presentation
             int total = 0;
             for (int l = 1; l <= Levels.Count; l++) total += s.BestStars(l);
             _starsText.text = $"{total}/{3 * Levels.Count}";
-            for (int level = 1; level <= _nodes.Count; level++)
+            for (int slot = 0; slot < _nodes.Count; slot++)
             {
-                var n = _nodes[level - 1];
+                int level = LevelAt(slot);
+                var n = _nodes[slot];
+                n.Number.text = level.ToString();
+                SizeNumber(n, level);
                 n.Locked = level > s.UnlockedLevel;
                 n.Current = !n.Locked && level == CurrentLevel(boot);
                 n.Lit = n.Locked ? 0 : s.BestStars(level);
@@ -459,32 +532,34 @@ namespace DoggoToss.Presentation
         void Select(int level)
         {
             Selected = level;
-            var n = _nodes[level - 1];
             _tagText.text = $"LEVEL {level}: {Levels.Name(level).ToUpperInvariant()}";
             _twist.text = Levels.Twist(level);
-            _playLabel.text = n.Current && _continuing ? "CONTINUE" : "PLAY";
+            _playLabel.text = IsCurrentLevel(level) && _continuing ? "CONTINUE" : "PLAY";
         }
+
+        bool IsCurrentLevel(int level) => level <= _boot().Settings.UnlockedLevel && level == CurrentLevel(_boot());
 
         void Choose(int level)
         {
-            if (_nodes[level - 1].Locked)
+            var node = NodeOf(level);
+            if (node.Locked)
             {
                 AudioPlayer.Play(Sfx.Invalid);
                 var tweens = GetComponentInParent<Tweener>();
                 if (tweens != null && !Juice.ReduceMotion) // a little "no" bump
-                    tweens.Scale((RectTransform)_nodes[level - 1].Button.transform, 0.9f, 1f, 0.22f, Ease.OutBack, centered: true);
+                    tweens.Scale((RectTransform)node.Button.transform, 0.9f, 1f, 0.22f, Ease.OutBack, centered: true);
                 return;
             }
             AudioPlayer.Play(Sfx.Pick);
             Select(level);
-            HopTo(level - 1); // M38 (user): the Shiba hops onto the tapped level
+            HopTo(level - 1 - _page * PerPage); // M38 (user): the Shiba hops onto the tapped level
         }
 
         void Play()
         {
             AudioPlayer.Play(Sfx.Drop);
             Hide();
-            if (_nodes[Selected - 1].Current && _continuing) CurrentChosen?.Invoke();
+            if (IsCurrentLevel(Selected) && _continuing) CurrentChosen?.Invoke();
             else LevelChosen?.Invoke(Selected);
         }
 
