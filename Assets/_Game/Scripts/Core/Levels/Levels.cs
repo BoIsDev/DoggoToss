@@ -58,7 +58,9 @@ namespace DoggoToss.Core
             var enemies = level < DashFromLevel ? gd.Enemies : gd.Enemies.Select(e => e.Code != 'A' ? e
                 : new EnemyDef(e.Id, e.Code, e.Name, e.HpFactor, e.FixedHp, e.SpeedFactor, e.Armor, e.LeakDamage, e.FromWave,
                     e.Flying, e.Skills | EnemySkill.DashOnce, e.IsSummon)).ToList();
-            return new BalanceDef(gd.Version, gd.Items, enemies, waves, gd.Economy, gd.Combat, gd.Shop);
+            // M44: levels 2–5 start from a chosen kit and roll the smart shop; level 1 stays the GD run.
+            return new BalanceDef(gd.Version, gd.Items, enemies, waves, gd.Economy, gd.Combat, gd.Shop,
+                LevelKits.For(level), level >= 2 ? ShopRules.Smart : null);
         }
     }
 }

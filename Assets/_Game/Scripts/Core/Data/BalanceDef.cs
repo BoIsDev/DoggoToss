@@ -13,10 +13,17 @@ namespace DoggoToss.Core
         public EconomyDef Economy { get; }
         public CombatDef Combat { get; }
         public ShopDef Shop { get; }
+        /// <summary>M44: the start kits a run chooses from (levels 2–5); null = the GD start (level 1).</summary>
+        public IReadOnlyList<StartKit> StartKits { get; }
+        /// <summary>M44: the smart shop (levels 2–5); null = the GD shop (level 1).</summary>
+        public ShopRules ShopRules { get; }
 
         public BalanceDef(int version, IEnumerable<ItemDef> items, IEnumerable<EnemyDef> enemies,
-            IEnumerable<WaveDef> waves, EconomyDef economy, CombatDef combat, ShopDef shop)
+            IEnumerable<WaveDef> waves, EconomyDef economy, CombatDef combat, ShopDef shop,
+            IReadOnlyList<StartKit> startKits = null, ShopRules shopRules = null)
         {
+            StartKits = startKits;
+            ShopRules = shopRules;
             Version = version;
             Items = items.ToArray();
             Enemies = enemies.ToArray();
