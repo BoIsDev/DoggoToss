@@ -9,16 +9,18 @@ namespace DoggoToss.Core
     /// <summary>
     /// M15: a run in Prepare as one line of text, so the app can resume it after the OS closes it. Battles are not saved:
     /// a run closed mid-battle comes back to that wave's Prepare with the bag it fought with (the battle replays, same seed).
-    /// Format v2: <c>v2|level|wave|hp|coins|seed|nextUid|shopWave|rerolls|shopRng|bag|stash|shop|kills|leaks|summary</c>
-    /// (v1 = the first 13 fields), summary = <c>wave,reward,penalty</c> or empty, where
-    /// bag = <c>uid,id,level,invested,x,y;…</c>, stash = <c>slot,uid,id,level,invested;…</c>, shop = <c>id,sold;…</c>.
+    /// Format v4: <c>v4|level|wave|hp|coins|seed|nextUid|shopWave|rerolls|shopRng|bag|stash|shop|kills|leaks|summary|revived|freeReroll|kit</c>
+    /// (v3 = without kit and with shop = <c>id,sold;…</c>; v2 = the first 16 fields; v1 = the first 13),
+    /// summary = <c>wave,reward,penalty</c> or empty, where bag = <c>uid,id,level,invested,x,y;…</c>,
+    /// stash = <c>slot,uid,id,level,invested;…</c>, shop = <c>id,sold,level;…</c> (id empty while the kit is pending),
+    /// kit = the chosen start kit's index, −1 while choosing and on level 1 (M44).
     /// A trailing <c>|B</c> (<see cref="MarkBattle"/>) means the app closed during that wave's battle: it resumes into the same
     /// battle with the same bag — closing the app is no undo (review M15).
     /// Bad data makes <see cref="Restore"/> return null (the game starts fresh); real bugs still throw.
     /// </summary>
     public static class RunSnapshot
     {
-        const string Version = "v3"; // v2 (no revive / free reroll) and v1 (no kills/leaks/summary) still load
+        const string Version = "v4"; // v3 (no kit, level-1 cards), v2 (no revive / free reroll) and v1 (no kills/leaks/summary) still load
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         /// <summary>The run as text, or null when it is not preparing (battle, victory, defeat).</summary>
@@ -42,10 +44,11 @@ namespace DoggoToss.Core
                 return $"{s},{i.Uid},{i.Def.Id},{i.Level},{i.Invested}";
             })));
             sb.Append('|');
-            sb.Append(string.Join(";", flow.Shop.Cards.Select(c => $"{c.Item?.Id},{(c.Sold ? 1 : 0)}")));
+            sb.Append(string.Join(";", flow.Shop.Cards.Select(c => $"{c.Item?.Id},{(c.Sold ? 1 : 0)},{c.Level}")));
             sb.Append('|').Append(flow.Kills).Append('|').Append(flow.Leaks).Append('|');
             if (flow.LastSummary is WaveSummary w) sb.Append(w.Wave).Append(',').Append(w.Reward).Append(',').Append(w.Penalty);
             sb.Append('|').Append(flow.Revived ? 1 : 0).Append('|').Append(flow.Shop.FreeRerollUsed ? 1 : 0);
+            sb.Append('|').Append(flow.KitPending ? -1 : flow.KitIndex); // M44 v4: −1 = still choosing (or level 1)
             return sb.ToString();
         }
 
@@ -87,7 +90,7 @@ namespace DoggoToss.Core
             inBattle = false;
             if (string.IsNullOrEmpty(data)) return null;
             var f = data.Split('|');
-            int fields = f[0] == Version ? 18 : f[0] == "v2" ? 16 : f[0] == "v1" ? 13 : -1;
+            int fields = f[0] == Version ? 19 : f[0] == "v3" ? 18 : f[0] == "v2" ? 16 : f[0] == "v1" ? 13 : -1;
             if (fields < 0) return null;
             bool lost = false;
             if (f.Length == fields + 1 && f[fields] == "B") inBattle = true;
@@ -100,7 +103,7 @@ namespace DoggoToss.Core
             uint seed = uint.Parse(f[5], Inv);
             int nextUid = int.Parse(f[6], Inv), shopWave = int.Parse(f[7], Inv), rerolls = int.Parse(f[8], Inv);
             uint rng = uint.Parse(f[9], Inv);
-            if (wave < 1 || wave > b.Combat.RunWaveCount || hp < 1 || coins < 0 || rerolls < 0 || shopWave != wave) return null;
+            if (wave < 1 || wave > b.Combat.RunWaveCount || hp < 1 || coins < 0 || rerolls < 0 || shopWave != wave && shopWave != 0) return null; // 0: a shop not opened yet (M44 kit pending)
 
             var run = new RunState(b) { Coins = coins };
             if (hp > run.MaxHp) return null;
@@ -128,20 +131,35 @@ namespace DoggoToss.Core
             if (nextUid <= maxUid) return null;
             run.NextUid = nextUid;
 
+            bool v4 = fields == 19;
             var cards = Entries(f[12]).ToArray();
             if (cards.Length != b.Shop.CardCount) return null;
             var items = new ItemDef[cards.Length];
+            var levels = new int[cards.Length];
             var sold = new bool[cards.Length];
             for (int i = 0; i < cards.Length; i++)
             {
-                if (cards[i].Length != 2) return null;
-                items[i] = b.Item(cards[i][0]);
+                if (cards[i].Length != (v4 ? 3 : 2)) return null;
+                items[i] = cards[i][0].Length == 0 && v4 ? null : b.Item(cards[i][0]);
                 sold[i] = cards[i][1] == "1";
+                levels[i] = v4 ? int.Parse(cards[i][2], Inv) : 1;
+                if (levels[i] < 1 || levels[i] > 2) return null;
             }
 
+            // M44: the start kit — v4 saves it (−1 = still choosing); older saves on levels 2–5 played the GD start (Classic).
+            int kit = v4 ? int.Parse(f[18], Inv) : b.StartKits == null ? -1 : b.StartKits.Count - 1;
+            bool pending = b.StartKits != null && kit == -1;
+            if (b.StartKits == null ? kit != -1 : kit < -1 || kit >= b.StartKits.Count) return null;
+            if (pending
+                    ? wave != 1 || shopWave != 0 || rerolls != 0 || run.Bag.Items.Any() || run.Stash.Items.Any() || items.Any(i => i != null) || lost || inBattle
+                    : shopWave != wave || items.Any(i => i == null))
+                return null;
+
             var flow = RunFlow.Resume(b, seed, run, wave);
-            flow.Shop.Restore(wave, rerolls, items, sold, rng);
-            if (fields == 18)
+            flow.KitIndex = pending ? -1 : kit;
+            flow.KitPending = pending;
+            flow.Shop.Restore(shopWave, rerolls, items, levels, sold, rng);
+            if (fields >= 18)
             {
                 if (f[16] != "0" && f[16] != "1" || f[17] != "0" && f[17] != "1") return null;
                 flow.Revived = f[16] == "1";
