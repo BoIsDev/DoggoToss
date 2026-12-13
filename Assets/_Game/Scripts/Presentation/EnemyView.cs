@@ -76,6 +76,20 @@ namespace DoggoToss.Presentation
         bool _framed;
         public int BatFrame { get; private set; } = -1;
 
+        // M46: every other enemy walks frame by frame on its gait clock and attacks when it reaches Doggo.
+        bool _walker;
+        char _code;
+        int _walkCount;
+        float _attackLeft;
+        /// <summary>The walk/attack frame shown (walk frames, then the attack); -1 for an enemy without frames.</summary>
+        public int Frame { get; private set; } = -1;
+        public bool Walker => _walker;
+        public bool Attacking => _attackLeft > 0f;
+        /// <summary>Set when this enemy got through to Doggo: it attacks before it goes.</summary>
+        public bool Leaked { get; set; }
+        /// <summary>Still playing its death pop or its attack: the pool takes it back after.</summary>
+        public bool Busy => Dying || Attacking;
+
         // M45: the enemy's own gait clock (sim seconds × speed: stops while tied, slows while slowed) and its pose now.
         int _gaitId = -1;
         float _gaitClock, _gaitSim;
@@ -97,7 +111,8 @@ namespace DoggoToss.Presentation
             }
             _gaitClock += Mathf.Max(0f, simTime - _gaitSim) * speed;
             _gaitSim = simTime;
-            _pose = Juice.ReduceMotion ? EnemyGait.Pose.Rest : EnemyGait.For(e.Def.Code, _gaitClock);
+            // M46: frames carry a walker's motion; the old squash and sway stay for anything without frames.
+            _pose = Juice.ReduceMotion || KitArt.HasEnemyFrames(e.Def.Code) ? EnemyGait.Pose.Rest : EnemyGait.For(e.Def.Code, _gaitClock);
             return _pose;
         }
 
@@ -130,14 +145,25 @@ namespace DoggoToss.Presentation
                 // Mirrored, the body sits at 1-X1 .. 1-X0 of the picture: stretch the picture so that span fills the rect.
                 float span = KitArt.BatBodyX1 - KitArt.BatBodyX0, w = 1f / span, x0 = -(1f - KitArt.BatBodyX1) * w;
                 // No array here: this runs on every spawn, and battles must not allocate (player GC gate, M39 review).
-                var lo = _framed ? new Vector2(x0, 0f) : Vector2.zero;
-                var hi = _framed ? new Vector2(x0 + w, 1f) : Vector2.one;
+                // M46: the bat's box got taller (its new wings beat far up and down); the rect reaches half a body above
+                // and below so the picture is still fitted by its width, about the same centre.
+                var lo = _framed ? new Vector2(x0, -0.5f) : Vector2.zero;
+                var hi = _framed ? new Vector2(x0 + w, 1.5f) : Vector2.one;
                 _body.rectTransform.anchorMin = lo; _body.rectTransform.anchorMax = hi;
                 _flash.rectTransform.anchorMin = lo; _flash.rectTransform.anchorMax = hi;
                 // M45: gaits squash and sway about the feet (the bat keeps its centre: its frames carry the motion).
                 var pivot = _framed ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 0.05f);
                 _body.rectTransform.pivot = pivot; _flash.rectTransform.pivot = pivot;
+                _code = e.Def.Code;
+                _attackLeft = 0f;
+                Leaked = false;
+                Frame = -1;
+                _walker = !_framed && KitArt.HasEnemyFrames(_code) && KitArt.Enemy(_code) != null;
+                _walkCount = _walker ? KitArt.WalkFrameCount(_code) : 0;
+                if (_walker) FitFrames();
             }
+            if (_walker && !Attacking)
+                SetFrame(EnemyGait.WalkFrame(_code, _gaitClock, _walkCount));
             if (_framed)
             {
                 int f = KitArt.BatFrameIndex(e.Dash, simTime, phaseStart, e.Id);
@@ -176,6 +202,55 @@ namespace DoggoToss.Presentation
             }
             float ic = Mathf.Max(32f, size * 0.3f);
             UiFactory.Place((RectTransform)_statusIcon.transform, (size - ic) / 2f, size * 0.05f - bh - 8f - ic, ic, ic);
+        }
+
+        /// <summary>
+        /// M46: the frame box is laid over the rect so the walking body stands where, and as big as, the enemy's single
+        /// picture would (that picture is drawn aspect-fit in the rect): body centre on the middle, ground line on its
+        /// bottom. The frames look right, so they are mirrored to face Doggo; squash and flip pivot on the feet.
+        /// </summary>
+        void FitFrames()
+        {
+            KitArt.TryFrameBox(_code, out var b);
+            var pic = KitArt.Enemy(_code).rect;
+            float aspect = pic.width / pic.height;
+            float sw = aspect >= 1f ? 1f : aspect, sh = aspect >= 1f ? 1f / aspect : 1f, bottom = (1f - sh) / 2f;
+            float hw = (float)b.H / b.W;
+            float wf = Mathf.Min(sw / b.BodyW, sh / (b.BodyH * hw)), hf = wf * hw;
+            float x0 = 0.5f - b.CenterX * wf, y0 = bottom - (1f - b.Ground) * hf;
+            var lo = new Vector2(x0, y0);
+            var hi = new Vector2(x0 + wf, y0 + hf);
+            _body.rectTransform.anchorMin = lo; _body.rectTransform.anchorMax = hi;
+            _flash.rectTransform.anchorMin = lo; _flash.rectTransform.anchorMax = hi;
+            var pivot = new Vector2(b.CenterX, 1f - b.Ground);
+            _body.rectTransform.pivot = pivot; _flash.rectTransform.pivot = pivot;
+            _nativeFacing = 1;
+            _face = -1f;
+            ApplyHit(0f);
+        }
+
+        void SetFrame(int i)
+        {
+            if (i == Frame) return;
+            Frame = i;
+            _body.sprite = KitArt.EnemyFrame(_code, i);
+            _flash.sprite = KitArt.EnemyFrameFlash(_code, i);
+        }
+
+        /// <summary>
+        /// M46: an enemy that reached Doggo plays its attack (4 frames) where it stands, then goes. False when there is
+        /// nothing to play (no frames, Reduce Motion, already gone).
+        /// </summary>
+        public bool AttackHere()
+        {
+            if (!_walker || Juice.ReduceMotion || !gameObject.activeSelf || Dying) return false;
+            _overhead.gameObject.SetActive(false);
+            _rim.color = Color.clear;
+            _hitLeft = 0f;
+            ApplyHit(0f);
+            _attackLeft = KitArt.AttackFrames * KitArt.AttackFrameTime;
+            SetFrame(_walkCount);
+            return true;
         }
 
         public RectTransform HpBar => (RectTransform)_hpFill.parent;
@@ -273,6 +348,13 @@ namespace DoggoToss.Presentation
                 _hitLeft = Mathf.Max(0f, _hitLeft - dt);
                 ApplyHit(_hitLeft / HitTime);
             }
+            if (_attackLeft > 0f)
+            {
+                // At most one attack frame per drawn frame: a hitch never skips the strike.
+                _attackLeft = Mathf.Max(0f, _attackLeft - Mathf.Min(dt, KitArt.AttackFrameTime));
+                float done = KitArt.AttackFrames * KitArt.AttackFrameTime - _attackLeft;
+                SetFrame(_walkCount + Mathf.Min(KitArt.AttackFrames - 1, (int)(done / KitArt.AttackFrameTime)));
+            }
             if (_dieLeft > 0f)
             {
                 _dieLeft = Mathf.Max(0f, _dieLeft - dt);
@@ -299,8 +381,9 @@ namespace DoggoToss.Presentation
             EnemyId = -1;
             _gaitId = -1;
             _pose = EnemyGait.Pose.Rest;
-            _dieLeft = _hitLeft = 0f;
+            _dieLeft = _hitLeft = _attackLeft = 0f;
             Killed = false;
+            Leaked = false;
             Rect.localScale = Vector3.one;
             gameObject.SetActive(false);
             if (_overhead != null) _overhead.gameObject.SetActive(false);

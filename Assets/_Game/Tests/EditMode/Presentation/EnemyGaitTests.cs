@@ -78,5 +78,25 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(EnemyGait.KindOf('p'), Is.EqualTo(EnemyGait.KindOf('P')), "split slimes move like their parent");
             Assert.That(EnemyGait.KindOf('m'), Is.EqualTo(EnemyGait.KindOf('M')), "summoned monkeys too");
         }
+
+        [Test]
+        public void WalkFrame_OneLoopPerGaitCycle()
+        {
+            foreach (int walk in new[] { 6, 12 }) // most enemies walk in 6 frames, the chicken and the monkey in 12
+            foreach (char c in Animated)
+            {
+                float period = 1f / EnemyGait.Rate(EnemyGait.KindOf(c));
+                for (int k = 0; k < walk; k++)
+                {
+                    float mid = period * (k + 0.5f) / walk;
+                    Assert.That(EnemyGait.WalkFrame(c, mid, walk), Is.EqualTo(k), $"{c} frame {k}");
+                    Assert.That(EnemyGait.WalkFrame(c, mid + 2f * period, walk), Is.EqualTo(k), $"{c} loops");
+                }
+            }
+            Assert.That(EnemyGait.WalkFrame('B', 0f, 6), Is.Zero);
+            Assert.That(EnemyGait.WalkFrame('B', -1f, 6), Is.Zero, "a clock before the start stands on frame 0");
+            float turtle = 1f / EnemyGait.Rate(EnemyGait.Kind.Turtle), chicken = 1f / EnemyGait.Rate(EnemyGait.Kind.Chicken);
+            Assert.That(turtle / 6, Is.GreaterThan(chicken / 6), "the turtle steps slowest");
+        }
     }
 }
