@@ -27,11 +27,15 @@ namespace DoggoToss.Core
         internal void NotifyChanged() => Changed?.Invoke();
 
         /// <summary>Puts a new level-1 item in the first free stash slot without charging coins. Null when full.</summary>
-        public ItemInstance AddToStash(ItemDef def)
+        public ItemInstance AddToStash(ItemDef def) => AddToStash(def, 1, def.Price);
+
+        /// <summary>M44: a bought level-n card — the item keeps what was paid as its invested coins (sell refund).</summary>
+        public ItemInstance AddToStash(ItemDef def, int level, int invested)
         {
             int slot = _run.Stash.FirstEmpty();
             if (slot < 0) return null;
-            var item = _run.CreateItem(def);
+            var item = _run.CreateItem(def, level);
+            item.Invested = invested;
             _run.Stash.Put(slot, item);
             Changed?.Invoke();
             return item;
