@@ -90,7 +90,8 @@ namespace DoggoToss.Presentation
             _shop = shop;
             _shopCard = card;
             var item = shop.Cards[card].Item;
-            _text.text = Describe(item, 1, null, null);
+            if (item == null) return; // M44: no shop yet (the kit is being chosen)
+            _text.text = Describe(item, shop.Cards[card].Level, null, null); // M44: a level-2 deal shows its level-2 stats
             Fit();
             _error.text = "";
             BuyButton.gameObject.SetActive(false); // M7c: info only — tapping the card buys
@@ -101,7 +102,7 @@ namespace DoggoToss.Presentation
         void RefreshBuy()
         {
             var card = _shop.Cards[_shopCard];
-            _buyLabel.text = card.Sold ? "Sold" : $"Buy {card.Item.Price}";
+            _buyLabel.text = card.Sold ? "Sold" : $"Buy {card.Price}";
             BuyButton.interactable = true; // errors are explained in place rather than silently disabled
         }
 

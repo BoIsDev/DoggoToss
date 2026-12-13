@@ -154,7 +154,7 @@ namespace DoggoToss.Tests.PlayMode
             for (int c = 0; c < Flow.Shop.Cards.Count; c++)
             {
                 var card = Flow.Shop.Cards[c];
-                if (card.Sold || card.Item.Price > run.Coins) continue;
+                if (card.Sold || card.Price > run.Coins) continue;
                 var def = card.Item;
                 int score = 0;
                 if (Flow.NeedsAntiAirWarning && def.Targets == TargetMask.GroundAndAir) score = 100;

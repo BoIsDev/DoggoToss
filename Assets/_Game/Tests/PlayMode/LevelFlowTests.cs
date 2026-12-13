@@ -74,6 +74,7 @@ namespace DoggoToss.Tests.PlayMode
             _run.Result.PlayAgain.onClick.Invoke();
             yield return null;
             Assert.That(_boot.Level, Is.EqualTo(2));
+            KitPopupTests.PickKit(); // M44: the kit first, then the wave preview
             Assert.That(_boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare));
             Assert.That(_screen.Hud.LevelLabel, Is.EqualTo("LEVEL 2"));
             Assert.That(_boot.Flow.Balance.Waves.Select(w => w.SpawnCodes), Is.EqualTo(Levels.Build(GdV1.Build(), 2).Waves.Select(w => w.SpawnCodes)));
@@ -109,6 +110,7 @@ namespace DoggoToss.Tests.PlayMode
             _boot.Settings.Unlock(Levels.Count);
             _boot.PlayLevel(Levels.Count);
             yield return null;
+            KitPopupTests.PickKit();
             yield return Finish(won: true);
             Assert.That(_run.Result.PlayAgainLabel, Is.EqualTo("PLAY AGAIN"));
             Assert.That(_run.Result.FooterText, Does.Not.Contain("UNLOCKED"));
@@ -251,6 +253,7 @@ namespace DoggoToss.Tests.PlayMode
             _boot.Settings.TutorialDone = true;
             _boot.PlayLevel(2);
             yield return null;
+            KitPopupTests.PickKit();
             yield return FoldPreview(run);
             StringAssert.Contains(Levels.Twist(2), run.LevelBanner.Caption);
             Assert.That(run.LevelBanner.TextHeight, Is.LessThanOrEqualTo(run.LevelBanner.Box.rect.height - 8f), "three lines inside the ribbon");
