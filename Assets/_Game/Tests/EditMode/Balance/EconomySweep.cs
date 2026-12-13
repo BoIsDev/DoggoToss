@@ -37,9 +37,10 @@ namespace DoggoToss.Tests.Balance
     /// <summary>BuyerBot's run, also noting the most coins left unspent going into a battle.</summary>
     static class EconomyBot
     {
-        public static (bool won, int reached, int maxUnspent) Play(BalanceDef b, uint seed, bool buy)
+        public static (bool won, int reached, int maxUnspent) Play(BalanceDef b, uint seed, bool buy, int kit = BuyerBot.ClassicKit)
         {
             var flow = new RunFlow(b, seed);
+            BuyerBot.ChooseKit(flow, kit);
             int unspent = 0;
             while (flow.Phase == RunPhase.Prepare)
             {

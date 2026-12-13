@@ -35,9 +35,30 @@ namespace DoggoToss.Core
 
         public event Action PhaseChanged;
 
-        public RunFlow(BalanceDef balance, uint runSeed) : this(balance, runSeed, RunFactory.NewRun(balance), 1)
+        public RunFlow(BalanceDef balance, uint runSeed)
+            : this(balance, runSeed, balance.StartKits == null ? RunFactory.NewRun(balance) : RunFactory.Empty(balance), 1)
         {
-            Shop.Open(1, firstShop: true);
+            // M44: levels 2–5 wait for a start kit (ChooseKit opens the shop); level 1 starts as the GD says.
+            if (balance.StartKits == null) Shop.Open(1, firstShop: true);
+            else KitPending = true;
+        }
+
+        /// <summary>M44: the run waits for its start kit (levels 2–5, before anything else happens).</summary>
+        public bool KitPending { get; internal set; }
+        /// <summary>M44: the chosen kit's index in <see cref="BalanceDef.StartKits"/>; −1 while pending and on level 1.</summary>
+        public int KitIndex { get; internal set; } = -1;
+
+        /// <summary>M44: once per run, while pending — places the kit and opens the wave-1 shop.</summary>
+        public bool ChooseKit(int index)
+        {
+            var kits = _balance.StartKits;
+            if (!KitPending || kits == null || index < 0 || index >= kits.Count) return false;
+            RunFactory.ApplyKit(Run, kits[index]);
+            KitIndex = index;
+            KitPending = false;
+            Inventory.NotifyChanged();
+            Shop.Open(1, firstShop: false);
+            return true;
         }
 
         /// <summary>M15 run save: a run put back at the Prepare of <paramref name="wave"/> (the caller restores the shop).</summary>
@@ -55,7 +76,7 @@ namespace DoggoToss.Core
 
         internal uint RunSeed => _runSeed;
 
-        public bool CanStartBattle => Phase == RunPhase.Prepare && Inventory.HasAttackItemInBag();
+        public bool CanStartBattle => Phase == RunPhase.Prepare && !KitPending && Inventory.HasAttackItemInBag();
 
         public bool StartBattle()
         {

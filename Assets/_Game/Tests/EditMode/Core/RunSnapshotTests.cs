@@ -35,6 +35,7 @@ namespace DoggoToss.Tests.Core
         public void RoundTrip_AfterBuyRerollAndMoves_IsIdentical()
         {
             var f = new RunFlow(ForLevel(2), 777);
+            Assert.That(f.ChooseKit(2), Is.True, "M44: the Classic kit (the GD start)");
             Assert.That(f.Shop.Buy(0), Is.EqualTo(ShopResult.Ok));
             f.Shop.Reroll();
             var water = f.Run.Stash.Get(0);

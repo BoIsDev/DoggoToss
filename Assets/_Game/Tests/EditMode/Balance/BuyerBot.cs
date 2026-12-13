@@ -11,8 +11,17 @@ namespace DoggoToss.Tests.Balance
     /// </summary>
     static class BuyerBot
     {
+        /// <summary>M44: the Classic kit (the GD start) unless a test picks another; level 1 has none to pick.</summary>
+        public const int ClassicKit = 2;
+
+        public static void ChooseKit(RunFlow flow, int kit = ClassicKit)
+        {
+            if (flow.KitPending) flow.ChooseKit(kit);
+        }
+
         public static void Prepare(RunFlow flow)
         {
+            ChooseKit(flow);
             bool rerolled = false;
             while (true)
             {
@@ -29,9 +38,10 @@ namespace DoggoToss.Tests.Balance
             Tidy(flow);
         }
 
-        public static (bool won, int reached, string log) PlayRun(BalanceDef b, uint seed, bool buy)
+        public static (bool won, int reached, string log) PlayRun(BalanceDef b, uint seed, bool buy, int kit = ClassicKit)
         {
             var flow = new RunFlow(b, seed);
+            ChooseKit(flow, kit);
             var log = new StringBuilder();
             while (flow.Phase == RunPhase.Prepare)
             {

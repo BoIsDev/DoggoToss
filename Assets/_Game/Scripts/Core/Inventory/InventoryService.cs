@@ -23,6 +23,9 @@ namespace DoggoToss.Core
             return item == null ? 0 : (int)Math.Floor(item.Invested * (double)_run.Balance.Economy.SellRatio);
         }
 
+        /// <summary>M44: the run's items changed from outside (a start kit was placed).</summary>
+        internal void NotifyChanged() => Changed?.Invoke();
+
         /// <summary>Puts a new level-1 item in the first free stash slot without charging coins. Null when full.</summary>
         public ItemInstance AddToStash(ItemDef def)
         {
