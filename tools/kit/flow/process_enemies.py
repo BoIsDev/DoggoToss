@@ -39,11 +39,11 @@ ENEMIES = [
     ("B", "slime-blue", "slime-blue-a", (6, 4), 0.45),
     ("R", "slime-red", "slime-red-a", (6, 4), 0.45),
     ("P", "slime-purple", "slime-purple-a", (6, 4), 0.45),
-    ("M", "monkey", {"walk": "monkey8-a", "walk_rows": (4, 4), "ib": ["monkey8ib-a", "monkey8ib-b"], "attack": "monkey12-a"}, (6, 6, 4), 1.0),
-    ("C", "chicken", {"walk": "chicken8-a", "walk_rows": (4, 4), "ib": ["chicken8ib-a", "chicken8ib-b"], "attack": "chicken12-a"}, (6, 6, 4), 1.0),
-    ("Q", "raccoon", {"walk": "raccoon8-a", "walk_rows": (4, 4), "attack": "raccoon-a"}, (6, 4), 1.0),
+    ("M", "monkey", {"walk": "monkey16-b", "walk_rows": (4, 4, 4, 4), "even": 24, "attack": "monkey12-a"}, (6, 6, 4), 1.0),
+    ("C", "chicken", {"walk": "chicken8-a", "walk_rows": (4, 4), "ib": ["chicken8ib-a", "chicken8ib-b"], "even": 24, "attack": "chicken12-a"}, (6, 6, 4), 1.0),
+    ("Q", "raccoon", {"walk": "raccoon16-a", "walk_rows": (4, 4, 4, 4), "even": 24, "attack": "raccoon-a"}, (6, 4), 1.0),
     ("O", "boar", {"walk": "boar8-a", "walk_rows": (4, 4), "attack": "boar-a"}, (6, 4), 1.0),
-    ("T", "turtle", {"walk": "turtle8-a", "walk_rows": (4, 4), "ib": ["turtle8ib-a", "turtle8ib-b"], "attack": "turtle-a"}, (6, 4), 1.0),
+    ("T", "turtle", {"walk": "turtle8-a", "walk_rows": (4, 4), "ib": ["turtle8ib-a", "turtle8ib-b"], "even": 24, "attack": "turtle-a"}, (6, 4), 1.0),
     ("K", "gorilla", {"walk": "king8-a", "walk_rows": (4, 4), "attack": "king-a"}, (6, 4), 1.0),
     ("F", "fish", "fish-a", (6, 4), 1.0),
     ("I", "ice-cube", "ice-a", (6, 4), 1.0),
@@ -261,6 +261,37 @@ def with_inbetweens(walk, ib_takes, rows, hop, code):
     return out
 
 
+def even_walk(walk, slots, bob):
+    """
+    M46c (user: the two-legged ones limped). Flow's poses are not evenly spaced: a near-copy sits next to a big jump,
+    and the body drops sharply on the down pose. So: (1) time the poses by how far the feet move to the next one,
+    laid out on `slots` equal slots (a near-copy gets no slot, a big change holds longer), so the feet move at an even
+    pace; (2) ease the body's bob to two even dips per stride, at most `bob` of its height up or down.
+    """
+    walk = [f for i, f in enumerate(walk) if i == 0 or f is not walk[i - 1]]
+    height = body_height(walk)
+    legs = [leg_mask(f, height) for f in walk]
+    n = len(walk)
+    step = np.array([max(1e-3, leg_distance(legs[i], legs[(i + 1) % n])) for i in range(n)])
+    start = np.r_[0.0, np.cumsum(step)[:-1]] / step.sum()      # where each pose starts on the stride, 0..1
+    # The bob: the body top over the ground line, fitted with two even dips per stride, the dip capped.
+    lift = np.array([f["ground"] - f["body"][1] for f in walk], dtype=np.float64)
+    phase = start + step / step.sum() / 2
+    basis = np.c_[np.ones(n), np.cos(4 * np.pi * phase), np.sin(4 * np.pi * phase)]
+    c = np.linalg.lstsq(basis, lift, rcond=None)[0]
+    amp = float(np.hypot(c[1], c[2]))
+    if amp > bob * height:
+        c[1:] *= bob * height / amp
+    target = basis @ c
+    for f, have, want in zip(walk, lift, target):
+        f["ground"] += want - have                            # raise or lower the whole pose onto the eased bob
+    out = [walk[int(np.searchsorted(start, k / slots, side="right")) - 1] for k in range(slots)]
+    print("%s walk: %d poses on %d slots, bob %.1f%% -> %.1f%% of its height" % (
+        walk[0].get("code", "?"), n, slots, (lift.max() - lift.min()) / height * 100,
+        (target.max() - target.min()) / height * 100), file=sys.stderr)
+    return out
+
+
 def process(code, file, take, counts, hop):
     if isinstance(take, dict):
         # M46 second playtest (user: the walk only stepped one leg, then repeated): a full stride from its own sheet,
@@ -268,11 +299,17 @@ def process(code, file, take, counts, hop):
         # (a four-legged animal moves its diagonal pairs the same way). The attack stays the first sheet's bottom row.
         base = sheet_frames(take["attack"], counts, hop)
         attack = [f for f in base if f["row"] == len(counts) - 1]
-        walk_rows = 1 if "ib" in take else len(take["walk_rows"])
+        walk_rows = 1 if "ib" in take or "even" in take else len(take["walk_rows"])
         # Same body size as the first sheet's walk (the attack poses crouch and stretch, so they would shrink it).
         frames = sheet_frames_at(take["walk"], take["walk_rows"], hop, body_height([f for f in base if f["row"] == 0]))
         if "ib" in take:
             frames = with_inbetweens(frames, take["ib"], take["walk_rows"], hop, code)
+        if "even" in take:
+            for f in frames:
+                f["code"] = code
+            frames = even_walk(frames, take["even"], take.get("bob", 0.03))
+            for f in frames:
+                f["row"] = 0
         for f in attack:
             f["row"] = walk_rows
         frames += attack

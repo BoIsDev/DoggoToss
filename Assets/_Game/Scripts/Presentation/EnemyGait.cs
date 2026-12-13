@@ -60,8 +60,9 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>
-        /// M46c (user: the chicken, the monkey and the turtle stepped too fast and jerky; the bat's pace is right): seconds
-        /// of gait clock one full left-right stride takes for these, played over 16 frames; 0 = one loop per
+        /// M46c (user: the chicken, the monkey and the turtle stepped too fast and jerky; the bat's pace is right; then: the
+        /// two-legged ones limped): seconds of gait clock one full left-right stride takes for these, played over 24 evenly
+        /// timed slots; 0 = one loop per
         /// <see cref="Rate"/> cycle per step.
         /// </summary>
         public static float StrideSeconds(Kind k)
@@ -70,6 +71,7 @@ namespace DoggoToss.Presentation
             {
                 case Kind.Chicken: return 1.0f;
                 case Kind.Monkey: return 1.1f;
+                case Kind.Raccoon: return 1.1f;
                 case Kind.Turtle: return 2.6f;
                 default: return 0f;
             }

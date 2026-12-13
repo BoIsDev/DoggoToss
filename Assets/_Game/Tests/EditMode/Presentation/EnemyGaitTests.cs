@@ -113,13 +113,13 @@ namespace DoggoToss.Tests.Presentation
         [Test]
         public void WalkFrame_StrideSeconds_SetTheLoop()
         {
-            // M46c (user): the chicken, the monkey and the turtle take a fixed, slower stride, at least as slow as before.
-            foreach (var (code, kind) in new[] { ('C', EnemyGait.Kind.Chicken), ('M', EnemyGait.Kind.Monkey), ('T', EnemyGait.Kind.Turtle) })
+            // M46c (user): the chicken, the monkey, the raccoon and the turtle take a fixed, slower stride, at least as slow as before.
+            foreach (var (code, kind) in new[] { ('C', EnemyGait.Kind.Chicken), ('M', EnemyGait.Kind.Monkey), ('Q', EnemyGait.Kind.Raccoon), ('T', EnemyGait.Kind.Turtle) })
             {
                 float stride = EnemyGait.StrideSeconds(kind);
                 Assert.That(stride, Is.GreaterThanOrEqualTo(2f / EnemyGait.Rate(kind)), $"{kind} slower than its old stride");
-                Assert.That(EnemyGait.WalkFrame(code, stride * 0.49f, 16, 2), Is.EqualTo(7), $"{kind} halfway");
-                Assert.That(EnemyGait.WalkFrame(code, stride * 1.01f, 16, 2), Is.Zero, $"{kind} loops after one stride");
+                Assert.That(EnemyGait.WalkFrame(code, stride * 0.49f, 24, 2), Is.EqualTo(11), $"{kind} halfway");
+                Assert.That(EnemyGait.WalkFrame(code, stride * 1.01f, 24, 2), Is.Zero, $"{kind} loops after one stride");
             }
             Assert.That(EnemyGait.StrideSeconds(EnemyGait.Kind.Boar), Is.Zero, "the others keep their rate");
         }
