@@ -1,0 +1,40 @@
+{
+ "C": {
+  "body_h": 0.95,
+  "body_w": 0.9471,
+  "box": [
+   320,
+   381
+  ],
+  "cx": 0.5418,
+  "fps": 12,
+  "frames": 13,
+  "ground": 0.9889,
+  "loop": [
+   10,
+   23
+  ],
+  "loop_error": 0.0021,
+  "name": "chicken",
+  "take": "chicken-walkvid-a"
+ },
+ "M": {
+  "body_h": 0.9541,
+  "body_w": 0.8734,
+  "box": [
+   320,
+   353
+  ],
+  "cx": 0.569,
+  "fps": 12,
+  "frames": 16,
+  "ground": 0.9898,
+  "loop": [
+   9,
+   25
+  ],
+  "loop_error": 0.0058,
+  "name": "monkey",
+  "take": "monkey-walkvid-a"
+ }
+}

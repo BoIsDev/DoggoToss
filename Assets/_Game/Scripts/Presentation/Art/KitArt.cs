@@ -125,7 +125,7 @@ namespace DoggoToss.Presentation
             new FrameBox('R', 320, 223, 6, 1, 0.5318f, 0.9873f, 0.5598f, 0.6693f),
             new FrameBox('P', 320, 199, 6, 1, 0.5053f, 0.9850f, 0.5315f, 0.7347f),
             new FrameBox('M', 320, 250, 8, 2, 0.5129f, 0.9798f, 0.5675f, 0.9305f),
-            new FrameBox('C', 320, 291, 8, 2, 0.4240f, 0.9820f, 0.6933f, 0.9212f),
+            new FrameBox('C', 320, 284, 13, 1, 0.4241f, 0.9863f, 0.7048f, 0.9475f), // M48: cut from a Flow video (process_walk_videos.py)
             new FrameBox('Q', 320, 221, 8, 2, 0.5366f, 0.9846f, 0.6989f, 0.9411f),
             new FrameBox('O', 320, 249, 8, 2, 0.5539f, 0.9830f, 0.7839f, 0.7053f),
             new FrameBox('T', 320, 188, 8, 2, 0.4523f, 0.9712f, 0.8383f, 0.9227f),

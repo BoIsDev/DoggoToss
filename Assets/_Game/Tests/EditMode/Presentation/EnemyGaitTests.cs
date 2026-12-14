@@ -22,7 +22,7 @@ namespace DoggoToss.Tests.Presentation
         {
             var want = new Dictionary<EnemyGait.Kind, float>
             {
-                { EnemyGait.Kind.Slime, 1.6f }, { EnemyGait.Kind.Monkey, 1.1f }, { EnemyGait.Kind.Chicken, 1.6f },
+                { EnemyGait.Kind.Slime, 1.6f }, { EnemyGait.Kind.Monkey, 1.1f }, { EnemyGait.Kind.Chicken, 0.5769f }, // M48: one 13-frame Flow-video loop at the reviewed 1.25x
                 { EnemyGait.Kind.Raccoon, 1.0f }, { EnemyGait.Kind.Boar, 1.3f }, { EnemyGait.Kind.Turtle, 0.45f },
                 { EnemyGait.Kind.King, 0.5f }, { EnemyGait.Kind.Fish, 1.2f }, { EnemyGait.Kind.Ice, 1.2f },
             };
@@ -78,7 +78,7 @@ namespace DoggoToss.Tests.Presentation
         public void Kinds_LookDifferent()
         {
             // The families must not share one motion: slimes hop and stretch, the ice cube never leaves the ground,
-            // the fish flops hardest, the turtle is the slowest, the chicken the quickest.
+            // the fish flops hardest, the turtle is the slowest.
             var slime = Cycle('B').ToList();
             Assert.That(slime.Max(p => p.ScaleY), Is.GreaterThan(1.05f));
             Assert.That(slime.Min(p => p.ScaleY), Is.LessThan(0.95f));
@@ -87,7 +87,7 @@ namespace DoggoToss.Tests.Presentation
             foreach (char c in "BMCQOTKI") Assert.That(FishTilt('F'), Is.GreaterThan(FishTilt(c)), $"fish flops more than {c}");
             var rates = Animated.Select(c => EnemyGait.Rate(EnemyGait.KindOf(c))).ToList();
             Assert.That(EnemyGait.Rate(EnemyGait.Kind.Turtle), Is.EqualTo(rates.Min()));
-            Assert.That(EnemyGait.Rate(EnemyGait.Kind.Chicken), Is.EqualTo(rates.Max()));
+            // M48: the chicken's rate now loops a 13-frame video walk (two strides), so it no longer ranks with the step rates.
             Assert.That(EnemyGait.KindOf('p'), Is.EqualTo(EnemyGait.KindOf('P')), "split slimes move like their parent");
             Assert.That(EnemyGait.KindOf('m'), Is.EqualTo(EnemyGait.KindOf('M')), "summoned monkeys too");
         }

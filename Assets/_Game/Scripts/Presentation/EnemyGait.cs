@@ -52,7 +52,7 @@ namespace DoggoToss.Presentation
             {
                 case Kind.Slime: return 1.6f;
                 case Kind.Monkey: return 1.1f;
-                case Kind.Chicken: return 1.6f;
+                case Kind.Chicken: return 0.5769f; // M48: 13-frame Flow-video loop, 15 frames/s at 2x (reviewed at 1.25x)
                 case Kind.Raccoon: return 1.0f;
                 case Kind.Boar: return 1.3f;
                 case Kind.Turtle: return 0.45f;
