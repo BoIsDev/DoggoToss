@@ -15,7 +15,8 @@ game here: approved enemies are copied in afterwards.
 
 M48 (user: videos cost credits, images do not): an enemy may instead come from a 4x4 sheet, raw/enemies/<take with
 "grid" for "walkvid">.png, drawn by Flow over the approved monkey's 16 frames (same frame count, same leg and arm
-timing). Its 16 cells are the loop, in reading order; the sheet wins over a clip.
+timing). Its 16 cells are the loop, in reading order. A clip wins over a sheet (user: videos, like the monkey and
+chicken).
 
 Run: <venv>/bin/python tools/kit/flow/process_walk_videos.py [codes...]
 """
@@ -83,7 +84,7 @@ def sources(take):
     """RGB frames (float arrays): the 16 cells of the take's sheet if there is one, else the decoded clip."""
     from PIL import Image
     grid = grid_path(take)
-    if os.path.exists(grid):
+    if os.path.exists(grid) and not os.path.exists(os.path.join(RAW, take + ".mp4")):
         sheet = np.array(Image.open(grid).convert("RGB"), dtype=np.float32)
         sheet[-72:, -72:] = 255  # Flow's sparkle mark sits in the sheet's bottom-right corner, inside the last cell
         return [np.pad(c, ((16, 16), (16, 16), (0, 0)), constant_values=255) for c in split_grid(sheet, 4, 4)], True
@@ -100,7 +101,14 @@ def body_of(alpha):
     sizes = ndimage.sum(solid, lab, range(1, n + 1))
     main = lab == (int(np.argmax(sizes)) + 1)
     near = ndimage.binary_dilation(main, iterations=12)
-    keep = np.isin(lab, np.unique(lab[near & solid]))
+    ids = [i for i in np.unique(lab[near & solid]) if i]
+    # Thin straight strokes (a cell edge carried into a start frame) are not part of the body.
+    for i, sl in enumerate(ndimage.find_objects(lab), 1):
+        if i in ids and i != int(np.argmax(sizes)) + 1:
+            h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+            if max(h, w) > 8 * min(h, w):
+                ids.remove(i)
+    keep = np.isin(lab, ids)
     return keep, main
 
 

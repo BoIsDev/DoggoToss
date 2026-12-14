@@ -55,13 +55,19 @@
 // Current game values (EnemyGait.Rate after M47, KitArt.FrameBoxes walk frames and steps).
 const ENEMIES = [
   { code: "M", label: "Khỉ", name: "monkey", rate: 1.1, frames: 8, steps: 2 },
-  { code: "C", label: "Gà", name: "chicken", rate: 1.6, frames: 8, steps: 2 },
+  { code: "C", label: "Gà", name: "chicken", rate: 0.5769, frames: 13, steps: 1 }, // M48: already in the game
   { code: "Q", label: "Gấu mèo", name: "raccoon", rate: 1.0, frames: 8, steps: 2 },
   { code: "O", label: "Heo rừng", name: "boar", rate: 1.3, frames: 8, steps: 2 },
   { code: "T", label: "Rùa", name: "turtle", rate: 0.45, frames: 8, steps: 2 },
   { code: "K", label: "King", name: "gorilla", rate: 0.5, frames: 8, steps: 2 },
   { code: "F", label: "Cá", name: "fish", rate: 1.2, frames: 6, steps: 1 },
   { code: "I", label: "Đá băng", name: "ice-cube", rate: 1.2, frames: 6, steps: 1 },
+  // Unchanged in M48 (user: show every enemy): the game's own walks, for comparison.
+  { code: "B", label: "Slime xanh (giữ nguyên)", name: "slime-blue", rate: 1.6, frames: 6, steps: 1 },
+  { code: "R", label: "Slime đỏ (giữ nguyên)", name: "slime-red", rate: 1.6, frames: 6, steps: 1 },
+  { code: "P", label: "Slime tím (giữ nguyên)", name: "slime-purple", rate: 1.6, frames: 6, steps: 1 },
+  { code: "A", label: "Dơi (giữ nguyên)", name: "bat", fps: 20, frames: 12,
+    files: ["fly-1", "fly-1b", "fly-2", "fly-2b", "fly-3", "fly-3b", "fly-4", "fly-4b", "fly-5", "fly-5b", "fly-6", "fly-6b"].map(f => "bat-" + f) },
 ];
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 let battle = 2, playing = true, manifest = {}, approvals = {};
@@ -74,7 +80,7 @@ function el(tag, attrs = {}, ...kids) {
   return e;
 }
 
-function oldFps(e) { return battle * e.rate * e.frames / e.steps; }
+function oldFps(e) { return e.fps ? e.fps * battle / 2 : battle * e.rate * e.frames / e.steps; }
 // The new loop is meant to look like the video at 2x; at 1x it plays at half that.
 function newFps(code) { const m = manifest[code]; return m.fps * state[code].speed * battle / 2; }
 
@@ -83,7 +89,7 @@ function card(e) {
   const a = approvals[e.code] || {};
   const s = state[e.code] = { speed: a.speed || 1, oldT: 0, newT: 0, oldI: 0, newI: 0, paused: false };
   const oldImg = el("img", { alt: e.label + " hiện tại" });
-  const oldUrls = Array.from({ length: e.frames }, (_, i) => `/game/${e.name}-walk-${i + 1}.png`);
+  const oldUrls = e.files ? e.files.map(f => `/game/${f}.png`) : Array.from({ length: e.frames }, (_, i) => `/game/${e.name}-walk-${i + 1}.png`);
   oldUrls.forEach(u => (new Image().src = u));
   oldImg.src = oldUrls[0];
   const oldStage = el("div", { class: "stage" }, el("span", { class: "lbl" }, `Hiện tại · ${e.frames} khung`), el("div", { class: "floor" }), oldImg);
@@ -95,7 +101,7 @@ function card(e) {
     strip = el("div", { class: "strip" });
     newUrls.forEach((u, i) => strip.append(el("img", { src: u, title: "khung " + (i + 1), onclick: () => { s.paused = true; s.newI = i; draw(); } })));
   } else {
-    newStage = el("div", { class: "stage" }, el("span", { class: "lbl" }, "Mới"), el("div", { class: "empty" }, "chưa có"));
+    newStage = el("div", { class: "stage" }, el("span", { class: "lbl" }, "Mới"), el("div", { class: "empty" }, e.label.includes("giữ nguyên") ? "không đổi" : "chưa có"));
   }
   const speedSeg = el("span", { class: "seg" });
   SPEEDS.forEach(v => speedSeg.append(el("button", { class: v === s.speed ? "on" : "", onclick: ev => {
@@ -119,7 +125,7 @@ function card(e) {
     root.classList.toggle("approved", st === "approved");
     root.classList.toggle("redo", st === "redo");
     badge.className = "badge " + st;
-    badge.textContent = st === "approved" ? "Đã duyệt" : st === "redo" ? "Làm lại" : "Chưa duyệt";
+    badge.textContent = !m ? "Không đổi" : st === "approved" ? "Đã duyệt" : st === "redo" ? "Làm lại" : "Chưa duyệt";
     summary();
   }
   function draw() {
@@ -153,9 +159,9 @@ function card(e) {
 }
 
 function summary() {
-  const vals = ENEMIES.map(e => (approvals[e.code] || {}).status);
+  const vals = ENEMIES.filter(e => manifest[e.code]).map(e => (approvals[e.code] || {}).status);
   const ok = vals.filter(v => v === "approved").length, redo = vals.filter(v => v === "redo").length;
-  document.getElementById("summary").textContent = `${ok} đã duyệt · ${redo} làm lại · ${ENEMIES.length - ok - redo} chưa duyệt`;
+  document.getElementById("summary").textContent = `${ok} đã duyệt · ${redo} làm lại · ${vals.length - ok - redo} chưa duyệt`;
 }
 
 document.getElementById("battle").onclick = ev => {
