@@ -12,11 +12,11 @@ using UnityEngine.TestTools;
 
 namespace DoggoToss.Tests.PlayMode.Playtest
 {
-    /// <summary>M45/M46: every enemy kind walking (M46: Flow frames), then three attacking Doggo, as a flipbook page. Explicit.</summary>
+    /// <summary>M45/M46/M48: every enemy kind walking (M48: loops cut from Flow videos), then three attacking Doggo, as a flipbook page. Explicit.</summary>
     [Explicit("evidence capture")]
     public class GaitFlipbook
     {
-        const string Dir = "docs/superpowers/evidence/m46";
+        const string Dir = "docs/superpowers/evidence/m48";
         const int Frames = 36, TicksPerFrame = 3, AttackShots = 9; // 20 fps of battle time, 1.8 s; then the attacks
 
         [UnityTest]
@@ -61,7 +61,7 @@ namespace DoggoToss.Tests.PlayMode.Playtest
                     // M46: three walk up to Doggo and attack (the attack plays on real time, so the shots follow it).
                     f.Battle.DebugPlaceEnemy('M', 0.975f, 0);
                     f.Battle.DebugPlaceEnemy('O', 0.975f, 1);
-                    f.Battle.DebugPlaceEnemy('B', 0.975f, 2);
+                    f.Battle.DebugPlaceEnemy('K', 0.975f, 2);
                     for (int k = 0; k < 120 && run.Battle.DyingCount < 3; k++) run.StepTicks(1);
                 }
                 if (n < Frames) for (int k = 0; k < TicksPerFrame; k++) run.StepTicks(1);
@@ -80,7 +80,7 @@ namespace DoggoToss.Tests.PlayMode.Playtest
                 small.Apply();
                 var jpg = small.EncodeToJPG(62);
                 frames.Add(System.Convert.ToBase64String(jpg));
-                if (n % 9 == 0 || n == Frames + 3) File.WriteAllBytes(Path.Combine(Dir, $"frame-{n:00}.jpg"), jpg); // a few stills to look at
+                if (n % 6 == 0 || n >= Frames) File.WriteAllBytes(Path.Combine(Dir, $"frame-{n:00}.jpg"), jpg); // a few stills to look at
 
                 Object.Destroy(small);
                 File.Delete(path);
@@ -89,10 +89,10 @@ namespace DoggoToss.Tests.PlayMode.Playtest
             }
 
             var html = new StringBuilder();
-            html.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>M46 enemy frames</title><style>")
+            html.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>M48 enemy frames</title><style>")
                 .Append("body{margin:0;background:#1d2a1d;color:#f3ead8;font-family:sans-serif;text-align:center}")
                 .Append("img{max-width:100%;height:auto;border-radius:12px;margin-top:12px}p{margin:8px}</style></head><body>")
-                .Append("<p>M46 — every enemy walks frame by frame (Google Flow art), then three attack Doggo</p><img id=\"f\"><p id=\"n\"></p><script>const F=[");
+                .Append("<p>M48 — every enemy walks in its loop cut from a Flow video, then three attack Doggo</p><img id=\"f\"><p id=\"n\"></p><script>const F=[");
             html.Append(string.Join(",", frames.Select(b => "\"data:image/jpeg;base64," + b + "\"")));
             html.Append("];let i=0;const im=document.getElementById('f'),n=document.getElementById('n');")
                 .Append("setInterval(()=>{im.src=F[i];n.textContent=(i+1)+' / '+F.length;i=(i+1)%F.length},50);</script></body></html>");

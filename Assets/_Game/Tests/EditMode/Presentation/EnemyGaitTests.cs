@@ -22,9 +22,11 @@ namespace DoggoToss.Tests.Presentation
         {
             var want = new Dictionary<EnemyGait.Kind, float>
             {
-                { EnemyGait.Kind.Slime, 1.6f }, { EnemyGait.Kind.Monkey, 1.1f }, { EnemyGait.Kind.Chicken, 0.5769f }, // M48: one 13-frame Flow-video loop at the reviewed 1.25x
-                { EnemyGait.Kind.Raccoon, 1.0f }, { EnemyGait.Kind.Boar, 1.3f }, { EnemyGait.Kind.Turtle, 0.45f },
-                { EnemyGait.Kind.King, 0.5f }, { EnemyGait.Kind.Fish, 1.2f }, { EnemyGait.Kind.Ice, 1.2f },
+                // M48: the walkers with Flow-video loops play them at 12 frames/s x the reviewed speed in a 2x battle
+                // (rate = 12 x speed / (2 x frames)); the raccoon and slimes keep their M47 rates.
+                { EnemyGait.Kind.Slime, 1.6f }, { EnemyGait.Kind.Monkey, 0.4688f }, { EnemyGait.Kind.Chicken, 0.5769f },
+                { EnemyGait.Kind.Raccoon, 1.0f }, { EnemyGait.Kind.Boar, 0.6667f }, { EnemyGait.Kind.Turtle, 0.4286f },
+                { EnemyGait.Kind.King, 0.375f }, { EnemyGait.Kind.Fish, 0.6f }, { EnemyGait.Kind.Ice, 0.75f },
             };
             foreach (var kv in want) Assert.That(EnemyGait.Rate(kv.Key), Is.EqualTo(kv.Value).Within(1e-4f), kv.Key.ToString());
         }
@@ -85,9 +87,7 @@ namespace DoggoToss.Tests.Presentation
             Assert.That(Cycle('I').All(p => p.Bob == 0f), "the ice cube slides");
             float FishTilt(char c) => Cycle(c).Max(p => System.Math.Abs(p.Tilt));
             foreach (char c in "BMCQOTKI") Assert.That(FishTilt('F'), Is.GreaterThan(FishTilt(c)), $"fish flops more than {c}");
-            var rates = Animated.Select(c => EnemyGait.Rate(EnemyGait.KindOf(c))).ToList();
-            Assert.That(EnemyGait.Rate(EnemyGait.Kind.Turtle), Is.EqualTo(rates.Min()));
-            // M48: the chicken's rate now loops a 13-frame video walk (two strides), so it no longer ranks with the step rates.
+            // M48: video walkers' rates loop whole clips of different lengths, so rates no longer rank the gaits.
             Assert.That(EnemyGait.KindOf('p'), Is.EqualTo(EnemyGait.KindOf('P')), "split slimes move like their parent");
             Assert.That(EnemyGait.KindOf('m'), Is.EqualTo(EnemyGait.KindOf('M')), "summoned monkeys too");
         }

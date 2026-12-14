@@ -124,14 +124,14 @@ namespace DoggoToss.Presentation
             new FrameBox('B', 320, 220, 6, 1, 0.4592f, 0.9864f, 0.6023f, 0.7319f),
             new FrameBox('R', 320, 223, 6, 1, 0.5318f, 0.9873f, 0.5598f, 0.6693f),
             new FrameBox('P', 320, 199, 6, 1, 0.5053f, 0.9850f, 0.5315f, 0.7347f),
-            new FrameBox('M', 320, 250, 8, 2, 0.5129f, 0.9798f, 0.5675f, 0.9305f),
+            new FrameBox('M', 320, 245, 16, 1, 0.5142f, 0.9870f, 0.6036f, 0.9487f), // M48: cut from a Flow video (process_walk_videos.py)
             new FrameBox('C', 320, 284, 13, 1, 0.4241f, 0.9863f, 0.7048f, 0.9475f), // M48: cut from a Flow video (process_walk_videos.py)
             new FrameBox('Q', 320, 221, 8, 2, 0.5366f, 0.9846f, 0.6989f, 0.9411f),
-            new FrameBox('O', 320, 249, 8, 2, 0.5539f, 0.9830f, 0.7839f, 0.7053f),
-            new FrameBox('T', 320, 188, 8, 2, 0.4523f, 0.9712f, 0.8383f, 0.9227f),
-            new FrameBox('K', 320, 346, 8, 2, 0.5068f, 0.9881f, 0.7765f, 0.6337f),
-            new FrameBox('F', 320, 300, 6, 1, 0.5227f, 0.9883f, 0.6724f, 0.6774f),
-            new FrameBox('I', 320, 217, 6, 1, 0.4986f, 0.9031f, 0.5497f, 0.6984f),
+            new FrameBox('O', 320, 247, 9, 1, 0.5540f, 0.9845f, 0.7719f, 0.7064f), // M48: cut from a Flow video (process_walk_videos.py)
+            new FrameBox('T', 320, 185, 14, 1, 0.4531f, 0.9818f, 0.8086f, 0.9394f), // M48: cut from a Flow video (process_walk_videos.py)
+            new FrameBox('K', 320, 346, 16, 1, 0.5075f, 0.9894f, 0.6322f, 0.6338f), // M48: cut from a Flow video (process_walk_videos.py)
+            new FrameBox('F', 320, 249, 10, 1, 0.5224f, 0.9859f, 0.7037f, 0.8169f), // M48: cut from a Flow video (process_walk_videos.py)
+            new FrameBox('I', 320, 232, 8, 1, 0.4993f, 0.9068f, 0.6158f, 0.6494f), // M48: cut from a Flow video (process_walk_videos.py)
         };
 
         static readonly Sprite[][] EnemyFrames = new Sprite[128][], EnemyFrameFlashes = new Sprite[128][];

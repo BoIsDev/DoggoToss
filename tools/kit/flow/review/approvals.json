@@ -4,9 +4,34 @@
   "speed": 1.25,
   "status": "approved"
  },
+ "F": {
+  "note": "",
+  "speed": 1,
+  "status": "approved"
+ },
+ "I": {
+  "note": "",
+  "speed": 1,
+  "status": "approved"
+ },
+ "K": {
+  "note": "",
+  "speed": 1,
+  "status": "approved"
+ },
  "M": {
   "note": "",
   "speed": 1.25,
+  "status": "approved"
+ },
+ "O": {
+  "note": "",
+  "speed": 1,
+  "status": "approved"
+ },
+ "T": {
+  "note": "",
+  "speed": 1,
   "status": "approved"
  }
 }

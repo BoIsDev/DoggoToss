@@ -51,14 +51,14 @@ namespace DoggoToss.Presentation
             switch (k)
             {
                 case Kind.Slime: return 1.6f;
-                case Kind.Monkey: return 1.1f;
+                case Kind.Monkey: return 0.4688f; // M48: Flow-video loop, 12 frames/s at 2x
                 case Kind.Chicken: return 0.5769f; // M48: 13-frame Flow-video loop, 15 frames/s at 2x (reviewed at 1.25x)
                 case Kind.Raccoon: return 1.0f;
-                case Kind.Boar: return 1.3f;
-                case Kind.Turtle: return 0.45f;
-                case Kind.King: return 0.5f;
-                case Kind.Fish: return 1.2f;
-                case Kind.Ice: return 1.2f;
+                case Kind.Boar: return 0.6667f; // M48: Flow-video loop, 12 frames/s at 2x
+                case Kind.Turtle: return 0.4286f; // M48: Flow-video loop, 12 frames/s at 2x
+                case Kind.King: return 0.375f; // M48: Flow-video loop, 12 frames/s at 2x
+                case Kind.Fish: return 0.6f; // M48: Flow-video loop, 12 frames/s at 2x
+                case Kind.Ice: return 0.75f; // M48: Flow-video loop, 12 frames/s at 2x
                 default: return 0f;
             }
         }
