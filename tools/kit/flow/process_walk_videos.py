@@ -13,6 +13,10 @@ with the same picture as its first and last frame (so it loops). Per clip:
 Writes review/candidates/<code>/walk-<n>.png and review/manifest.json for review/index.html. Nothing goes into the
 game here: approved enemies are copied in afterwards.
 
+M48 (user: videos cost credits, images do not): an enemy may instead come from a 4x4 sheet, raw/enemies/<take with
+"grid" for "walkvid">.png, drawn by Flow over the approved monkey's 16 frames (same frame count, same leg and arm
+timing). Its 16 cells are the loop, in reading order; the sheet wins over a clip.
+
 Run: <venv>/bin/python tools/kit/flow/process_walk_videos.py [codes...]
 """
 import json
@@ -64,6 +68,28 @@ def decode(take):
     return [os.path.join(out, f) for f in sorted(os.listdir(out)) if f.endswith(".png")]
 
 
+def split_grid(sheet, rows, cols):
+    """The cells of a rows x cols sheet (an H x W x C array), left to right, top to bottom."""
+    h, w = sheet.shape[:2]
+    return [sheet[r * h // rows:(r + 1) * h // rows, c * w // cols:(c + 1) * w // cols]
+            for r in range(rows) for c in range(cols)]
+
+
+def grid_path(take):
+    return os.path.join(RAW, take.replace("walkvid", "grid") + ".png")
+
+
+def sources(take):
+    """RGB frames (float arrays): the 16 cells of the take's sheet if there is one, else the decoded clip."""
+    from PIL import Image
+    grid = grid_path(take)
+    if os.path.exists(grid):
+        sheet = np.array(Image.open(grid).convert("RGB"), dtype=np.float32)
+        sheet[-72:, -72:] = 255  # Flow's sparkle mark sits in the sheet's bottom-right corner, inside the last cell
+        return [np.pad(c, ((16, 16), (16, 16), (0, 0)), constant_values=255) for c in split_grid(sheet, 4, 4)], True
+    return [np.asarray(Image.open(p).convert("RGB"), dtype=np.float32) for p in decode(take)], False
+
+
 def body_of(alpha):
     """The largest blob and every blob touching it (a few px apart), as a mask."""
     from scipy import ndimage
@@ -84,8 +110,8 @@ def process(code):
 
     name, take = CLIPS[code]
     frames = []
-    for path in decode(take):
-        rgb = np.asarray(Image.open(path).convert("RGB"), dtype=np.float32)
+    rgbs, from_grid = sources(take)
+    for rgb in rgbs:
         alpha = cut_background(rgb)
         keep, main = body_of(alpha)
         ys, xs = np.nonzero(main)
@@ -101,7 +127,7 @@ def process(code):
         a = np.roll(f["alpha"], shift, axis=1)
         return np.asarray(Image.fromarray(a.astype(np.uint8)).resize((w // 8, h // 8), Image.BILINEAR), np.float32) / 255
 
-    start, end, err = find_loop([thumb(f) for f in frames])
+    start, end, err = (0, len(frames), 0.0) if from_grid else find_loop([thumb(f) for f in frames])
     loop = frames[start:end]
     floor = max(f["bottom"] for f in loop)
     left = max(f["cx"] - f["box"][0] for f in loop) + 6
@@ -122,7 +148,7 @@ def process(code):
         sx0, sy0, sx1, sy1 = max(0, x0), max(0, y0), min(w, x0 + bw), min(h, y0 + bh)
         canvas[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = layer[sy0:sy1, sx0:sx1]
         Image.fromarray(canvas).resize(size, Image.LANCZOS).save(os.path.join(out, "walk-%d.png" % (i + 1)), optimize=True)
-    entry = {"name": name, "take": take, "frames": len(loop), "box": list(size), "loop": [start, end],
+    entry = {"name": name, "take": take.replace("walkvid", "grid") if from_grid else take, "frames": len(loop), "box": list(size), "loop": [start, end],
              "loop_error": round(err, 4), "fps": FPS,
              "cx": round(left / bw, 4), "ground": round(up / bh, 4),
              "body_w": round(float(np.median([f["body"][0] for f in loop])) / bw, 4),
@@ -197,7 +223,8 @@ def main(codes):
     path = os.path.join(REVIEW, "manifest.json")
     manifest = json.load(open(path)) if os.path.exists(path) else {}
     for code in codes:
-        if not os.path.exists(os.path.join(RAW, CLIPS[code][1] + ".mp4")):
+        take = CLIPS[code][1]
+        if not os.path.exists(os.path.join(RAW, take + ".mp4")) and not os.path.exists(grid_path(take)):
             print("%s: no clip yet" % code)
             continue
         manifest[code] = process(code)

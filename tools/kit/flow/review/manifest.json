@@ -18,6 +18,63 @@
   "name": "chicken",
   "take": "chicken-walkvid-a"
  },
+ "F": {
+  "body_h": 0.8953,
+  "body_w": 0.8526,
+  "box": [
+   320,
+   274
+  ],
+  "cx": 0.5435,
+  "fps": 12,
+  "frames": 16,
+  "ground": 0.9721,
+  "loop": [
+   0,
+   16
+  ],
+  "loop_error": 0.0,
+  "name": "fish",
+  "take": "fish-grid-a"
+ },
+ "I": {
+  "body_h": 0.6845,
+  "body_w": 0.9039,
+  "box": [
+   320,
+   326
+  ],
+  "cx": 0.4918,
+  "fps": 12,
+  "frames": 16,
+  "ground": 0.9742,
+  "loop": [
+   0,
+   16
+  ],
+  "loop_error": 0.0,
+  "name": "ice-cube",
+  "take": "ice-grid-a"
+ },
+ "K": {
+  "body_h": 0.91,
+  "body_w": 0.8522,
+  "box": [
+   320,
+   324
+  ],
+  "cx": 0.5247,
+  "fps": 12,
+  "frames": 16,
+  "ground": 0.976,
+  "loop": [
+   0,
+   16
+  ],
+  "loop_error": 0.0,
+  "name": "gorilla",
+  "take": "king-grid-a"
+ },
  "M": {
   "body_h": 0.9541,
   "body_w": 0.8734,
@@ -36,5 +93,62 @@
   "loop_error": 0.0058,
   "name": "monkey",
   "take": "monkey-walkvid-a"
+ },
+ "O": {
+  "body_h": 0.8817,
+  "body_w": 0.912,
+  "box": [
+   320,
+   238
+  ],
+  "cx": 0.5312,
+  "fps": 12,
+  "frames": 16,
+  "ground": 0.9677,
+  "loop": [
+   0,
+   16
+  ],
+  "loop_error": 0.0,
+  "name": "boar",
+  "take": "boar-grid-a"
+ },
+ "Q": {
+  "body_h": 0.8996,
+  "body_w": 0.894,
+  "box": [
+   320,
+   306
+  ],
+  "cx": 0.5755,
+  "fps": 12,
+  "frames": 16,
+  "ground": 0.9749,
+  "loop": [
+   0,
+   16
+  ],
+  "loop_error": 0.0,
+  "name": "raccoon",
+  "take": "raccoon-grid-a"
+ },
+ "T": {
+  "body_h": 0.8304,
+  "body_w": 0.9215,
+  "box": [
+   320,
+   226
+  ],
+  "cx": 0.4743,
+  "fps": 12,
+  "frames": 16,
+  "ground": 0.9649,
+  "loop": [
+   0,
+   16
+  ],
+  "loop_error": 0.0,
+  "name": "turtle",
+  "take": "turtle-grid-a"
  }
 }
