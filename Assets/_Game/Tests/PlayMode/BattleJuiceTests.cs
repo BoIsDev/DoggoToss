@@ -28,6 +28,24 @@ namespace DoggoToss.Tests.PlayMode
         [TearDown]
         public void TearDown() => Juice.ReduceMotion = false;
 
+        /// <summary>M47 (user): battles run at 2x by default; the dev button cycles 2x, 4x, 1x and back.</summary>
+        [UnityTest]
+        public IEnumerator Battle_StartsAt2x()
+        {
+            Assert.That(_run.Speed, Is.EqualTo(2f), "default");
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            Assert.That(_run.Speed, Is.EqualTo(2f), "battle starts at 2x");
+            var hud = Object.FindFirstObjectByType<HudView>();
+            Assert.That(hud.transform.Find("Speed").GetComponentInChildren<UnityEngine.UI.Text>().text, Is.EqualTo("2x"));
+            hud.SpeedClicked();
+            Assert.That(_run.Speed, Is.EqualTo(4f));
+            hud.SpeedClicked();
+            Assert.That(_run.Speed, Is.EqualTo(1f));
+            hud.SpeedClicked();
+            Assert.That(_run.Speed, Is.EqualTo(2f));
+        }
+
         [UnityTest]
         public IEnumerator HitStop_PausesBriefly_NoStack()
         {

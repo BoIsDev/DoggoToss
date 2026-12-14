@@ -101,7 +101,8 @@ namespace DoggoToss.Presentation
         /// <summary>The fixed painted meadow behind everything (demo: the arena never moves between phases).</summary>
         public ArenaBackground Arena { get; private set; }
         public HudView Hud => _screen.Hud;
-        public float Speed { get; private set; } = 1f;
+        /// <summary>M47 (user): battles run at 2x by default; the dev button cycles 2x → 4x → 1x.</summary>
+        public float Speed { get; private set; } = 2f;
 
         public bool Paused
         {

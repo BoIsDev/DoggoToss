@@ -41,20 +41,24 @@ namespace DoggoToss.Presentation
             }
         }
 
-        /// <summary>Cycles per second of gait-clock time.</summary>
+        /// <summary>
+        /// Cycles per second of gait-clock time. M47 (user): battles run at 2x, where the legged walkers and the fish
+        /// stepped too fast, so they run at about half their M46b rate; the slime is kept, the ice cube hops a little
+        /// slower than the slime.
+        /// </summary>
         public static float Rate(Kind k)
         {
             switch (k)
             {
                 case Kind.Slime: return 1.6f;
-                case Kind.Monkey: return 2.2f;
-                case Kind.Chicken: return 3.2f;
-                case Kind.Raccoon: return 2.0f;
-                case Kind.Boar: return 2.6f;
-                case Kind.Turtle: return 0.9f;
-                case Kind.King: return 1.0f;
-                case Kind.Fish: return 2.4f;
-                case Kind.Ice: return 1.5f;
+                case Kind.Monkey: return 1.1f;
+                case Kind.Chicken: return 1.6f;
+                case Kind.Raccoon: return 1.0f;
+                case Kind.Boar: return 1.3f;
+                case Kind.Turtle: return 0.45f;
+                case Kind.King: return 0.5f;
+                case Kind.Fish: return 1.2f;
+                case Kind.Ice: return 1.2f;
                 default: return 0f;
             }
         }

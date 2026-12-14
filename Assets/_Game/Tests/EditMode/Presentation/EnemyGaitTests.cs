@@ -16,6 +16,19 @@ namespace DoggoToss.Tests.Presentation
             for (int i = 0; i < samples; i++) yield return EnemyGait.For(code, period * i / samples);
         }
 
+        /// <summary>M47 (user): battles run at 2x, so legged walkers and the fish step at about half their M46b rate.</summary>
+        [Test]
+        public void Rates_TunedFor2x()
+        {
+            var want = new Dictionary<EnemyGait.Kind, float>
+            {
+                { EnemyGait.Kind.Slime, 1.6f }, { EnemyGait.Kind.Monkey, 1.1f }, { EnemyGait.Kind.Chicken, 1.6f },
+                { EnemyGait.Kind.Raccoon, 1.0f }, { EnemyGait.Kind.Boar, 1.3f }, { EnemyGait.Kind.Turtle, 0.45f },
+                { EnemyGait.Kind.King, 0.5f }, { EnemyGait.Kind.Fish, 1.2f }, { EnemyGait.Kind.Ice, 1.2f },
+            };
+            foreach (var kv in want) Assert.That(EnemyGait.Rate(kv.Key), Is.EqualTo(kv.Value).Within(1e-4f), kv.Key.ToString());
+        }
+
         [Test]
         public void EveryEnemyButTheBat_Moves()
         {
