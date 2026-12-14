@@ -55,19 +55,14 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SavedRun_ShowsContinue_WithItsWave()
+        public IEnumerator Home_Texts_FitTheirBoxes()
         {
-            var flow = new RunFlow(Levels.Build(GdV1.Build(), 1), 99);
-            flow.StartBattle();
-            for (int i = 0; i < 60 * 180 && flow.Phase == RunPhase.Battle; i++) flow.Tick();
-            Assert.That(flow.Phase, Is.EqualTo(RunPhase.Prepare));
-            PlayerPrefs.SetString(Bootstrap.RunKey, RunSnapshot.Capture(flow, 1));
-            yield return Launch();
-            Assert.That(Home.PlayLabel, Is.EqualTo("CONTINUE"));
-            Assert.That(Home.LevelLabel, Is.EqualTo("LEVEL 1 · BACKYARD · WAVE 2"));
+            // M49: no run comes back from disk any more, so Home opens on PLAY (M25: CONTINUE ran over the ▶).
+            Assert.That(Home.PlayLabel, Is.EqualTo("PLAY"));
             foreach (var t in Home.GetComponentsInChildren<Text>())
                 if (!string.IsNullOrEmpty(t.text))
-                    Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(t.rectTransform.rect.width + 1f), $"'{t.text}' fits (M25: CONTINUE ran over the ▶)");
+                    Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(t.rectTransform.rect.width + 1f), $"'{t.text}' fits");
+            yield return null;
         }
 
         [UnityTest]

@@ -52,9 +52,9 @@ namespace DoggoToss.Presentation
         public Text ThreatText { get; private set; }
         /// <summary>M32 (review): the cream card holding the WAVE badge, the wave summary and the "New: …" line.</summary>
         public Image InfoCard { get; private set; }
-        /// <summary>M32: "No anti-air toy!" on a tag under BATTLE (inside the label it pushed the word to the button's top edge).</summary>
+        /// <summary>M49 (user): "No anti-air toy!" is a red line in the WAVE card (was a tag under BATTLE).</summary>
         public Text AntiAirWarning { get; private set; }
-        Image _warnTag;
+        bool _warnOn;
         /// <summary>Full "Next: Blue Slime ×5, …" list (the screen shows "Wave N" + enemy icons, like the demo).</summary>
         public string PreviewSummary { get; private set; } = "";
         public int PreviewIconCount => WavePanel.SlotCount;
@@ -205,12 +205,16 @@ namespace DoggoToss.Presentation
             int level = boot != null ? boot.Level : 1;
             ClearBanner.Hide();
             if (Tutorial.IsShown) { LevelBanner.Hide(); _bannerText = null; return; } // the first-run tutorial talks first (review M14)
-            _bannerText = $"<size=34>LEVEL {level}</size>\n<size=54>{Levels.Name(level).ToUpperInvariant()}</size>\n<size=26>{Levels.Twist(level)}</size>";
+            _bannerText = LevelBannerText(level);
             LevelBanner.Hide();
             if (!WavePanel.Open && !_flow.KitPending) ShowPendingBanner(); // else it follows the wave popup (review M18)
         }
 
         string _bannerText;
+
+        /// <summary>"LEVEL 3" over "SHELL SHOCK" over the level's twist, as the level banner shows it.</summary>
+        public static string LevelBannerText(int level) =>
+            $"<size=34>LEVEL {level}</size>\n<size=54>{Levels.Name(level).ToUpperInvariant()}</size>\n<size=26>{Levels.Twist(level)}</size>";
 
         /// <summary>
         /// M44: a run on levels 2–5 opens on its kit choice; once chosen, the wave preview opens as for any new wave and
@@ -277,23 +281,23 @@ namespace DoggoToss.Presentation
             SummaryText = UiFactory.Text("WaveSummary", stage, "", 28, TextAnchor.MiddleLeft, new Color32(0x2E, 0x7D, 0x32, 0xFF));
             SummaryText.fontStyle = FontStyle.Bold;
             SummaryText.resizeTextForBestFit = true;
+            SummaryText.verticalOverflow = VerticalWrapMode.Truncate;
             SummaryText.resizeTextMinSize = 16;
             SummaryText.resizeTextMaxSize = 28;
             ThreatText = UiFactory.Text("Threats", stage, "", 24, TextAnchor.MiddleLeft, new Color32(0x7A, 0x3A, 0x10, 0xFF));
             ThreatText.fontStyle = FontStyle.Bold;
             ThreatText.horizontalOverflow = HorizontalWrapMode.Wrap;
             ThreatText.resizeTextForBestFit = true;
+            ThreatText.verticalOverflow = VerticalWrapMode.Truncate; // M49: with Overflow, best fit never shrank it: two lines spilled over the warning
             ThreatText.resizeTextMinSize = 14;
             ThreatText.resizeTextMaxSize = 26;
-            var warnTag = UiFactory.Image("AntiAirTag", stage, new Color32(0xF6, 0xE7, 0xC8, 0xFF));
-            if (card != null) UiSkin.Sliced(warnTag, card, 40f);
-            warnTag.raycastTarget = false;
-            AntiAirWarning = UiFactory.Text("AntiAir", warnTag.transform, "No anti-air toy!", 26, TextAnchor.MiddleCenter, new Color32(0xB0, 0x2A, 0x1A, 0xFF));
+            AntiAirWarning = UiFactory.Text("AntiAir", stage, AntiAirLine, 26, TextAnchor.MiddleLeft, new Color32(0xB0, 0x2A, 0x1A, 0xFF));
             AntiAirWarning.fontStyle = FontStyle.Bold;
-            UiFactory.Stretch(AntiAirWarning.rectTransform);
-            _warnTag = warnTag;
+            AntiAirWarning.resizeTextForBestFit = true; // never past the card's edge
+            AntiAirWarning.verticalOverflow = VerticalWrapMode.Truncate; // best fit only shrinks text that may not overflow
+            AntiAirWarning.resizeTextMinSize = 14;
+            AntiAirWarning.resizeTextMaxSize = 26;
             AntiAirWarning.gameObject.SetActive(false);
-            warnTag.gameObject.SetActive(false);
             Shop = ShopView.Create(stage, _screen);
             _screen.Supplies.PlaceOverlayAbove(Shop.transform);
             Battle = BattleView.Create(stage);
@@ -394,9 +398,8 @@ namespace DoggoToss.Presentation
             if (_flow.Phase == RunPhase.Prepare) ShowPreviewIcons(); // a new width can fit a different number of slots
             float pad = 22f, badge = 196f + 14f;
             UiFactory.Place(InfoCard.rectTransform, m - 6f, l.PreviewY - 6f, size.x - 2 * m + 12f, l.ThreatY + LayoutMath.ThreatHeight + 8f - (l.PreviewY - 6f));
-            UiFactory.Place((RectTransform)ThreatText.transform, m + pad, l.ThreatY, size.x - 2 * m - 2 * pad, LayoutMath.ThreatHeight);
+            PlaceThreatRow(l, size.x);
             UiFactory.Place((RectTransform)SummaryText.transform, m + badge, l.SummaryY, size.x - 2 * m - badge - pad, LayoutMath.SummaryHeight);
-            UiFactory.Place(_warnTag.rectTransform, l.BattleX + l.BattleW * 0.12f, l.BattleY + l.BattleH + 4f, l.BattleW * 0.76f, 58f); // a tag under BATTLE
             Shop.Layout(l.ShopX, l.ShopY, l.ShopW, l.ShopCardSize);
             Battle.Layout(0f, 0f, size.x, l.ArenaHeight);
             ClearBanner.Place(size.x / 2f, BattleView.BannerCenterY, Mathf.Min(size.x * 0.8f, 640f), 110f);
@@ -502,7 +505,7 @@ namespace DoggoToss.Presentation
             ThreatText.gameObject.SetActive(prepare);
             SummaryText.gameObject.SetActive(prepare);
             InfoCard.gameObject.SetActive(prepare);
-            if (!prepare) { AntiAirWarning.gameObject.SetActive(false); _warnTag.gameObject.SetActive(false); } // it stayed up into the battle
+            if (!prepare) { _warnOn = false; AntiAirWarning.gameObject.SetActive(false); } // it stayed up into the battle
             Shop.gameObject.SetActive(prepare);
 
             _resultDelay = 0f;
@@ -595,6 +598,28 @@ namespace DoggoToss.Presentation
             }
         }
 
+        public const string AntiAirLine = "No anti-air toy! Flyers are coming.";
+
+        /// <summary>
+        /// The card's lower row: the "New: …" line, with the red anti-air line above it when the bag cannot hit flyers
+        /// (both shrink to fit: best fit, never past the card).
+        /// </summary>
+        void PlaceThreatRow(PrepareLayout l, float width)
+        {
+            float m = LayoutMath.Margin, pad = 22f, w = width - 2 * m - 2 * pad, h = LayoutMath.ThreatHeight;
+            if (_warnOn && ThreatText.text.Length > 0)
+            {
+                float top = h * 0.4f;
+                UiFactory.Place(AntiAirWarning.rectTransform, m + pad, l.ThreatY, w, top);
+                UiFactory.Place((RectTransform)ThreatText.transform, m + pad, l.ThreatY + top, w, h - top);
+            }
+            else
+            {
+                UiFactory.Place(AntiAirWarning.rectTransform, m + pad, l.ThreatY, w, h);
+                UiFactory.Place((RectTransform)ThreatText.transform, m + pad, l.ThreatY, w, h);
+            }
+        }
+
         void RefreshPrepare()
         {
             if (_flow == null) return;
@@ -610,7 +635,9 @@ namespace DoggoToss.Presentation
             // GD 5.2: warn in place, never block Battle.
             _battleLabel.text = "BATTLE";
             bool warn = _flow.NeedsAntiAirWarning && _flow.Phase == RunPhase.Prepare;
-            if (AntiAirWarning.gameObject.activeSelf != warn) { AntiAirWarning.gameObject.SetActive(warn); _warnTag.gameObject.SetActive(warn); }
+            _warnOn = warn;
+            PlaceThreatRow(_screen.Layout, _screen.Stage.rect.width);
+            if (AntiAirWarning.gameObject.activeSelf != (warn && !WavePanel.Open)) AntiAirWarning.gameObject.SetActive(warn && !WavePanel.Open);
             Shop.Refresh();
         }
 
@@ -702,6 +729,8 @@ namespace DoggoToss.Presentation
                 // The big preview is an overlay; the threat line under it would peek out at the left edge (M12b).
                 bool threat = !WavePanel.Open; // shows once the popup has folded, not while it flies
                 if (ThreatText.gameObject.activeSelf != threat) ThreatText.gameObject.SetActive(threat);
+                bool warn = threat && _warnOn; // the red anti-air line folds away with the threat line
+                if (AntiAirWarning.gameObject.activeSelf != warn) AntiAirWarning.gameObject.SetActive(warn);
             }
             if (BattleGlow != null && BattleButton.gameObject.activeInHierarchy)
             {
@@ -763,6 +792,12 @@ namespace DoggoToss.Presentation
         }
 
         void OnApplicationPause(bool paused) { if (paused && _flow?.Phase == RunPhase.Battle) Paused = true; }
-        void OnApplicationFocus(bool focus) { if (!focus && _flow?.Phase == RunPhase.Battle) Paused = true; }
+        void OnApplicationFocus(bool focus)
+        {
+            // M49 (user): in the Unity Editor every click outside the Game view (Inspector, a tool window) takes focus away
+            // and popped the pause/Settings panel. On devices focus loss still pauses; the editor pauses on Esc / its button.
+            if (Application.isEditor && !Application.isBatchMode) return;
+            if (!focus && _flow?.Phase == RunPhase.Battle) Paused = true;
+        }
     }
 }

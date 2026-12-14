@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93b6cb538d884e198ce48322d05e9acd, type: 3}
+  m_Name: AnimationSpeeds
+  m_EditorClassIdentifier: 
+  entries:
+  - key: walk:B
+    speed: 0.5
+  - key: walk:R
+    speed: 0.5
+  - key: walk:P
+    speed: 0.5
+  - key: walk:M
+    speed: 1
+  - key: walk:C
+    speed: 1
+  - key: walk:Q
+    speed: 1
+  - key: walk:O
+    speed: 1
+  - key: walk:T
+    speed: 1
+  - key: walk:K
+    speed: 1
+  - key: walk:F
+    speed: 1.25
+  - key: walk:I
+    speed: 1
+  - key: bat:fly
+    speed: 1
+  - key: bat:dash
+    speed: 1
+  - key: doggo:idle
+    speed: 1

@@ -70,7 +70,7 @@ namespace DoggoToss.Presentation
         /// </summary>
         public static int WalkFrame(char code, float clock, int frames, int steps = 1)
         {
-            float u = Mathf.Max(0f, clock) * Rate(KindOf(code)) / Mathf.Max(1, steps);
+            float u = Mathf.Max(0f, clock) * Rate(KindOf(code)) * AnimationSpeeds.Walk(code) / Mathf.Max(1, steps); // M49: tool multiplier
             u -= Mathf.Floor(u);
             return Mathf.Min(frames - 1, (int)(u * frames));
         }

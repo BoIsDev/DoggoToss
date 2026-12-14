@@ -229,8 +229,8 @@ namespace DoggoToss.Presentation
                 case DoggoToss.Core.DashPhase.Windup: return BatWindup + Mathf.Min(BatWindupFrames - 1, (int)(u / BatWindupFrameTime));
                 case DoggoToss.Core.DashPhase.Dash:
                 case DoggoToss.Core.DashPhase.Brake:
-                    return u < BatLaunchTime ? BatLaunch : BatDash + (int)((u - BatLaunchTime) / BatDashFrameTime) % BatDashFrames;
-                default: return (int)(t * BatFps + id * 3.3f) % BatFlyFrames;
+                    return u < BatLaunchTime ? BatLaunch : BatDash + (int)((u - BatLaunchTime) * AnimationSpeeds.BatDash / BatDashFrameTime) % BatDashFrames;
+                default: return (int)(t * BatFps * AnimationSpeeds.BatFly + id * 3.3f) % BatFlyFrames;
             }
         }
 
@@ -289,7 +289,7 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>Idle loop index (0..51) after <paramref name="seconds"/> at the kit's 24 fps.</summary>
-        public static int IdleFrame(float seconds) => (int)Mathf.Floor(Mathf.Max(0f, seconds) * Fps) % IdleFrameCount;
+        public static int IdleFrame(float seconds) => (int)Mathf.Floor(Mathf.Max(0f, seconds) * Fps * AnimationSpeeds.DoggoIdle) % IdleFrameCount;
 
         /// <summary>
         /// Throw frame for the sim's motion clock: the kit's wind-up (0..30) is squeezed into the sim's release time

@@ -47,18 +47,44 @@ namespace DoggoToss.Presentation
             var rt = Box;
             rt.sizeDelta = new Vector2(width, height);
             rt.anchoredPosition = new Vector2(cx, -cy);
-            _text.fontSize = Mathf.RoundToInt(height * 0.55f);
+            _text.fontSize = _baseSize = Mathf.RoundToInt(height * 0.55f);
         }
 
         /// <summary>Base size for multi-line rich text: Unity spaces lines by it, so sized lines need a small base.</summary>
-        public void SetFontSize(int size) => _text.fontSize = size;
+        public void SetFontSize(int size) => _text.fontSize = _baseSize = size;
+
+        int _baseSize;
+        static readonly System.Text.RegularExpressions.Regex SizeTag = new System.Text.RegularExpressions.Regex(@"<size=(\d+)>");
+        /// <summary>Room kept between the caption and the ribbon's rim on each side.</summary>
+        public const float Pad = 28f;
+
+        /// <summary>
+        /// M49 (user): the caption never runs past the ribbon. Rich-text sizes are absolute (best fit cannot touch them),
+        /// so a caption too wide or too tall has every size scaled down until it fits.
+        /// </summary>
+        string Fit(string text)
+        {
+            var size = Box.rect.size;
+            if (size.x <= 0f || string.IsNullOrEmpty(text)) return text;
+            float roomW = size.x - 2f * Pad, roomH = size.y - Pad;
+            _text.fontSize = _baseSize;
+            _text.text = text;
+            float k = Mathf.Min(1f, roomW / Mathf.Max(1f, _text.preferredWidth), roomH / Mathf.Max(1f, _text.preferredHeight));
+            if (k >= 0.999f) return text;
+            k *= 0.97f;
+            _text.fontSize = Mathf.Max(10, Mathf.FloorToInt(_baseSize * k));
+            return SizeTag.Replace(text, mt => "<size=" + Mathf.Max(10, Mathf.FloorToInt(int.Parse(mt.Groups[1].Value) * k)) + ">");
+        }
+
+        /// <summary>The caption's needed width (tests: it stays inside the ribbon).</summary>
+        public float TextWidth => _text.preferredWidth;
 
         /// <summary>The caption's needed height (tests: a multi-line banner stays inside its ribbon).</summary>
         public float TextHeight => _text.preferredHeight;
 
         public void Show(string text, float seconds)
         {
-            _text.text = text;
+            _text.text = Fit(text);
             _left = _total = seconds;
             // Stays at its place in the field's draw order: under enemy HP bars and numbers (M7 review).
             Apply();
