@@ -131,7 +131,7 @@ namespace DoggoToss.Presentation
             new FrameBox('T', 320, 188, 8, 2, 0.4523f, 0.9712f, 0.8383f, 0.9227f),
             new FrameBox('K', 320, 346, 8, 2, 0.5068f, 0.9881f, 0.7765f, 0.6337f),
             new FrameBox('F', 320, 300, 6, 1, 0.5227f, 0.9883f, 0.6724f, 0.6774f),
-            new FrameBox('I', 320, 263, 6, 1, 0.4679f, 0.9806f, 0.6330f, 0.7780f),
+            new FrameBox('I', 320, 217, 6, 1, 0.4986f, 0.9031f, 0.5497f, 0.6984f),
         };
 
         static readonly Sprite[][] EnemyFrames = new Sprite[128][], EnemyFrameFlashes = new Sprite[128][];
