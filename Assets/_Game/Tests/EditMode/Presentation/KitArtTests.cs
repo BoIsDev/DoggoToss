@@ -49,9 +49,9 @@ namespace DoggoToss.Tests.Presentation
         }
 
         [Test]
-        public void Enemies_WalkAndAttackFrames()
+        public void Enemies_WalkFrames()
         {
-            // M46: every enemy but the bat has a walk (6 frames; an 8-frame left-right stride for the legged ones) and a 4-frame attack,
+            // M46/M48: every enemy but the bat has a walk (6 frames for slimes; a Flow-video loop for the rest), no attack,
             // each with its white flash, all one box.
             foreach (var code in "BRMmCTKQOFIPp")
             {
@@ -62,13 +62,13 @@ namespace DoggoToss.Tests.Presentation
                 Assert.That(box.BodyW, Is.InRange(0.3f, 1f), $"{code} body width");
                 Assert.That(box.BodyH, Is.InRange(0.3f, 1f), $"{code} body height");
                 int walk = KitArt.WalkFrameCount(code);
-                bool stride = code == 'Q'; // legged: a full left-right stride over two steps
+                bool stride = false; // M48: every legged walker now loops a video clip
                 // M48: one loop cut from a Flow video (approved on the review page)
-                int video = "Cc".IndexOf(code) >= 0 ? 13 : "Mm".IndexOf(code) >= 0 ? 16 : code == 'O' ? 9 : code == 'T' ? 14
+                int video = "Cc".IndexOf(code) >= 0 ? 13 : "Mm".IndexOf(code) >= 0 ? 16 : code == 'Q' ? 12 : code == 'O' ? 9 : code == 'T' ? 14
                     : code == 'K' ? 16 : code == 'F' ? 10 : code == 'I' ? 8 : 0;
                 Assert.That(walk, Is.EqualTo(video > 0 ? video : stride ? 8 : 6), $"{code} walk frames");
                 Assert.That(KitArt.WalkSteps(code), Is.EqualTo(stride ? 2 : 1), $"{code} steps per loop");
-                Assert.That(KitArt.EnemyFrameCount(code), Is.EqualTo(walk + KitArt.AttackFrames));
+                Assert.That(KitArt.EnemyFrameCount(code), Is.EqualTo(walk), "M48: walk frames only, no attack");
                 for (int i = 0; i < KitArt.EnemyFrameCount(code); i++)
                 {
                     var f = KitArt.EnemyFrame(code, i);
@@ -79,7 +79,7 @@ namespace DoggoToss.Tests.Presentation
                 }
             }
             Assert.That(KitArt.EnemyFrame('m', 3), Is.SameAs(KitArt.EnemyFrame('M', 3)), "summoned monkeys walk like monkeys");
-            Assert.That(KitArt.EnemyFrame('p', 7), Is.SameAs(KitArt.EnemyFrame('P', 7)));
+            Assert.That(KitArt.EnemyFrame('p', 5), Is.SameAs(KitArt.EnemyFrame('P', 5)));
             Assert.That(KitArt.HasEnemyFrames('A'), Is.False, "the bat keeps its own frames");
             Assert.That(KitArt.HasEnemyFrames('?'), Is.False);
             Assert.That(KitArt.EnemyFrame('?', 0), Is.Null);

@@ -29,6 +29,11 @@
   "speed": 1,
   "status": "approved"
  },
+ "Q": {
+  "note": "user: apply (chat)",
+  "speed": 1,
+  "status": "approved"
+ },
  "T": {
   "note": "",
   "speed": 1,

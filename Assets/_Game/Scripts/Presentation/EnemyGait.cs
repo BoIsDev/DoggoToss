@@ -53,7 +53,7 @@ namespace DoggoToss.Presentation
                 case Kind.Slime: return 1.6f;
                 case Kind.Monkey: return 0.4688f; // M48: Flow-video loop, 12 frames/s at 2x
                 case Kind.Chicken: return 0.5769f; // M48: 13-frame Flow-video loop, 15 frames/s at 2x (reviewed at 1.25x)
-                case Kind.Raccoon: return 1.0f;
+                case Kind.Raccoon: return 0.5f; // M48: Flow-video loop, 12 frames/s at 2x
                 case Kind.Boar: return 0.6667f; // M48: Flow-video loop, 12 frames/s at 2x
                 case Kind.Turtle: return 0.4286f; // M48: Flow-video loop, 12 frames/s at 2x
                 case Kind.King: return 0.375f; // M48: Flow-video loop, 12 frames/s at 2x

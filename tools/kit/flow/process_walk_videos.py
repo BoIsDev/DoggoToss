@@ -166,64 +166,27 @@ def process(code):
     return entry
 
 
-# The game's current boxes (KitArt.FrameBoxes before M48): w, h, centre x, ground y, body w, body h. The attack frames
-# stay as they are drawn, so on install they move into the new walk box at the same body size.
-OLD_BOXES = {
-    "M": (320, 250, 0.5129, 0.9798, 0.5675, 0.9305), "C": (320, 291, 0.4240, 0.9820, 0.6933, 0.9212),
-    "Q": (320, 221, 0.5366, 0.9846, 0.6989, 0.9411), "O": (320, 249, 0.5539, 0.9830, 0.7839, 0.7053),
-    "T": (320, 188, 0.4523, 0.9712, 0.8383, 0.9227), "K": (320, 346, 0.5068, 0.9881, 0.7765, 0.6337),
-    "F": (320, 300, 0.5227, 0.9883, 0.6724, 0.6774), "I": (320, 217, 0.4986, 0.9031, 0.5497, 0.6984),
-}
-ATTACK = 4
 
 
 def install(code, speed):
-    """Copy an approved candidate into the game (walk + white flash) with its attack frames, in one box wide enough for
-    both, and print the KitArt line and the EnemyGait rate that plays the loop at the reviewed speed in a 2x battle."""
-    import io
+    """Copy an approved candidate into the game (walk + white flash) and print the KitArt line and the EnemyGait rate
+    that plays the loop at the reviewed speed in a 2x battle. M48 (user): walkers no longer attack, so only the walk
+    goes in; any old attack frames of this enemy are removed."""
     from PIL import Image
-    from process_enemies import MAX_W, OUT, save
+    from process_enemies import OUT, save
 
     m = json.load(open(os.path.join(REVIEW, "manifest.json")))[code]
     name, (w, h) = m["name"], m["box"]
-    walk = [Image.open(os.path.join(REVIEW, "candidates", code, "walk-%d.png" % (i + 1))).convert("RGBA")
-            for i in range(m["frames"])]
-    # The attack frames as drawn for M46 (from git, so a second install starts from the same pictures), scaled so the
-    # body is as tall as in the walk, with the old body centre and ground line on the new ones.
-    ow, oh, ocx, oground, obw, obh = OLD_BOXES[code]
-    scale = (m["body_h"] * h) / (obh * oh)
-    rel = os.path.relpath(os.path.join(OUT, name), os.path.join(HERE, "..", "..", ".."))
-    attack = []
-    for i in range(1, ATTACK + 1):
-        raw = subprocess.run(["git", "show", "HEAD:%s-attack-%d.png" % (rel, i)], capture_output=True, check=True,
-                             cwd=os.path.join(HERE, "..", "..", "..")).stdout
-        src = Image.open(io.BytesIO(raw)).convert("RGBA")
-        attack.append(src.resize((max(1, round(ow * scale)), max(1, round(oh * scale))), Image.LANCZOS))
-    pad = 2 * max(w, h)
-    big = (w + 2 * pad, h + 2 * pad)
-    ax, ay = round(pad + m["cx"] * w - ocx * ow * scale), round(pad + m["ground"] * h - oground * oh * scale)
-    layers = []
-    for im in walk:
-        c = Image.new("RGBA", big, (0, 0, 0, 0)); c.paste(im, (pad, pad), im); layers.append(c)
-    for im in attack:
-        c = Image.new("RGBA", big, (0, 0, 0, 0)); c.paste(im, (ax, ay), im); layers.append(c)
-    boxes = [l.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox() for l in layers]
-    x0, y0 = min(b[0] for b in boxes) - 4, min(b[1] for b in boxes) - 4
-    x1, y1 = max(b[2] for b in boxes) + 4, max(b[3] for b in boxes) + 4
-    cw, ch = x1 - x0, y1 - y0
-    size = (MAX_W, round(ch * MAX_W / cw))
     for f in os.listdir(OUT):
-        if f.startswith(name + "-walk-") and f.endswith(".png"):
+        if f.startswith((name + "-walk-", name + "-attack-")) and (f.endswith(".png") or f.endswith(".png.meta")):
             os.remove(os.path.join(OUT, f))
-    for i, l in enumerate(layers):
-        out = l.crop((x0, y0, x1, y1)).resize(size, Image.LANCZOS)
-        save(out, "%s-walk-%d" % (name, i + 1) if i < len(walk) else "%s-attack-%d" % (name, i - len(walk) + 1))
-    cx, ground = (pad + m["cx"] * w - x0) / cw, (pad + m["ground"] * h - y0) / ch
-    body_w, body_h = m["body_w"] * w / cw, m["body_h"] * h / ch
+    for i in range(m["frames"]):
+        save(Image.open(os.path.join(REVIEW, "candidates", code, "walk-%d.png" % (i + 1))).convert("RGBA"),
+             "%s-walk-%d" % (name, i + 1))
     # Real frames/s at 2x = 2 * Rate * frames / steps (steps 1) = video fps * speed.
     rate = m["fps"] * speed / (2 * m["frames"])
     print("            new FrameBox('%s', %d, %d, %d, 1, %.4ff, %.4ff, %.4ff, %.4ff)," % (
-        code, size[0], size[1], m["frames"], cx, ground, body_w, body_h))
+        code, w, h, m["frames"], m["cx"], m["ground"], m["body_w"], m["body_h"]))
     print("EnemyGait rate for %s: %.4f" % (code, rate))
 
 

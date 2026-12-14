@@ -315,8 +315,9 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Leak_TheEnemyAttacks_ThenReturnsToThePool()
+        public IEnumerator Leak_TheEnemyGoesStraightBackToThePool()
         {
+            // M48 (user): only the bat keeps an attack animation; a walker that reaches Doggo just goes.
             BagOnly("tennis-ball");
             yield return StartPaused();
             int slot = Flow.Battle.DebugPlaceEnemy('M', 0.99f, 1);
@@ -325,21 +326,9 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(v, Is.Not.Null);
             Assert.That(StepUntil(CombatEventType.Leak), Is.True, "the monkey gets through");
             Assert.That(_run.Battle.ViewOfEnemy(_lastEnemy), Is.Null, "released by the sync of that tick");
-            Assert.That(v.Attacking, Is.True, "M46: it attacks Doggo before it goes");
-            Assert.That(v.Frame, Is.EqualTo(KitArt.WalkFrameCount('M')), "anticipation first");
-            Assert.That(_run.Battle.DyingCount, Is.GreaterThanOrEqualTo(1));
-            Assert.That(v.HpBar.gameObject.activeInHierarchy, Is.False, "no HP bar over the attack");
-            var frames = new System.Collections.Generic.List<int>();
-            for (float t = 0f; t < 0.6f && v.Attacking; t += Time.unscaledDeltaTime)
-            {
-                frames.Add(v.Frame);
-                yield return null;
-            }
-            Assert.That(frames.Distinct().Count(), Is.GreaterThanOrEqualTo(3), "strike and impact play");
-            Assert.That(frames, Is.Ordered, "the attack plays once, in order");
-            yield return new WaitForSecondsRealtime(0.1f);
-            Assert.That(_run.Battle.DyingCount, Is.Zero, "and goes back to the pool");
-            Assert.That(v.gameObject.activeSelf, Is.False);
+            Assert.That(v.gameObject.activeSelf, Is.False, "no attack: hidden at once");
+            Assert.That(_run.Battle.DyingCount, Is.Zero);
+            yield return null;
         }
 
         [UnityTest]

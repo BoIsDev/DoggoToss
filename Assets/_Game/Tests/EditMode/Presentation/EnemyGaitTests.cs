@@ -23,9 +23,9 @@ namespace DoggoToss.Tests.Presentation
             var want = new Dictionary<EnemyGait.Kind, float>
             {
                 // M48: the walkers with Flow-video loops play them at 12 frames/s x the reviewed speed in a 2x battle
-                // (rate = 12 x speed / (2 x frames)); the raccoon and slimes keep their M47 rates.
+                // (rate = 12 x speed / (2 x frames)); the slimes keep their M47 rate.
                 { EnemyGait.Kind.Slime, 1.6f }, { EnemyGait.Kind.Monkey, 0.4688f }, { EnemyGait.Kind.Chicken, 0.5769f },
-                { EnemyGait.Kind.Raccoon, 1.0f }, { EnemyGait.Kind.Boar, 0.6667f }, { EnemyGait.Kind.Turtle, 0.4286f },
+                { EnemyGait.Kind.Raccoon, 0.5f }, { EnemyGait.Kind.Boar, 0.6667f }, { EnemyGait.Kind.Turtle, 0.4286f },
                 { EnemyGait.Kind.King, 0.375f }, { EnemyGait.Kind.Fish, 0.6f }, { EnemyGait.Kind.Ice, 0.75f },
             };
             foreach (var kv in want) Assert.That(EnemyGait.Rate(kv.Key), Is.EqualTo(kv.Value).Within(1e-4f), kv.Key.ToString());
