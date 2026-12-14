@@ -295,7 +295,7 @@ namespace DoggoToss.Tests.PlayMode
             var seen = new System.Collections.Generic.HashSet<int>();
             int slimeId = Flow.Battle.Enemy(slime).Id;
             var slimeFrames = new System.Collections.Generic.HashSet<int>();
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 80; i++) // M47: gaits step at half their old rate, so watch twice as long
             {
                 _run.StepTicks(1);
                 seen.Add(c.Frame);
