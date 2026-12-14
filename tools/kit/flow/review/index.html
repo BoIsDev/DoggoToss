@@ -91,11 +91,11 @@ function card(e) {
   if (m) {
     newUrls = Array.from({ length: m.frames }, (_, i) => `/candidates/${e.code}/walk-${i + 1}.png?v=${m.loop_error}`);
     newImg = el("img", { alt: e.label + " mới", src: newUrls[0] });
-    newStage = el("div", { class: "stage" }, el("span", { class: "lbl" }, `Mới (video) · ${m.frames} khung`), el("div", { class: "floor" }), newImg);
+    newStage = el("div", { class: "stage" }, el("span", { class: "lbl" }, `Mới (${m.take.includes("grid") ? "ảnh" : "video"}) · ${m.frames} khung`), el("div", { class: "floor" }), newImg);
     strip = el("div", { class: "strip" });
     newUrls.forEach((u, i) => strip.append(el("img", { src: u, title: "khung " + (i + 1), onclick: () => { s.paused = true; s.newI = i; draw(); } })));
   } else {
-    newStage = el("div", { class: "stage" }, el("span", { class: "lbl" }, "Mới (video)"), el("div", { class: "empty" }, "chưa có"));
+    newStage = el("div", { class: "stage" }, el("span", { class: "lbl" }, "Mới"), el("div", { class: "empty" }, "chưa có"));
   }
   const speedSeg = el("span", { class: "seg" });
   SPEEDS.forEach(v => speedSeg.append(el("button", { class: v === s.speed ? "on" : "", onclick: ev => {
@@ -141,7 +141,7 @@ function card(e) {
     el("div", { class: "pair" }, oldStage, newStage),
     el("div", { class: "ctrl" }, pauseBtn, el("button", { class: "btn", onclick: () => step(-1) }, "◀"),
       el("button", { class: "btn", onclick: () => step(1) }, "▶"), el("span", { class: "meta" }, "Tốc độ bản mới:"), speedSeg),
-    m ? el("div", { class: "meta" }, `Lấy từ video, khung ${m.loop[0]}–${m.loop[1]} · độ lệch chỗ nối vòng ${m.loop_error}`) : "",
+    m ? el("div", { class: "meta" }, m.take.includes("grid") ? `Vẽ bằng ảnh Flow theo 16 khung của khỉ` : `Lấy từ video, khung ${m.loop[0]}–${m.loop[1]} · độ lệch chỗ nối vòng ${m.loop_error}`) : "",
     strip || "",
     note,
     m ? el("div", { class: "decide" }, el("button", { class: "ok", onclick: () => decide("approved") }, "Duyệt"),
