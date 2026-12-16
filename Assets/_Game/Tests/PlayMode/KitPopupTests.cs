@@ -212,13 +212,18 @@ namespace DoggoToss.Tests.PlayMode
                     Assert.That(_run.Shop.CardButton(i).transform.Find("Tag"), Is.Null, $"card {i}: no tag");
                     var cardRt = (RectTransform)_run.Shop.CardButton(i).transform;
                     var toy = Rect(_run.Shop.Icon(i).rectTransform, cardRt);
-                    Assert.That(toy.height >= cardRt.rect.height * 0.4f || toy.width >= cardRt.rect.width - 6f, Is.True, $"card {i}: the toy fills its room (tall or wide)");
                     Assert.That(toy.center.x, Is.EqualTo(cardRt.rect.width / 2f).Within(1f), $"card {i}: centred");
                     Assert.That(toy.xMin, Is.GreaterThanOrEqualTo(-0.5f));
                     Assert.That(toy.xMax, Is.LessThanOrEqualTo(cardRt.rect.width + 0.5f), "inside the card");
                     var coin = Rect((RectTransform)_run.Shop.PriceChip(i).Find("Coin"), cardRt);
                     var chip = Rect(_run.Shop.PriceChip(i), cardRt);
                     Assert.That(toy.yMax, Is.LessThanOrEqualTo(Mathf.Min(coin.yMin, chip.yMin) + 0.5f), $"card {i}: the toy stops above the price and its coin");
+                    // Its room runs from under the name (when shown) down to the price: the toy fills it tall or wide.
+                    var name = _run.Shop.NameText(i);
+                    float roomTop = name.text.Length > 0 ? Rect(name.rectTransform, cardRt).yMax : 0f;
+                    float roomH = Mathf.Min(coin.yMin, chip.yMin) - roomTop;
+                    Assert.That(toy.height >= roomH * 0.8f || toy.width >= cardRt.rect.width - 6f, Is.True,
+                        $"card {i}: the toy fills its room (toy {toy.width:0}x{toy.height:0}, room {roomH:0} tall, card {cardRt.rect.width:0})");
                     tagged = true;
                     Assert.That(_run.Shop.LevelMark(i).gameObject.activeSelf, Is.EqualTo(card.Level == 2));
                     Assert.That(_run.Shop.PriceText(i).text, Is.EqualTo(card.Price.ToString()));

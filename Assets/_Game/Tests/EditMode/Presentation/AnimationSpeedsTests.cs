@@ -11,12 +11,17 @@ namespace DoggoToss.Tests.Presentation
         public void Reset() => AnimationSpeeds.Reload();
 
         [Test]
-        public void ShippedAsset_ListsEveryAnimation_AtOne()
+        public void ShippedAsset_ListsEveryAnimation_InRange()
         {
+            // The values are the user's own tuning from the tool (slimes 0.5, fish 1.25...), so only the shape is pinned.
             var asset = Resources.Load<AnimationSpeeds>(AnimationSpeeds.ResourcePath);
             Assert.That(asset, Is.Not.Null, "Resources/Tuning/AnimationSpeeds.asset");
-            foreach (var (key, _) in AnimationSpeeds.Known) Assert.That(asset.Get(key), Is.EqualTo(1f), key);
-            Assert.That(AnimationSpeeds.Walk('M'), Is.EqualTo(1f));
+            foreach (var (key, _) in AnimationSpeeds.Known)
+            {
+                Assert.That(asset.entries.Exists(e => e.key == key), key + " is listed");
+                Assert.That(asset.Get(key), Is.InRange(AnimationSpeeds.Min, AnimationSpeeds.Max), key);
+            }
+            Assert.That(AnimationSpeeds.Walk('M'), Is.EqualTo(asset.Get("walk:M")), "the game reads the shipped asset");
         }
 
         [Test]

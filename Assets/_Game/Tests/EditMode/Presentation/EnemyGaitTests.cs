@@ -8,6 +8,13 @@ namespace DoggoToss.Tests.Presentation
     /// <summary>M45: every enemy but the bat moves its picture in its own way, within sane limits.</summary>
     public class EnemyGaitTests
     {
+        // The gait maths is checked at speed 1; the user's multipliers from the Animation Speeds tool are tested apart.
+        [SetUp]
+        public void NeutralSpeeds() => AnimationSpeeds.Apply(null);
+
+        [TearDown]
+        public void ShippedSpeeds() => AnimationSpeeds.Reload();
+
         const string Animated = "BRPpMmCQOTKFI";
 
         static IEnumerable<EnemyGait.Pose> Cycle(char code, int samples = 64)
