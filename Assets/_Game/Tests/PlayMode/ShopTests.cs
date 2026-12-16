@@ -131,7 +131,7 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Warning_IsAPrepareTag_GoneInBattle()
+        public IEnumerator Warning_IsAPrepareLine_GoneInBattle()
         {
             var b = Flow.Balance;
             var custom = new BalanceDef(b.Version, b.Items, b.Enemies,
@@ -140,6 +140,8 @@ namespace DoggoToss.Tests.PlayMode
             _screen.Bind(flow.Inventory, flow.Run);
             _run.Bind(flow);
             yield return null;
+            _run.WavePanel.CloseTap(); // M49: the red line is in the card, which shows once the wave preview folds away
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.15f);
             Assert.That(_run.AntiAirWarning.gameObject.activeInHierarchy, Is.True);
             _run.BattleButton.onClick.Invoke();
             yield return null;
@@ -156,7 +158,15 @@ namespace DoggoToss.Tests.PlayMode
             _screen.Bind(flow.Inventory, flow.Run);
             _run.Bind(flow);
             yield return null;
-            Assert.That(_run.AntiAirWarning.gameObject.activeSelf, Is.True, "M32: the warning is a tag under BATTLE");
+            _run.WavePanel.CloseTap(); // M49: the red line is in the card, which shows once the wave preview folds away
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.15f);
+            Assert.That(_run.AntiAirWarning.gameObject.activeSelf, Is.True, "M49: the warning is a red line in the WAVE card");
+            var w = new Vector3[4]; var c = new Vector3[4];
+            _run.AntiAirWarning.rectTransform.GetWorldCorners(w);
+            _run.InfoCard.rectTransform.GetWorldCorners(c);
+            Assert.That(w[0].x >= c[0].x - 0.5f && w[0].y >= c[0].y - 0.5f && w[2].x <= c[2].x + 0.5f && w[2].y <= c[2].y + 0.5f, Is.True, "inside the card");
+            Assert.That(_run.AntiAirWarning.resizeTextForBestFit, Is.True, "shrinks to fit, never past the edge");
+            Assert.That(_run.transform.Find("AntiAirTag"), Is.Null, "no tag under BATTLE any more");
             Assert.That(_run.BattleLabel, Is.EqualTo("BATTLE"), "the word stays centred on the button");
             var kibble = flow.Inventory.AddToStash(b.Item("kibble-bag"));
             flow.Inventory.MoveToBag(kibble.Uid, new Cell(2, 2));

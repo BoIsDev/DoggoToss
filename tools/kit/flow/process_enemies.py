@@ -20,7 +20,7 @@ Writes Resources/Kit/Enemies/<file>-walk-1..N.png, <file>-attack-1..4.png and a 
 C# table for KitArt, and writes tools/kit/flow/preview-enemies.png for a visual check. The bat's 12 flight frames are
 written over bat-fly-*.png in the box its wind-up and dash frames already use.
 
-Run: python tools/kit/flow/process_enemies.py
+Run: python tools/kit/flow/process_enemies.py [codes...]   e.g. "I" redoes only the ice cube (M47); no codes redoes all
 """
 import json
 import os
@@ -45,7 +45,7 @@ ENEMIES = [
     ("T", "turtle", {"walk": "turtle8-a", "walk_rows": (4, 4), "attack": "turtle-a"}, (6, 4), 1.0),
     ("K", "gorilla", {"walk": "king8-a", "walk_rows": (4, 4), "attack": "king-a"}, (6, 4), 1.0),
     ("F", "fish", "fish-a", (6, 4), 1.0),
-    ("I", "ice-cube", "ice-a", (6, 4), 1.0),
+    ("I", "ice-cube", "ice-hop-a", (6, 4), 0.45),  # M47 (user): no legs, hops like a slime
 ]
 ATTACK = 4
 MAX_W = 320  # output width of the shared box
@@ -324,16 +324,20 @@ def process_bat():
     return pics
 
 
-def main():
+def main(only=None):
+    """only: enemy codes to redo (e.g. ["I"]); the others and the bat are left alone. None redoes everything."""
     os.makedirs(OUT, exist_ok=True)
     metas, sheet_rows = [], []
     for code, file, take, counts, hop in ENEMIES:
+        if only and code not in only:
+            continue
         meta, pics = process(code, file, take, counts, hop)
         metas.append(meta)
         sheet_rows.append(pics)
         print("%s %-13s %2d walk  box %dx%d  centre %.3f ground %.3f  body %.3f x %.3f" % (
             code, file, meta["walk"], meta["size"][0], meta["size"][1], meta["cx"], meta["ground"], meta["body_w"], meta["body_h"]))
-    sheet_rows.append(process_bat())
+    if not only:
+        sheet_rows.append(process_bat())
     cell = 110
     cols = max(len(p) for p in sheet_rows)
     prev = Image.new("RGBA", (cell * cols, cell * len(sheet_rows)), (236, 240, 228, 255))
@@ -342,7 +346,8 @@ def main():
             t = im.copy()
             t.thumbnail((cell - 6, cell - 6))
             prev.alpha_composite(t, (c * cell + (cell - t.width) // 2, r * cell + (cell - t.height) // 2))
-    prev.save(os.path.join(HERE, "preview-enemies.png"))
+    # A partial run keeps the full preview and writes its own (e.g. preview-enemies-I.png).
+    prev.save(os.path.join(HERE, "preview-enemies%s.png" % ("-" + "".join(only) if only else "")))
     print("\n// KitArt.FrameBoxes: code, box w/h, walk frames, steps per walk loop, body centre x, ground y (0..1, y down), body w, body h")
     for m in metas:
         print("            new FrameBox('%s', %d, %d, %d, %d, %.4ff, %.4ff, %.4ff, %.4ff)," % (
@@ -350,4 +355,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1:] or None)

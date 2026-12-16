@@ -71,7 +71,6 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_boot.Run.Bag.Items.Select(i => i.Def.Id), Is.EquivalentTo(kits[0].Bag.Select(b => b.item)));
             Assert.That(_run.WavePanel.Expanded, Is.True);
             Assert.That(_run.Shop.CardButton(0).gameObject.activeSelf, Is.True, "the shop opened");
-            Assert.That(PlayerPrefs.GetString(Bootstrap.RunKey, ""), Does.StartWith("v4|2|1|").And.EndWith("|0"), "saved with the kit");
             _run.WavePanel.CloseTap();
             yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.15f);
             Assert.That(_run.LevelBanner.Showing, Is.True);
@@ -195,7 +194,7 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SmartShop_TagsAndLevel2Deal_Show_Level1ShowsNone()
+        public IEnumerator SmartShop_BigToysNoTags_Level2Deal_Shows()
         {
             yield return Launch();
             PickKit(_run);
@@ -209,26 +208,23 @@ namespace DoggoToss.Tests.PlayMode
                 for (int i = 0; i < 3; i++)
                 {
                     var card = flow.Shop.Cards[i];
-                    char vs = flow.Shop.TagFor(i);
-                    Assert.That(_run.Shop.TagShown(i), Is.EqualTo(vs != '\0'), $"card {i}");
-                    if (vs != '\0')
-                    {
-                        tagged = true;
-                        Assert.That(_run.Shop.TagText(i).text, Is.EqualTo("GOOD VS").Or.EqualTo("VS").Or.EqualTo(""));
-                        if (_run.Shop.TagText(i).text.Length > 0) Assert.That(_run.Shop.TagText(i).preferredWidth, Is.LessThanOrEqualTo(_run.Shop.TagText(i).rectTransform.rect.width + 0.5f), "the words stop before the enemy");
-                        Assert.That(_run.Shop.TagIcon(i).sprite, Is.EqualTo(KitArt.Enemy(vs)));
-                        var cardRt = (RectTransform)_run.Shop.CardButton(i).transform;
-                        var tag = Rect(_run.Shop.TagRect(i), cardRt);
-                        Assert.That(tag.xMin, Is.GreaterThanOrEqualTo(-0.5f), "inside the card");
-                        Assert.That(tag.xMax, Is.LessThanOrEqualTo(cardRt.rect.width + 0.5f));
-                        var coin = Rect((RectTransform)_run.Shop.PriceChip(i).Find("Coin"), cardRt);
-                        var chip = Rect(_run.Shop.PriceChip(i), cardRt);
-                        Assert.That(tag.yMax, Is.LessThanOrEqualTo(Mathf.Min(coin.yMin, chip.yMin) + 0.5f), "above the price and its coin");
-                        var name = Rect(_run.Shop.NameText(i).rectTransform, cardRt);
-                        Assert.That(tag.yMin, Is.GreaterThanOrEqualTo(name.yMax - 0.5f), "under the name");
-                        var toy = Rect(_run.Shop.Icon(i).rectTransform, cardRt);
-                        Assert.That(toy.yMax, Is.LessThanOrEqualTo(tag.yMin + tag.height * 0.6f), "the tag only tucks under the toy's edge");
-                    }
+                    // M49 (user): no GOOD VS tag; the toy is big, under its name and down to the price chip.
+                    Assert.That(_run.Shop.CardButton(i).transform.Find("Tag"), Is.Null, $"card {i}: no tag");
+                    var cardRt = (RectTransform)_run.Shop.CardButton(i).transform;
+                    var toy = Rect(_run.Shop.Icon(i).rectTransform, cardRt);
+                    Assert.That(toy.center.x, Is.EqualTo(cardRt.rect.width / 2f).Within(1f), $"card {i}: centred");
+                    Assert.That(toy.xMin, Is.GreaterThanOrEqualTo(-0.5f));
+                    Assert.That(toy.xMax, Is.LessThanOrEqualTo(cardRt.rect.width + 0.5f), "inside the card");
+                    var coin = Rect((RectTransform)_run.Shop.PriceChip(i).Find("Coin"), cardRt);
+                    var chip = Rect(_run.Shop.PriceChip(i), cardRt);
+                    Assert.That(toy.yMax, Is.LessThanOrEqualTo(Mathf.Min(coin.yMin, chip.yMin) + 0.5f), $"card {i}: the toy stops above the price and its coin");
+                    // Its room runs from under the name (when shown) down to the price: the toy fills it tall or wide.
+                    var name = _run.Shop.NameText(i);
+                    float roomTop = name.text.Length > 0 ? Rect(name.rectTransform, cardRt).yMax : 0f;
+                    float roomH = Mathf.Min(coin.yMin, chip.yMin) - roomTop;
+                    Assert.That(toy.height >= roomH * 0.8f || toy.width >= cardRt.rect.width - 6f, Is.True,
+                        $"card {i}: the toy fills its room (toy {toy.width:0}x{toy.height:0}, room {roomH:0} tall, card {cardRt.rect.width:0})");
+                    tagged = true;
                     Assert.That(_run.Shop.LevelMark(i).gameObject.activeSelf, Is.EqualTo(card.Level == 2));
                     Assert.That(_run.Shop.PriceText(i).text, Is.EqualTo(card.Price.ToString()));
                     if (card.Level == 2)
@@ -245,7 +241,7 @@ namespace DoggoToss.Tests.PlayMode
                 flow.Shop.Reroll();
                 yield return null;
             }
-            Assert.That(tagged, "a GOOD VS tag showed up");
+            Assert.That(tagged);
             Assert.That(deal, "a level-2 deal showed up");
 
             _boot.PlayLevel(1);
@@ -253,11 +249,7 @@ namespace DoggoToss.Tests.PlayMode
             _boot.Flow.Run.Coins = 1 << 20;
             for (int r = 0; r < 30; r++)
             {
-                for (int i = 0; i < 3; i++)
-                {
-                    Assert.That(_run.Shop.TagShown(i), Is.False, "level 1 has no tags");
-                    Assert.That(_run.Shop.LevelMark(i).gameObject.activeSelf, Is.False);
-                }
+                for (int i = 0; i < 3; i++) Assert.That(_run.Shop.LevelMark(i).gameObject.activeSelf, Is.False);
                 _boot.Flow.Shop.Reroll();
                 yield return null;
             }

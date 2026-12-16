@@ -78,6 +78,7 @@ namespace DoggoToss.Presentation
                 k._blurbs[i].resizeTextForBestFit = true;
                 k._blurbs[i].resizeTextMinSize = 18;
                 k._blurbs[i].resizeTextMaxSize = 26;
+                k._blurbs[i].verticalOverflow = VerticalWrapMode.Truncate; // M49: best fit never shrinks text allowed to overflow
             }
             k._hint = UiFactory.Text("Hint", k._panel, "Tap a kit to start", 30, TextAnchor.MiddleCenter, Color.white);
             k._hint.fontStyle = FontStyle.Bold;

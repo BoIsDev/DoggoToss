@@ -1,0 +1,154 @@
+{
+ "C": {
+  "body_h": 0.95,
+  "body_w": 0.9471,
+  "box": [
+   320,
+   381
+  ],
+  "cx": 0.5418,
+  "fps": 12,
+  "frames": 13,
+  "ground": 0.9889,
+  "loop": [
+   10,
+   23
+  ],
+  "loop_error": 0.0021,
+  "name": "chicken",
+  "take": "chicken-walkvid-a"
+ },
+ "F": {
+  "body_h": 0.8169,
+  "body_w": 0.9104,
+  "box": [
+   320,
+   322
+  ],
+  "cx": 0.5634,
+  "fps": 12,
+  "frames": 10,
+  "ground": 0.9859,
+  "loop": [
+   7,
+   17
+  ],
+  "loop_error": 0.0017,
+  "name": "fish",
+  "take": "fish-walkvid-a"
+ },
+ "I": {
+  "body_h": 0.71,
+  "body_w": 0.7775,
+  "box": [
+   320,
+   268
+  ],
+  "cx": 0.5085,
+  "fps": 12,
+  "frames": 8,
+  "ground": 0.9877,
+  "loop": [
+   8,
+   16
+  ],
+  "loop_error": 0.0024,
+  "name": "ice-cube",
+  "take": "ice-walkvid-a"
+ },
+ "K": {
+  "body_h": 0.9359,
+  "body_w": 0.81,
+  "box": [
+   320,
+   300
+  ],
+  "cx": 0.5252,
+  "fps": 12,
+  "frames": 16,
+  "ground": 0.9843,
+  "loop": [
+   8,
+   24
+  ],
+  "loop_error": 0.0073,
+  "name": "gorilla",
+  "take": "king-walkvid-a"
+ },
+ "M": {
+  "body_h": 0.9541,
+  "body_w": 0.8734,
+  "box": [
+   320,
+   353
+  ],
+  "cx": 0.569,
+  "fps": 12,
+  "frames": 16,
+  "ground": 0.9898,
+  "loop": [
+   9,
+   25
+  ],
+  "loop_error": 0.0058,
+  "name": "monkey",
+  "take": "monkey-walkvid-a"
+ },
+ "O": {
+  "body_h": 0.9481,
+  "body_w": 0.9552,
+  "box": [
+   320,
+   228
+  ],
+  "cx": 0.5543,
+  "fps": 12,
+  "frames": 9,
+  "ground": 0.9836,
+  "loop": [
+   16,
+   25
+  ],
+  "loop_error": 0.0027,
+  "name": "boar",
+  "take": "boar-walkvid-a"
+ },
+ "Q": {
+  "body_h": 0.9461,
+  "body_w": 0.94,
+  "box": [
+   320,
+   285
+  ],
+  "cx": 0.5919,
+  "fps": 12,
+  "frames": 12,
+  "ground": 0.9838,
+  "loop": [
+   18,
+   30
+  ],
+  "loop_error": 0.0015,
+  "name": "raccoon",
+  "take": "raccoon-walkvid-a"
+ },
+ "T": {
+  "body_h": 0.9394,
+  "body_w": 0.9526,
+  "box": [
+   320,
+   218
+  ],
+  "cx": 0.49,
+  "fps": 12,
+  "frames": 14,
+  "ground": 0.9818,
+  "loop": [
+   11,
+   25
+  ],
+  "loop_error": 0.0024,
+  "name": "turtle",
+  "take": "turtle-walkvid-a"
+ }
+}

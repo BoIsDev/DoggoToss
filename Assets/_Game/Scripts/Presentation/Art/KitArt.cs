@@ -97,13 +97,10 @@ namespace DoggoToss.Presentation
             foreach (var c in "BRMmCTKAQOFIPp") { LoadEnemy(c); HasEnemyFrames(c); }
         }
 
-        // M46 (user): every enemy but the bat walks and attacks frame by frame (Flow; tools/kit/flow/process_enemies.py).
-        // Frames 0..N-1 are the walk loop (6, or 12 for the chicken and the monkey after the playtest), then 4 attack frames
-        // (anticipation, strike, impact, recover). All of one enemy's
-        // frames share one box; the table says where the body stands in it, so the view can draw the body at the size
+        // M46 (user): every enemy but the bat walks frame by frame (Flow). M48: the legged walkers, fish and ice cube loop a
+        // clip cut from a Flow video (tools/kit/flow/process_walk_videos.py); walkers no longer attack (only the bat does).
+        // All of one enemy's frames share one box; the table says where the body stands in it, so the view can draw the body at the size
         // and spot of the enemy's single picture.
-        public const int AttackFrames = 4;
-        public const float AttackFrameTime = 0.09f;
 
         /// <summary>One enemy's frame box: pixels, then the body's centre x and ground line y (0..1, y down) and its usual size.</summary>
         public readonly struct FrameBox
@@ -124,14 +121,14 @@ namespace DoggoToss.Presentation
             new FrameBox('B', 320, 220, 6, 1, 0.4592f, 0.9864f, 0.6023f, 0.7319f),
             new FrameBox('R', 320, 223, 6, 1, 0.5318f, 0.9873f, 0.5598f, 0.6693f),
             new FrameBox('P', 320, 199, 6, 1, 0.5053f, 0.9850f, 0.5315f, 0.7347f),
-            new FrameBox('M', 320, 250, 8, 2, 0.5129f, 0.9798f, 0.5675f, 0.9305f),
-            new FrameBox('C', 320, 291, 8, 2, 0.4240f, 0.9820f, 0.6933f, 0.9212f),
-            new FrameBox('Q', 320, 221, 8, 2, 0.5366f, 0.9846f, 0.6989f, 0.9411f),
-            new FrameBox('O', 320, 249, 8, 2, 0.5539f, 0.9830f, 0.7839f, 0.7053f),
-            new FrameBox('T', 320, 188, 8, 2, 0.4523f, 0.9712f, 0.8383f, 0.9227f),
-            new FrameBox('K', 320, 346, 8, 2, 0.5068f, 0.9881f, 0.7765f, 0.6337f),
-            new FrameBox('F', 320, 300, 6, 1, 0.5227f, 0.9883f, 0.6724f, 0.6774f),
-            new FrameBox('I', 320, 263, 6, 1, 0.4679f, 0.9806f, 0.6330f, 0.7780f),
+            new FrameBox('M', 320, 353, 16, 1, 0.5690f, 0.9898f, 0.8734f, 0.9541f), // M48: walk cut from a Flow video (process_walk_videos.py)
+            new FrameBox('C', 320, 381, 13, 1, 0.5418f, 0.9889f, 0.9471f, 0.9500f), // M48: walk cut from a Flow video (process_walk_videos.py)
+            new FrameBox('Q', 320, 285, 12, 1, 0.5919f, 0.9838f, 0.9400f, 0.9461f), // M48: walk cut from a Flow video (process_walk_videos.py)
+            new FrameBox('O', 320, 228, 9, 1, 0.5543f, 0.9836f, 0.9552f, 0.9481f), // M48: walk cut from a Flow video (process_walk_videos.py)
+            new FrameBox('T', 320, 218, 14, 1, 0.4900f, 0.9818f, 0.9526f, 0.9394f), // M48: walk cut from a Flow video (process_walk_videos.py)
+            new FrameBox('K', 320, 300, 16, 1, 0.5252f, 0.9843f, 0.8100f, 0.9359f), // M48: walk cut from a Flow video (process_walk_videos.py)
+            new FrameBox('F', 320, 322, 10, 1, 0.5634f, 0.9859f, 0.9104f, 0.8169f), // M48: walk cut from a Flow video (process_walk_videos.py)
+            new FrameBox('I', 320, 268, 8, 1, 0.5085f, 0.9877f, 0.7775f, 0.7100f), // M48: walk cut from a Flow video (process_walk_videos.py)
         };
 
         static readonly Sprite[][] EnemyFrames = new Sprite[128][], EnemyFrameFlashes = new Sprite[128][];
@@ -140,7 +137,7 @@ namespace DoggoToss.Presentation
         /// <summary>Summoned monkeys and split slimes walk with their parent's frames.</summary>
         static char FrameParent(char code) => code == 'm' || code == 'p' ? char.ToUpperInvariant(code) : code;
 
-        /// <summary>True when this enemy has all its walk and attack frames (loaded on first ask; prewarmed).</summary>
+        /// <summary>True when this enemy has all its walk frames (loaded on first ask; prewarmed).</summary>
         public static bool HasEnemyFrames(char code)
         {
             code = FrameParent(code);
@@ -150,12 +147,12 @@ namespace DoggoToss.Presentation
                 EnemyFramesLoaded[code] = true;
                 var file = EnemyFile(code);
                 if (file == null || code == 'A' || !TryFrameBox(code, out var box)) return false;
-                int walk = box.Walk, count = walk + AttackFrames;
+                int walk = box.Walk, count = walk; // M48 (user): walk frames only; the bat alone keeps an attack
                 var frames = new Sprite[count];
                 var flashes = new Sprite[count];
                 for (int i = 0; i < count; i++)
                 {
-                    string name = "Kit/Enemies/" + file + (i < walk ? "-walk-" + (i + 1) : "-attack-" + (i - walk + 1));
+                    string name = "Kit/Enemies/" + file + "-walk-" + (i + 1);
                     frames[i] = Resources.Load<Sprite>(name);
                     flashes[i] = Resources.Load<Sprite>(name + "-flash");
                     if (frames[i] == null || flashes[i] == null) return false;
@@ -181,7 +178,7 @@ namespace DoggoToss.Presentation
         public static int WalkSteps(char code) => TryFrameBox(code, out var b) ? b.Steps : 1;
         public static int EnemyFrameCount(char code) => HasEnemyFrames(code) ? EnemyFrames[FrameParent(code)].Length : 0;
 
-        /// <summary>Frame <paramref name="i"/> (walk frames, then the attack); null without frames.</summary>
+        /// <summary>Walk frame <paramref name="i"/>; null without frames.</summary>
         public static Sprite EnemyFrame(char code, int i) => HasEnemyFrames(code) ? EnemyFrames[FrameParent(code)][i] : null;
         public static Sprite EnemyFrameFlash(char code, int i) => HasEnemyFrames(code) ? EnemyFrameFlashes[FrameParent(code)][i] : null;
 
@@ -232,8 +229,8 @@ namespace DoggoToss.Presentation
                 case DoggoToss.Core.DashPhase.Windup: return BatWindup + Mathf.Min(BatWindupFrames - 1, (int)(u / BatWindupFrameTime));
                 case DoggoToss.Core.DashPhase.Dash:
                 case DoggoToss.Core.DashPhase.Brake:
-                    return u < BatLaunchTime ? BatLaunch : BatDash + (int)((u - BatLaunchTime) / BatDashFrameTime) % BatDashFrames;
-                default: return (int)(t * BatFps + id * 3.3f) % BatFlyFrames;
+                    return u < BatLaunchTime ? BatLaunch : BatDash + (int)((u - BatLaunchTime) * AnimationSpeeds.BatDash / BatDashFrameTime) % BatDashFrames;
+                default: return (int)(t * BatFps * AnimationSpeeds.BatFly + id * 3.3f) % BatFlyFrames;
             }
         }
 
@@ -292,7 +289,7 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>Idle loop index (0..51) after <paramref name="seconds"/> at the kit's 24 fps.</summary>
-        public static int IdleFrame(float seconds) => (int)Mathf.Floor(Mathf.Max(0f, seconds) * Fps) % IdleFrameCount;
+        public static int IdleFrame(float seconds) => (int)Mathf.Floor(Mathf.Max(0f, seconds) * Fps * AnimationSpeeds.DoggoIdle) % IdleFrameCount;
 
         /// <summary>
         /// Throw frame for the sim's motion clock: the kit's wind-up (0..30) is squeezed into the sim's release time

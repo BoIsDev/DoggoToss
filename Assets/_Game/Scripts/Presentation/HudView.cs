@@ -104,7 +104,7 @@ namespace DoggoToss.Presentation
 
             v.SettingsButton = Square("Settings", rt, KitGui.Help, () => v.SettingsClicked?.Invoke(), out _, out _);
             v._pause = Square("Pause", rt, KitGui.Pause, () => v.PauseClicked?.Invoke(), out v._pauseIcon, out v._pauseLabel);
-            v._speed = UiFactory.Button("Speed", rt, "1x", ItemPalette.Panel, () => v.SpeedClicked?.Invoke(), out v._speedLabel);
+            v._speed = UiFactory.Button("Speed", rt, "2x", ItemPalette.Panel, () => v.SpeedClicked?.Invoke(), out v._speedLabel);
             v.DevButton = UiFactory.Button("Dev", rt, "DEV", ItemPalette.Panel, () => v.DevClicked?.Invoke(), out _);
             v.DevButton.gameObject.SetActive(Debug.isDebugBuild);
             UiSkin.Plaque(v._speed);

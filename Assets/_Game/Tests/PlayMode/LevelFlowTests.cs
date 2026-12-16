@@ -260,6 +260,26 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LevelBanner_EveryLevel_FitsInsideItsRibbon()
+        {
+            // M49 (user): the level's text ran past the ribbon; it now shrinks to fit.
+            var run = Object.FindFirstObjectByType<RunScreen>();
+            yield return null;
+            var banner = run.LevelBanner;
+            for (int level = 1; level <= Levels.Count; level++)
+            {
+                banner.Show(RunScreen.LevelBannerText(level), 2f);
+                var box = banner.Box.rect;
+                Assert.That(banner.TextWidth, Is.LessThanOrEqualTo(box.width - 2f * BannerView.Pad + 1f), $"level {level} fits across");
+                Assert.That(banner.TextHeight, Is.LessThanOrEqualTo(box.height - 8f), $"level {level} fits top to bottom");
+                StringAssert.Contains(Levels.Twist(level), banner.Caption);
+            }
+            banner.Show(new string('W', 60), 1f);
+            Assert.That(banner.TextWidth, Is.LessThanOrEqualTo(banner.Box.rect.width - 2f * BannerView.Pad + 1f), "even a long caption");
+            banner.Hide();
+        }
+
+        [UnityTest]
         public IEnumerator TrailMap_NodesSitOnThePath_InOrderUpTheScreen_ClearOfThePanel()
         {
             _boot.Settings.Unlock(Levels.Count);

@@ -83,6 +83,26 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Cooldown_GreysTheToy_ThenLightsItFromTheTop()
+        {
+            // M49 (user): no bar; a thrown toy goes under a see-through black shade that clears from the top down.
+            var tennis = Flow.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball");
+            yield return StartPaused();
+            Flow.Battle.DebugPlaceEnemy('B', 0.6f, 1);
+            var view = _screen.ViewOf(tennis.Uid);
+            for (int i = 0; i < 600 && view.CooldownShade < 0.5f; i++) { _run.StepTicks(1); yield return null; }
+            float shade = view.CooldownShade;
+            Assert.That(shade, Is.GreaterThan(0.5f), "just thrown: most of the toy is shaded");
+            var cd = view.transform.Find("Icon/Cooldown").GetComponent<UnityEngine.UI.Image>();
+            Assert.That(cd.type, Is.EqualTo(UnityEngine.UI.Image.Type.Filled));
+            Assert.That(cd.fillOrigin, Is.EqualTo((int)UnityEngine.UI.Image.OriginVertical.Bottom), "light comes back from the top");
+            Assert.That(cd.material.shader.name, Is.EqualTo("DoggoToss/UI/Cooldown"));
+            Assert.That(view.transform.Find("Cooldown/Fill"), Is.Null, "no bar under the toy");
+            for (int i = 0; i < 20; i++) { _run.StepTicks(1); yield return null; }
+            Assert.That(view.CooldownShade, Is.LessThan(shade), "the shade clears as it reloads");
+        }
+
+        [UnityTest]
         public IEnumerator ControlOnIceCube_ShowsImmune()
         {
             BagOnly(("water-balloon", 0, 0));

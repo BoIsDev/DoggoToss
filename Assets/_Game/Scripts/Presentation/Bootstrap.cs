@@ -30,11 +30,15 @@ namespace DoggoToss.Presentation
             Application.targetFrameRate = 60;
             Settings = GameSettings.Load(Store);
             ApplySettings();
-            if (!TryResume()) NewRun();
+            // M49 (user): leaving the game is a restart. A launch always opens Home on a fresh run (stars, unlocked
+            // levels and settings stay); a run left behind by an older build is dropped.
+            PlayerPrefs.DeleteKey(RunKey);
+            PlayerPrefs.DeleteKey(RunKey + ".bad");
+            NewRun();
             if (ShowHomeOnLaunch) screen.GetComponent<RunScreen>()?.ShowHome();
         }
 
-        /// <summary>M15: PlayerPrefs key of the run in progress (RunSnapshot text; absent when none).</summary>
+        /// <summary>M15: PlayerPrefs key where older builds kept the run in progress (M49: cleared at launch, never written).</summary>
         public const string RunKey = "dt.run";
 
         /// <summary>M22: the app opens on Home. PlayMode tests switch it off to start straight in the run.</summary>
@@ -48,46 +52,8 @@ namespace DoggoToss.Presentation
             return balance;
         }
 
-        /// <summary>M15: picks up the run the OS closed (at its wave's Prepare). False when there is none or it is unusable.</summary>
-        bool TryResume()
-        {
-            string data = PlayerPrefs.GetString(RunKey, "");
-            RunFlow flow = null;
-            int level = 0;
-            bool inBattle = false;
-            try { flow = RunSnapshot.Restore(data, BalanceFor, Settings.UnlockedLevel, out level, out inBattle); }
-            catch (Exception e) { Debug.LogException(e); } // a bug, not bad data: say so, then start fresh
-            if (flow == null)
-            {
-                if (data.Length > 0)
-                {
-                    Debug.LogWarning("run save ignored (unreadable or for a locked level); kept as " + RunKey + ".bad");
-                    PlayerPrefs.SetString(RunKey + ".bad", data);
-                }
-                PlayerPrefs.DeleteKey(RunKey);
-                return false;
-            }
-            Level = level;
-            Settings.Level = level;
-            Attach(flow);
-            SaveRun(); // remembers this Prepare (marked again below when its battle restarts)
-            if (inBattle) Flow.StartBattle(); // closed mid-battle: the same battle, same bag — no undo
-            return true;
-        }
-
-        /// <summary>M15: writes the run while preparing; battles keep the save of the Prepare they started from.</summary>
-        void SaveRun()
-        {
-            var data = RunSnapshot.Capture(Flow, Level);
-            if (data == null) return; // battles keep the marked save of their Prepare
-            _prepareSave = data;
-            PlayerPrefs.SetString(RunKey, data);
-        }
-
-        string _prepareSave;
-
-        void OnApplicationPause(bool paused) { if (paused) { SaveRun(); PlayerPrefs.Save(); } }
-        void OnApplicationQuit() { SaveRun(); PlayerPrefs.Save(); }
+        void OnApplicationPause(bool paused) { if (paused) PlayerPrefs.Save(); }
+        void OnApplicationQuit() => PlayerPrefs.Save();
 
         /// <summary>M14: the level the last win opened for the first time (0 = none).</summary>
         public int JustUnlocked { get; private set; }
@@ -96,19 +62,6 @@ namespace DoggoToss.Presentation
         void OnPhaseChanged()
         {
             if (Flow.Phase != RunPhase.Battle) Settings.Save(Store); // M18: enemies met in that battle are remembered
-            if (Flow.Phase == RunPhase.Prepare) { SaveRun(); PlayerPrefs.Save(); } // a new wave's shop: a safe point
-            if (Flow.Phase == RunPhase.Battle && _prepareSave != null)
-            {
-                PlayerPrefs.SetString(RunKey, RunSnapshot.MarkBattle(_prepareSave)); // closing now replays this battle
-                PlayerPrefs.Save();
-            }
-            if (Flow.Phase == RunPhase.Defeat && Flow.CanRevive && _prepareSave != null)
-            {
-                // M37 (review): the revive offer survives the app closing on the result, or dying while the ad plays.
-                PlayerPrefs.SetString(RunKey, RunSnapshot.MarkDefeat(_prepareSave));
-                PlayerPrefs.Save();
-            }
-            else if (Flow.Phase == RunPhase.Victory || Flow.Phase == RunPhase.Defeat) { PlayerPrefs.DeleteKey(RunKey); PlayerPrefs.Save(); }
             if (Flow.Phase != RunPhase.Victory) return;
             // Stars and the unlock are saved together, the moment the run is won (a restart or a kill during the
             // result delay keeps both — review M14).
@@ -162,23 +115,14 @@ namespace DoggoToss.Presentation
             JustUnlocked = 0;
             Level = Settings.Level;
             Attach(new RunFlow(BalanceFor(Level), unchecked((uint)Environment.TickCount)));
-            SaveRun();
-            PlayerPrefs.Save();
         }
 
         void Attach(RunFlow flow)
         {
             Balance = flow.Balance;
-            if (Flow != null)
-            {
-                Flow.PhaseChanged -= OnPhaseChanged;
-                Flow.Inventory.Changed -= SaveRun;
-                Flow.Shop.Changed -= SaveRun;
-            }
+            if (Flow != null) Flow.PhaseChanged -= OnPhaseChanged;
             Flow = flow;
             Flow.PhaseChanged += OnPhaseChanged;
-            Flow.Inventory.Changed += SaveRun;
-            Flow.Shop.Changed += SaveRun;
             screen.Bind(Flow.Inventory, Flow.Run);
             screen.GetComponent<RunScreen>()?.Bind(Flow);
         }

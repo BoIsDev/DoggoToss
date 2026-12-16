@@ -146,19 +146,20 @@ Look: a teal grumpy fish with big lips, splashing water drops. It flops along on
   4. Body straightening.
 
 ### Ice cube (I)
-Look: a light-blue ice cube with cracks, an angry face and four icicle stubs underneath.
-- Walk (stiff shuffle on its icicle feet):
-  1. Leaning right, front icicles lifted.
-  2. Front icicles set down.
-  3. Upright.
-  4. Leaning left, back icicles lifted.
-  5. Back icicles set down.
-  6. Upright, with frost sparkles.
-- Attack (body slam):
-  1. Tilting back.
-  2. Throwing itself forward.
+Look: a light-blue ice cube with cracks and an angry face. No legs: its flat bottom sits on the ground (M47, user: drop the legs, move like the slime).
+- Walk (it hops like the slime):
+  1. Squashed flat and wide on the ground.
+  2. Stretching up tall, leaving the ground.
+  3. At the top of the hop, a normal cube a little above the ground.
+  4. Falling, slightly tall.
+  5. Landing squashed wide, with a few frost sparkles.
+  6. Settling back to a normal cube.
+- Attack (body slam, no legs):
+  1. Tilting back, squashed.
+  2. Throwing itself forward, stretched toward the right.
   3. Slamming its face forward, with ice shards bursting.
   4. Rocking back upright.
+- M47: drawn as a Flow edit of the M46 sheet (same look, legs removed), take `ice-hop-a`. It keeps 45% of its hop height, like the slimes.
 
 The bat (A) already has its frames (M39–M41). Its attack is the dash.
 

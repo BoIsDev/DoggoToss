@@ -41,20 +41,24 @@ namespace DoggoToss.Presentation
             }
         }
 
-        /// <summary>Cycles per second of gait-clock time.</summary>
+        /// <summary>
+        /// Cycles per second of gait-clock time. M47 (user): battles run at 2x, where the legged walkers and the fish
+        /// stepped too fast, so they run at about half their M46b rate; the slime is kept, the ice cube hops a little
+        /// slower than the slime.
+        /// </summary>
         public static float Rate(Kind k)
         {
             switch (k)
             {
                 case Kind.Slime: return 1.6f;
-                case Kind.Monkey: return 2.2f;
-                case Kind.Chicken: return 3.2f;
-                case Kind.Raccoon: return 2.0f;
-                case Kind.Boar: return 2.6f;
-                case Kind.Turtle: return 0.9f;
-                case Kind.King: return 1.0f;
-                case Kind.Fish: return 2.4f;
-                case Kind.Ice: return 1.5f;
+                case Kind.Monkey: return 0.4688f; // M48: Flow-video loop, 12 frames/s at 2x
+                case Kind.Chicken: return 0.5769f; // M48: 13-frame Flow-video loop, 15 frames/s at 2x (reviewed at 1.25x)
+                case Kind.Raccoon: return 0.5f; // M48: Flow-video loop, 12 frames/s at 2x
+                case Kind.Boar: return 0.6667f; // M48: Flow-video loop, 12 frames/s at 2x
+                case Kind.Turtle: return 0.4286f; // M48: Flow-video loop, 12 frames/s at 2x
+                case Kind.King: return 0.375f; // M48: Flow-video loop, 12 frames/s at 2x
+                case Kind.Fish: return 0.6f; // M48: Flow-video loop, 12 frames/s at 2x
+                case Kind.Ice: return 0.75f; // M48: Flow-video loop, 12 frames/s at 2x
                 default: return 0f;
             }
         }
@@ -66,7 +70,7 @@ namespace DoggoToss.Presentation
         /// </summary>
         public static int WalkFrame(char code, float clock, int frames, int steps = 1)
         {
-            float u = Mathf.Max(0f, clock) * Rate(KindOf(code)) / Mathf.Max(1, steps);
+            float u = Mathf.Max(0f, clock) * Rate(KindOf(code)) * AnimationSpeeds.Walk(code) / Mathf.Max(1, steps); // M49: tool multiplier
             u -= Mathf.Floor(u);
             return Mathf.Min(frames - 1, (int)(u * frames));
         }

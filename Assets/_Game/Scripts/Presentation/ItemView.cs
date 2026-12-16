@@ -25,41 +25,47 @@ namespace DoggoToss.Presentation
 
         public Sprite IconSprite => _icon.sprite;
         public RectTransform IconRect => _icon.rectTransform;
-        Image _cdBack, _cdFill;
-        float _cdWidth, _cdHeight;
-        public bool CooldownVisible => _cdBack != null && _cdBack.gameObject.activeSelf;
+        Image _cdShade;
+        bool _thrown;
+        static Material _cdMaterial;
+        public bool CooldownVisible => _cdShade != null && _cdShade.gameObject.activeSelf;
         public float CooldownFill { get; private set; }
+        /// <summary>Share of the icon still grey (from the bottom): 1 just after a throw, 0 when ready.</summary>
+        public float CooldownShade => CooldownVisible ? _cdShade.fillAmount * _cdShade.color.a : 0f;
 
         /// <summary>
-        /// Battle-only cooldown underline (the demo's blue bar): full = ready to throw. Created lazily, reused.
+        /// M49 (user): battle cooldown on the toy itself. Once thrown a glossy, see-through black shade (the
+        /// DoggoToss/UI/Cooldown shader) covers the icon and clears from the top down as it reloads; ready = no shade.
+        /// Created lazily, reused; no bar.
         /// </summary>
         public void SetCooldown(bool visible, float fill)
         {
-            if (_cdBack == null)
+            if (_cdShade == null)
             {
                 if (!visible) return;
-                _cdBack = UiFactory.Image("Cooldown", Rect, new Color(0.18f, 0.14f, 0.1f, 0.55f));
-                _cdFill = UiFactory.Image("Fill", _cdBack.transform, new Color32(0x5B, 0xB8, 0xF5, 0xFF));
+                _cdShade = UiFactory.Image("Cooldown", _icon.transform, new Color(1f, 1f, 1f, 0f));
+                UiFactory.Stretch(_cdShade.rectTransform);
+                _cdShade.rectTransform.pivot = _icon.rectTransform.pivot; // preserveAspect aligns by pivot: sit exactly on the toy
+                _cdShade.preserveAspect = true;
+                _cdShade.type = Image.Type.Filled;
+                _cdShade.fillMethod = Image.FillMethod.Vertical;
+                _cdShade.fillOrigin = (int)Image.OriginVertical.Bottom; // the grey shrinks downwards: light comes from the top
+                if (_cdMaterial == null)
+                {
+                    var shader = Resources.Load<Shader>("Shaders/UICooldown");
+                    if (shader != null) _cdMaterial = new Material(shader) { name = "UICooldown" };
+                }
+                _cdShade.material = _cdMaterial; // without it the default UI shader would draw a plain copy (no shade)
             }
-            if (_cdBack.gameObject.activeSelf != visible)
-            {
-                _cdBack.gameObject.SetActive(visible);
-                FitLabel();
-            }
-            if (!visible) return;
-            CooldownFill = Mathf.Clamp01(fill);
-            var r = Rect.rect;
-            float w = r.width * 0.7f;
-            // Re-place on any size change (a width-only check missed pieces whose height alone changed).
-            if (!Mathf.Approximately(w, _cdWidth) || !Mathf.Approximately(r.height, _cdHeight))
-            {
-                _cdWidth = w;
-                _cdHeight = r.height;
-                UiFactory.Place(_cdBack.rectTransform, (r.width - w) / 2f, r.height - 14f, w, 9f);
-                FitLabel();
-            }
-            UiFactory.Place(_cdFill.rectTransform, 0f, 0f, w * CooldownFill, 9f);
-            _cdFill.color = CooldownFill >= 1f ? new Color32(0x7C, 0xE0, 0x6A, 0xFF) : new Color32(0x5B, 0xB8, 0xF5, 0xFF);
+            if (_cdShade.gameObject.activeSelf != visible) _cdShade.gameObject.SetActive(visible);
+            if (!visible) { _thrown = false; return; }
+            // M49 (user): a toy that has not thrown yet this battle shows full colour; the shade starts with its first throw.
+            CooldownFill = _thrown ? Mathf.Clamp01(fill) : 1f;
+            if (_cdShade.sprite != _icon.sprite) _cdShade.sprite = _icon.sprite;
+            float left = 1f - CooldownFill;
+            if (!Mathf.Approximately(_cdShade.fillAmount, left)) _cdShade.fillAmount = left;
+            var c = new Color(1f, 1f, 1f, left > 0.001f ? 1f : 0f); // the shader draws the glossy see-through black
+            if (_cdShade.color != c) _cdShade.color = c;
         }
         public bool LabelShown => _label.enabled;
 
@@ -72,6 +78,7 @@ namespace DoggoToss.Presentation
         /// <summary>This toy was just thrown: the piece swells 14% about its centre and springs back (OutBack).</summary>
         public void Kick()
         {
+            _thrown = true; // the cooldown shade starts from here (also with Reduce Motion)
             if (Juice.ReduceMotion || !gameObject.activeInHierarchy || Rect.localScale.x != 1f && !Kicking) return;
             if (!Kicking) _kickBase = Rect.anchoredPosition;
             _kickLeft = KickTime;
@@ -204,22 +211,15 @@ namespace DoggoToss.Presentation
         }
 
         Vector2 _labelSize;
-        /// <summary>Space the battle cooldown bar takes at the bottom of the piece (bar 9 + its 5 margin + 4 air).</summary>
-        public const float CooldownRoom = 18f;
 
-        /// <summary>In battle the name rises above the cooldown bar instead of sitting under it.</summary>
         void FitLabel()
         {
             if (_label == null || _labelSize == Vector2.zero) return;
-            if (!CooldownVisible) { _label.rectTransform.sizeDelta = _labelSize; return; }
-            // Bottom of the name stays CooldownRoom above the piece's real bottom, where the bar is drawn.
-            float room = Rect.rect.height - CooldownRoom + _label.rectTransform.anchoredPosition.y;
-            _label.rectTransform.sizeDelta = new Vector2(_labelSize.x, Mathf.Max(0f, Mathf.Min(_labelSize.y - CooldownRoom, room)));
+            _label.rectTransform.sizeDelta = _labelSize; // M49: no cooldown bar under the name any more
         }
 
         /// <summary>Bottom of the name's box, in this piece's local space (y grows down from the top).</summary>
         public float LabelBottom => -_label.rectTransform.anchoredPosition.y + _label.rectTransform.sizeDelta.y;
-        public float CooldownTop => _cdBack == null ? float.MaxValue : -_cdBack.rectTransform.anchoredPosition.y;
 
         public void SetRaycast(bool on)
         {

@@ -8,12 +8,34 @@ namespace DoggoToss.Tests.Presentation
     /// <summary>M45: every enemy but the bat moves its picture in its own way, within sane limits.</summary>
     public class EnemyGaitTests
     {
+        // The gait maths is checked at speed 1; the user's multipliers from the Animation Speeds tool are tested apart.
+        [SetUp]
+        public void NeutralSpeeds() => AnimationSpeeds.Apply(null);
+
+        [TearDown]
+        public void ShippedSpeeds() => AnimationSpeeds.Reload();
+
         const string Animated = "BRPpMmCQOTKFI";
 
         static IEnumerable<EnemyGait.Pose> Cycle(char code, int samples = 64)
         {
             float period = 1f / EnemyGait.Rate(EnemyGait.KindOf(code));
             for (int i = 0; i < samples; i++) yield return EnemyGait.For(code, period * i / samples);
+        }
+
+        /// <summary>M47 (user): battles run at 2x, so legged walkers and the fish step at about half their M46b rate.</summary>
+        [Test]
+        public void Rates_TunedFor2x()
+        {
+            var want = new Dictionary<EnemyGait.Kind, float>
+            {
+                // M48: the walkers with Flow-video loops play them at 12 frames/s x the reviewed speed in a 2x battle
+                // (rate = 12 x speed / (2 x frames)); the slimes keep their M47 rate.
+                { EnemyGait.Kind.Slime, 1.6f }, { EnemyGait.Kind.Monkey, 0.4688f }, { EnemyGait.Kind.Chicken, 0.5769f },
+                { EnemyGait.Kind.Raccoon, 0.5f }, { EnemyGait.Kind.Boar, 0.6667f }, { EnemyGait.Kind.Turtle, 0.4286f },
+                { EnemyGait.Kind.King, 0.375f }, { EnemyGait.Kind.Fish, 0.6f }, { EnemyGait.Kind.Ice, 0.75f },
+            };
+            foreach (var kv in want) Assert.That(EnemyGait.Rate(kv.Key), Is.EqualTo(kv.Value).Within(1e-4f), kv.Key.ToString());
         }
 
         [Test]
@@ -65,16 +87,14 @@ namespace DoggoToss.Tests.Presentation
         public void Kinds_LookDifferent()
         {
             // The families must not share one motion: slimes hop and stretch, the ice cube never leaves the ground,
-            // the fish flops hardest, the turtle is the slowest, the chicken the quickest.
+            // the fish flops hardest, the turtle is the slowest.
             var slime = Cycle('B').ToList();
             Assert.That(slime.Max(p => p.ScaleY), Is.GreaterThan(1.05f));
             Assert.That(slime.Min(p => p.ScaleY), Is.LessThan(0.95f));
             Assert.That(Cycle('I').All(p => p.Bob == 0f), "the ice cube slides");
             float FishTilt(char c) => Cycle(c).Max(p => System.Math.Abs(p.Tilt));
             foreach (char c in "BMCQOTKI") Assert.That(FishTilt('F'), Is.GreaterThan(FishTilt(c)), $"fish flops more than {c}");
-            var rates = Animated.Select(c => EnemyGait.Rate(EnemyGait.KindOf(c))).ToList();
-            Assert.That(EnemyGait.Rate(EnemyGait.Kind.Turtle), Is.EqualTo(rates.Min()));
-            Assert.That(EnemyGait.Rate(EnemyGait.Kind.Chicken), Is.EqualTo(rates.Max()));
+            // M48: video walkers' rates loop whole clips of different lengths, so rates no longer rank the gaits.
             Assert.That(EnemyGait.KindOf('p'), Is.EqualTo(EnemyGait.KindOf('P')), "split slimes move like their parent");
             Assert.That(EnemyGait.KindOf('m'), Is.EqualTo(EnemyGait.KindOf('M')), "summoned monkeys too");
         }

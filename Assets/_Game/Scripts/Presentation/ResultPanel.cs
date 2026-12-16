@@ -188,6 +188,7 @@ namespace DoggoToss.Presentation
             label.resizeTextForBestFit = true;
             label.resizeTextMinSize = 24;
             label.resizeTextMaxSize = 38;
+            label.verticalOverflow = VerticalWrapMode.Truncate; // M49: best fit never shrinks text allowed to overflow
             // The pill has a darker lip at the bottom: centre the word on the face, not the whole sprite.
             var lr = label.rectTransform;
             lr.offsetMin = new Vector2(lr.offsetMin.x + 22f, lr.offsetMin.y + 16f);
