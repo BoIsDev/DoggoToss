@@ -30,6 +30,9 @@ namespace DoggoToss.Presentation
         readonly Text[] _counts = new Text[MaxSlots];
         readonly Text[] _names = new Text[MaxSlots];
         readonly bool[] _isNew = new bool[MaxSlots];
+        readonly char[] _codes = new char[MaxSlots];
+        /// <summary>The kind shown in slot i (valid below SlotCount).</summary>
+        public char CodeAt(int i) => _codes[i];
         float _x, _y, _w, _h, _stageW, _stageH;
         RectTransform _box;
         Text _badgeText;
@@ -66,6 +69,7 @@ namespace DoggoToss.Presentation
         /// <summary>Always empty since M18 (every kind has a slot); kept for older callers.</summary>
         public string MoreText => _more.text;
         public RectTransform PreviewTagRect => _previewTag.rectTransform;
+        public bool PreviewTagShown => _previewTag.gameObject.activeInHierarchy;
         public RectTransform PanelRect => _panel;
         public Image Dim => _dim;
 
@@ -125,6 +129,7 @@ namespace DoggoToss.Presentation
             o.effectColor = new Color32(0x9A, 0x4A, 0x10, 0xFF);
             o.effectDistance = new Vector2(3f, -3f);
             p._previewTag = Art(p._panel, "PreviewTag", "tag-preview", true);
+            p._previewTag.gameObject.SetActive(false); // M50 (user): no PREVIEW tag on the popup
             p._closeX = Art(p._panel, "CloseX", "close", true);
 
             // Corner badge: the plaque with "WAVE n" (and a NEW! tag when the wave brings an unknown enemy).
@@ -235,9 +240,12 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>Wave <paramref name="wave"/>: every kind in appearance order with its count; unknown ones as silhouettes.</summary>
+        /// <param name="isNew">Not met in battle yet: a "???" silhouette.</param>
+        /// <param name="tagNew">M50 (user): shows the NEW! tag (default: the same as isNew). Only once per kind.</param>
         public void Show(int wave, IReadOnlyList<char> codes, IReadOnlyList<int> counts, int hidden, System.Func<char, bool> isNew,
-            System.Func<char, string> nameOf = null)
+            System.Func<char, string> nameOf = null, System.Func<char, bool> tagNew = null)
         {
+            bool anyNew = false;
             _title.text = "WAVE " + wave;
             SlotCount = Mathf.Min(MaxSlots, codes.Count);
             for (int i = 0; i < MaxSlots; i++)
@@ -247,20 +255,21 @@ namespace DoggoToss.Presentation
                 _names[i].gameObject.SetActive(on);
                 if (!on) { _isNew[i] = false; continue; }
                 char c = codes[i];
+                _codes[i] = c;
                 _isNew[i] = isNew(c);
                 // Unknown: a flat dark silhouette (the white hit-flash silhouette, tinted), not a darkened portrait.
                 _icons[i].sprite = _isNew[i] ? GameArt.EnemyFlash(c) ?? GameArt.Enemy(c) : GameArt.Enemy(c);
                 _icons[i].rectTransform.localScale = new Vector3(EnemyLook.Mirror(c) ? -1f : 1f, 1f, 1f);
                 _icons[i].color = _isNew[i] ? Silhouette : Color.white;
-                _newTags[i].gameObject.SetActive(_isNew[i]);
+                bool tag = _isNew[i] && (tagNew == null || tagNew(c));
+                _newTags[i].gameObject.SetActive(tag);
+                anyNew |= tag;
                 _counts[i].text = "x" + counts[i];
                 _names[i].text = _isNew[i] ? "???" : nameOf != null ? nameOf(c) : "";
                 _names[i].fontSize = 26;
             }
             _more.text = hidden > 0 ? "+" + hidden : "";
             _badgeText.text = _title.text;
-            bool anyNew = false;
-            for (int i = 0; i < SlotCount; i++) anyNew |= _isNew[i];
             _badgeNew.gameObject.SetActive(anyNew && _badgeNew.sprite != null);
             PlacePanel();
             for (int i = 0; i < SlotCount; i++) // long names ("Gorilla King") shrink to stay under their tile

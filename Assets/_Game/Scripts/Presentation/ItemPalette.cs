@@ -14,6 +14,8 @@ namespace DoggoToss.Presentation
         public static readonly Color Invalid = new Color32(0xF2, 0x7C, 0x7C, 0xFF);
         public static readonly Color Merge = new Color32(0xF6, 0xC9, 0x4E, 0xFF);
         public static readonly Color Buff = new Color32(0xFF, 0xD8, 0x3A, 0xFF);
+        /// <summary>M50 (user): the buffed toy's outline: neon yellow, bright on the green cells and the parchment.</summary>
+        public static readonly Color BuffNeon = new Color32(0xF4, 0xFF, 0x2E, 0xFF);
         public static readonly Color Sell = new Color32(0xF0, 0xA5, 0x5A, 0xFF);
 
         public static Color For(string id)

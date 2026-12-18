@@ -26,7 +26,8 @@ namespace DoggoToss.Presentation
             var rt = UiFactory.Rect("Enemy", parent);
             var v = rt.gameObject.AddComponent<EnemyView>();
             v._shadow = UiFactory.Image("Shadow", rt, Color.white);
-            v._shadow.sprite = ProceduralArt.Shadow;
+            v._shadow.sprite = ProceduralArt.EnemyShadow;
+            v._shadow.enabled = ShowShadow;
             v._rim = UiFactory.Image("Rim", rt, Color.white);
             v._rim.sprite = ProceduralArt.Particle;
             v._rim.color = Color.clear;
@@ -71,6 +72,19 @@ namespace DoggoToss.Presentation
         public EnemyLook.Status ShownStatus => _shownStatus;
         /// <summary>How far the shadow sits below the drawn feet (flyers, hops).</summary>
         public float ShadowDrop { get; private set; }
+        /// <summary>M51 (user playtest): the ground shadow is back, now under the drawn feet and following the hops.</summary>
+        public const bool ShowShadow = true;
+        /// <summary>Screen y (down, in the enemy's rect) of the drawn feet's ground line, and how far the drawn body is above it.</summary>
+        public float GroundLine { get; private set; }
+        public float BodyLift { get; private set; }
+        public float ShadowWidth => _shadow.rectTransform.rect.width;
+        /// <summary>Shadow size against standing on the ground (1); smaller in a hop.</summary>
+        public float ShadowShrink { get; private set; } = 1f;
+        public float ShadowCentreY => -_shadow.rectTransform.anchoredPosition.y + _shadow.rectTransform.rect.height / 2f;
+        // Ground line and drawn box height as fractions of the rect (set when the enemy's art is picked).
+        float _groundFrac = 0.95f, _boxFrac = 1f, _bodyWFrac = 0.56f;
+        Color _rimNow = Color.clear;
+        public bool ShadowShown => _shadow.enabled;
 
         // M39: a bat drawn frame by frame (the body rect is widened so the bat itself keeps its old size).
         bool _framed;
@@ -151,6 +165,17 @@ namespace DoggoToss.Presentation
                 var pivot = _framed ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 0.05f);
                 _body.rectTransform.pivot = pivot; _flash.rectTransform.pivot = pivot;
                 _code = e.Def.Code;
+                _rimNow = Color.clear;
+                _groundFrac = 0.95f; _boxFrac = 1f; _bodyWFrac = 0.56f;
+                var pic = _body.sprite;
+                if (!_framed && pic != null)
+                {
+                    // Single picture, aspect-fit in the rect: its bottom edge is where it stands.
+                    float a = pic.rect.width / pic.rect.height;
+                    float sh = a >= 1f ? 1f / a : 1f;
+                    _groundFrac = 1f - (1f - sh) / 2f;
+                    _bodyWFrac = (a >= 1f ? 1f : a) * 0.7f;
+                }
                 Frame = -1;
                 _walker = !_framed && KitArt.HasEnemyFrames(_code) && KitArt.Enemy(_code) != null;
                 _walkCount = _walker ? KitArt.WalkFrameCount(_code) : 0;
@@ -170,13 +195,28 @@ namespace DoggoToss.Presentation
                 }
             }
             // Always enabled; no status = transparent (enabling Graphics mid-battle re-registers them with the canvas).
-            _rim.color = rim ?? Color.clear;
+            // M51 (user: "chớp chớp"): the glow eases to its new colour and strength instead of switching at once.
+            var fx = EffectColors.Current;
+            var want = rim.HasValue ? new Color(rim.Value.r, rim.Value.g, rim.Value.b, rim.Value.a * fx.glowStrength) : new Color(_rimNow.r, _rimNow.g, _rimNow.b, 0f);
+            float k = fx.glowFade <= 0f || Juice.ReduceMotion ? 1f : Mathf.Clamp01(Time.unscaledDeltaTime / fx.glowFade);
+            _rimNow = Color.Lerp(_rimNow, want, k);
+            _rim.color = _rimNow.a < 0.01f ? Color.clear : _rimNow;
             float r = size * 0.22f;
             UiFactory.Place((RectTransform)_rim.transform, -r, -r, size + 2 * r, size + 2 * r);
             // The shadow stays on the ground under a hop, a flyer or a jumping fish, and shrinks the higher it is (M7 C1).
-            float down = lift + bob;
-            float sw = size * 0.56f * Mathf.Clamp(1f - down / (size * 1.5f), 0.55f, 1f);
-            UiFactory.Place((RectTransform)_shadow.transform, (size - sw) / 2f, size * 0.9f + down, sw, size * 0.12f);
+            // M51 (user): it sits on the drawn feet's ground line, and a walk cut that leaves the ground (the slimes' and the
+            // ice cube's hop) lifts the body off it: the shadow stays put, smaller and fainter.
+            BodyLift = _walker ? KitArt.WalkLift(_code, Frame) * _boxFrac * size : 0f;
+            float down = lift + bob + BodyLift;
+            GroundLine = size * _groundFrac;
+            // M51 (user: "khi nó nhảy lên thì ô đó phải nhỏ lại"): a slime's hop (about 0.14 of its size) already shrinks the
+            // shadow clearly; anything higher (a bat) gets the smallest one.
+            float up = Mathf.Clamp01(down / (size * 0.2f));
+            float shrink = 1f - fx.shadowHopShrink * up;
+            ShadowShrink = shrink;
+            float sw = size * _bodyWFrac * shrink, shh = Mathf.Max(6f, sw * 0.24f);
+            UiFactory.Place((RectTransform)_shadow.transform, (size - sw) / 2f, GroundLine + lift + bob - shh * 0.5f, sw, shh); // centred on the ground line at any size
+            _shadow.color = new Color(1f, 1f, 1f, fx.shadowStrength * (1f - 0.5f * up));
             ShadowDrop = down;
             gameObject.SetActive(true);
             UiFactory.Place(Rect, feet.x - size / 2f, feet.y - size * 0.95f, size, size);
@@ -219,6 +259,9 @@ namespace DoggoToss.Presentation
             _flash.rectTransform.anchorMin = lo; _flash.rectTransform.anchorMax = hi;
             var pivot = new Vector2(b.CenterX, 1f - b.Ground);
             _body.rectTransform.pivot = pivot; _flash.rectTransform.pivot = pivot;
+            _groundFrac = 1f - bottom; // the frames' ground line lands on the picture's bottom (y grows down here)
+            _boxFrac = hf;
+            _bodyWFrac = b.BodyW * wf * 0.95f; // a little wider than the feet: it shows round the body
             _nativeFacing = 1;
             _face = -1f;
             ApplyHit(0f);
@@ -251,12 +294,24 @@ namespace DoggoToss.Presentation
             _body.rectTransform.localEulerAngles = lean;
             _flash.rectTransform.localEulerAngles = lean; // the white hit flash must cover the leaning body
             ApplyHit(_hitLeft > 0f ? _hitLeft / HitTime : 0f); // M45: the gait's squash, under any hit squash
-            float pulse = still ? 0.5f : 0.5f + 0.5f * Mathf.Sin(time * 10f);
-            _body.color = enraged ? Color.Lerp(Color.white, new Color(1f, 0.55f, 0.5f, 1f), 0.35f + 0.45f * pulse) : Color.white;
+            var fx = EffectColors.Current;
+            float pulse = still ? 0.5f : 0.5f + 0.5f * Mathf.Sin(time * 6f);
+            _body.color = enraged ? Color.Lerp(Color.white, fx.enrage, 0.45f + fx.enragePulse * (pulse - 0.5f)) : Color.white;
         }
 
         /// <summary>White hit flash for 70 ms (prompt §10).</summary>
-        public void Flash() => _flashLeft = 0.07f;
+        /// M51 (user: "chớp chớp"): softer (EffectColors.hitFlash) and not again within hitFlashGap, so a stream of hits
+        /// does not strobe.
+        public void Flash()
+        {
+            float now = Time.unscaledTime;
+            if (now - _lastFlashAt < EffectColors.Current.hitFlashGap) return;
+            _lastFlashAt = now;
+            _flashLeft = 0.07f;
+        }
+
+        float _lastFlashAt = -10f;
+        public float FlashAlpha => _flash.color.a;
 
         float _face = 1f, _hitLeft, _dieLeft, _spawnLeft;
         const float SpawnTime = 0.22f;
@@ -315,7 +370,7 @@ namespace DoggoToss.Presentation
             if (_flashLeft > 0f)
             {
                 _flashLeft -= dt;
-                _flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(_flashLeft / 0.07f) * 0.85f);
+                _flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(_flashLeft / 0.07f) * EffectColors.Current.hitFlash);
             }
             if (_spawnLeft > 0f)
             {

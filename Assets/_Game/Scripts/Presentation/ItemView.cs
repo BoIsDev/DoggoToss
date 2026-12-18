@@ -7,7 +7,7 @@ namespace DoggoToss.Presentation
 {
     /// <summary>
     /// Rough item block: one tile per real footprint cell (so the L gap stays visibly free), bridged across the
-    /// spacing between neighbouring cells. Level = border thickness/shade; buffed = thin gold outline.
+    /// spacing between neighbouring cells. Level = border thickness/shade; buffed = thick neon outline round the piece.
     /// </summary>
     public sealed class ItemView : MonoBehaviour
     {
@@ -17,7 +17,35 @@ namespace DoggoToss.Presentation
         /// <summary>The tile of the footprint's first cell (what a finger grabs in tests).</summary>
         public RectTransform FirstTile => (RectTransform)_tiles[0].border.transform;
 
-        readonly List<(Image border, Image fill, Image glow, Cell cell)> _tiles = new List<(Image, Image, Image, Cell)>();
+        readonly List<(Image border, Image fill, Image[] glow, Cell cell)> _tiles = new List<(Image, Image, Image[], Cell)>();
+        /// <summary>The four glow bars of every tile, in tile order (top, bottom, left, right); tests read them.</summary>
+        public IEnumerable<Image> GlowBars { get { foreach (var t in _tiles) foreach (var g in t.glow) yield return g; } }
+
+        static Sprite _neonH, _neonV;
+
+        /// <summary>
+        /// M50 (user): a soft-edged bar, bright across its middle third, fading out to both long edges. White, so the
+        /// tint is the exact neon colour (the old frame reused the green cell sprite, which turned the gold muddy green).
+        /// </summary>
+        static Sprite NeonBar(bool horizontal)
+        {
+            const int n = 32;
+            var tex = new Texture2D(horizontal ? 1 : n, horizontal ? n : 1, TextureFormat.RGBA32, false)
+            { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "NeonBar" };
+            for (int i = 0; i < n; i++)
+            {
+                float d = Mathf.Abs((i + 0.5f) / n - 0.5f) * 2f; // 0 in the middle, 1 at the edges
+                float u = Mathf.InverseLerp(0.34f, 1f, d);
+                float a = d < 0.34f ? 1f : 0.65f * (1f - u) * (1f - u); // solid core, soft halo
+                var c = new Color(1f, 1f, 1f, Mathf.Clamp01(a));
+                if (horizontal) tex.SetPixel(0, i, c); else tex.SetPixel(i, 0, c);
+            }
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        /// <summary>Glow thickness for a cell size: thick enough to read at a glance on the green cells.</summary>
+        public static float GlowThickness(float cell) => Mathf.Max(10f, cell * 0.15f);
         Text _label;
         Image _icon;
         bool _kit;
@@ -119,13 +147,21 @@ namespace DoggoToss.Presentation
             view.Item = item;
             foreach (var c in item.Def.Footprint.Cells)
             {
-                var glow = UiFactory.Image($"Glow{c}", rt, ItemPalette.Buff);
+                if (_neonH == null) { _neonH = NeonBar(true); _neonV = NeonBar(false); }
+                var glow = new Image[4];
+                for (int k = 0; k < 4; k++)
+                {
+                    glow[k] = UiFactory.Image($"Glow{c}{k}", rt, ItemPalette.BuffNeon);
+                    glow[k].sprite = k < 2 ? _neonH : _neonV;
+                    glow[k].raycastTarget = false;
+                }
                 var border = UiFactory.Image($"Tile{c}", rt, Color.white, raycast: true);
                 var fill = UiFactory.Image("Fill", border.transform, Color.white);
                 view._tiles.Add((border, fill, glow, c));
             }
-            // All buff glows go under all tiles; interleaved, each glow drew a gold seam across its neighbour.
-            for (int i = view._tiles.Count - 1; i >= 0; i--) view._tiles[i].glow.transform.SetAsFirstSibling();
+            // All buff glows go under all tiles; interleaved, each glow drew a seam across its neighbour.
+            for (int i = view._tiles.Count - 1; i >= 0; i--)
+                foreach (var g in view._tiles[i].glow) g.transform.SetAsFirstSibling();
             rt.gameObject.AddComponent<ItemInput>();
             view._icon = UiFactory.Image("Icon", rt, Color.white);
             view._kit = GameArt.HasKitItem(item.Def.Id);
@@ -158,15 +194,7 @@ namespace DoggoToss.Presentation
                 if (occupied.Contains(c + new Cell(1, 0))) w += sp;
                 if (occupied.Contains(c + new Cell(0, 1))) h += sp;
                 UiFactory.Place((RectTransform)border.transform, x, y, w, h);
-                UiFactory.Place((RectTransform)glow.transform, x - 4, y - 4, w + 8, h + 8);
-                glow.enabled = buffed;
-                if (_kit && glow.sprite == null)
-                {
-                    // Tiles are invisible under kit art, so a filled glow would read as a yellow block: draw a frame.
-                    UiSkin.Sliced(glow, KitArt.Gui(KitGui.Cell), 14f);
-                    glow.fillCenter = false;
-                    glow.color = ItemPalette.Buff;
-                }
+                PlaceGlow(glow, occupied, c, x, y, w, h, cell, buffed);
                 border.color = ItemPalette.Border(baseColor, item.Level);
                 fill.color = Canvas32.Lighten(baseColor, 0.55f); // pastel tile so the toy icon reads
                 if (_kit)
@@ -211,6 +239,27 @@ namespace DoggoToss.Presentation
         }
 
         Vector2 _labelSize;
+
+        /// <summary>
+        /// M50 (user): neon bars on the piece's outer edges only (a 2x2 toy gets one ring, no cross through its middle),
+        /// centred on the edge so half the glow spills outside the piece.
+        /// </summary>
+        static void PlaceGlow(Image[] g, HashSet<Cell> occupied, Cell c, float x, float y, float w, float h, float cell, bool buffed)
+        {
+            float t = GlowThickness(cell), o = t * 0.5f;
+            bool top = !occupied.Contains(c + new Cell(0, -1)), bottom = !occupied.Contains(c + new Cell(0, 1));
+            bool left = !occupied.Contains(c + new Cell(-1, 0)), right = !occupied.Contains(c + new Cell(1, 0));
+            float x0 = x - (left ? o : 0f), x1 = x + w + (right ? o : 0f);
+            float y0 = y - (top ? o : 0f), y1 = y + h + (bottom ? o : 0f);
+            UiFactory.Place((RectTransform)g[0].transform, x0, y - o, x1 - x0, t);
+            UiFactory.Place((RectTransform)g[1].transform, x0, y + h - o, x1 - x0, t);
+            UiFactory.Place((RectTransform)g[2].transform, x - o, y0, t, y1 - y0);
+            UiFactory.Place((RectTransform)g[3].transform, x + w - o, y0, t, y1 - y0);
+            g[0].enabled = buffed && top;
+            g[1].enabled = buffed && bottom;
+            g[2].enabled = buffed && left;
+            g[3].enabled = buffed && right;
+        }
 
         void FitLabel()
         {

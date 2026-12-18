@@ -16,10 +16,13 @@ namespace DoggoToss.Tests.LevelLadder
 
         public static float WinRate(BalanceDef gd, int level, float scale, int seeds, uint firstSeed, bool buy = true)
         {
+            // M53: the average over the level's start kits (one kit alone is too noisy to order the levels).
             var b = Levels.Build(gd, level, scale);
-            int wins = 0;
-            for (int s = 0; s < seeds; s++) if (BuyerBot.PlayRun(b, firstSeed + (uint)s, buy).won) wins++;
-            return (float)wins / seeds;
+            int kits = b.StartKits?.Count ?? 1, wins = 0;
+            for (int k = 0; k < kits; k++)
+                for (int s = 0; s < seeds; s++)
+                    if (BuyerBot.PlayRun(b, firstSeed + (uint)s, buy, b.StartKits == null ? -1 : k).won) wins++;
+            return (float)wins / (seeds * kits);
         }
 
         [Test]

@@ -175,6 +175,29 @@ namespace DoggoToss.Presentation
         /// <summary>Walk frames of this enemy (0 without frames); its attack frames follow them.</summary>
         public static int WalkFrameCount(char code) => HasEnemyFrames(code) && TryFrameBox(code, out var b) ? b.Walk : 0;
         /// <summary>Gait steps one walk loop spans: 2 for a full stride (left leg, then right), else 1.</summary>
+        /// <summary>
+        /// M51: how far each walk frame's body is off the ground, as a fraction of the frame box height (measured from the
+        /// frames' lowest opaque row against the box's ground line). Only the hoppers leave the ground; the rest stand on it.
+        /// </summary>
+        static readonly float[][] WalkLifts = new float[128][];
+
+        static KitArt()
+        {
+            WalkLifts['B'] = new[] { 0f, 0f, 0.173f, 0.041f, 0f, 0f };
+            WalkLifts['R'] = new[] { 0f, 0f, 0.175f, 0.049f, 0f, 0f }; // measured on the body alone: its flying drips sit lower than its feet
+            WalkLifts['P'] = new[] { 0f, 0f, 0.156f, 0.030f, 0f, 0f };
+            WalkLifts['I'] = new[] { 0.246f, 0.182f, 0.037f, 0f, 0.003f, 0.052f, 0.190f, 0.238f };
+        }
+
+        /// <summary>Body lift of walk frame <paramref name="frame"/> (fraction of the frame box height; 0 on the ground).</summary>
+        public static float WalkLift(char code, int frame)
+        {
+            code = FrameParent(code);
+            if (code >= 128 || frame < 0) return 0f;
+            var l = WalkLifts[code];
+            return l != null && frame < l.Length ? l[frame] : 0f;
+        }
+
         public static int WalkSteps(char code) => TryFrameBox(code, out var b) ? b.Steps : 1;
         public static int EnemyFrameCount(char code) => HasEnemyFrames(code) ? EnemyFrames[FrameParent(code)].Length : 0;
 
@@ -331,6 +354,10 @@ namespace DoggoToss.Presentation
         }
 
         public static Sprite Meadow => _meadow != null ? _meadow : (_meadow = Resources.Load<Sprite>("Kit/Map/meadow-map"));
+
+        /// <summary>M51 (user, Google Flow): the side-view battle field — sky, a flat grass lane, then a soil cross-section.</summary>
+        public static Sprite BattleField => _field != null ? _field : (_field = Resources.Load<Sprite>("Kit/Map/battle-field"));
+        static Sprite _field;
 
         public static Sprite Ground => _ground != null ? _ground : (_ground = Resources.Load<Sprite>("Kit/Map/meadow-ground"));
     }

@@ -133,6 +133,14 @@ namespace DoggoToss.Core
             return ShopResult.Ok;
         }
 
+        /// <summary>M52 (tutorial): puts a level-1 <paramref name="item"/> on sale on <paramref name="card"/> (the merge lesson needs the twin of a bag toy).</summary>
+        public void Offer(int card, ItemDef item)
+        {
+            if (card < 0 || card >= _cards.Length || item == null) return;
+            _cards[card] = Card(item, 1);
+            Changed?.Invoke();
+        }
+
         /// <summary>New random cards (no guarantee — GD only guarantees when the shop opens).</summary>
         public bool Reroll()
         {

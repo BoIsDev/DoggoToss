@@ -53,7 +53,7 @@ namespace DoggoToss.Tests.PlayMode
         {
             Assert.That(_boot.Level, Is.EqualTo(1));
             Assert.That(_screen.Hud.LevelLabel, Is.EqualTo("LEVEL 1"));
-            Assert.That(_boot.Flow.Balance.Waves.Select(w => w.SpawnCodes), Is.EqualTo(GdV1.Build().Waves.Select(w => w.SpawnCodes)));
+            Assert.That(_boot.Flow.Balance.Waves.Select(w => w.SpawnCodes), Is.EqualTo(Levels.WaveCodes(1))); // M53: level 1's own waves
             Assert.That(_run.WavePanel.Expanded, Is.True);
             Assert.That(_run.LevelBanner.Showing, Is.False, "review M18: not hidden under the wave popup — it waits");
             yield return FoldPreview();

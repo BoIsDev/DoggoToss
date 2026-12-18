@@ -16,6 +16,8 @@ namespace DoggoToss.Core
         public const string UnlockedKey = "dt.unlocked";
         public const string StarsKeyPrefix = "dt.stars.";
         public const string SeenKey = "dt.seen";
+        /// <summary>M50 (user): kinds whose NEW! tag the player has already been shown in a wave preview.</summary>
+        public const string NoticedKey = "dt.noticed";
         /// <summary>Wave 1's slimes are the starting cast: never shown as unknown (user, M12).</summary>
         public const string StartingCast = "BR";
         public const float DefaultMusic = 0.3f;
@@ -34,6 +36,7 @@ namespace DoggoToss.Core
 
         int _unlocked = 1, _level = 1;
         readonly bool[] _seen = NewSeen();
+        readonly bool[] _noticed = NewSeen();
 
         static bool[] NewSeen()
         {
@@ -50,6 +53,20 @@ namespace DoggoToss.Core
         {
             if (code >= 128 || _seen[code]) return false;
             _seen[code] = true;
+            _noticed[code] = true;
+            return true;
+        }
+
+        /// <summary>
+        /// M50 (user): the wave preview's NEW! tag shows once per kind. A kind stays a "???" silhouette until met in battle,
+        /// but once its preview has been seen (the popup folded) the tag is gone, even if the run ends before it spawns.
+        /// </summary>
+        public bool HasNoticed(char code) => code < 128 && _noticed[code];
+
+        public bool MarkNoticed(char code)
+        {
+            if (code >= 128 || _noticed[code]) return false;
+            _noticed[code] = true;
             return true;
         }
         readonly int[] _stars = new int[Levels.Count];
@@ -114,6 +131,7 @@ namespace DoggoToss.Core
             for (int l = 1; l <= Levels.Count; l++) s.RecordStars(l, store.GetInt(StarsKeyPrefix + l, 0));
             var seen = store.GetString(SeenKey, "");
             foreach (var c in seen) s.MarkSeen(c);
+            foreach (var c in store.GetString(NoticedKey, "")) s.MarkNoticed(c);
             return s;
         }
 
@@ -132,6 +150,9 @@ namespace DoggoToss.Core
             var seen = new System.Text.StringBuilder();
             for (int c = 33; c < 127; c++) if (_seen[c]) seen.Append((char)c);
             store.SetString(SeenKey, seen.ToString());
+            var noticed = new System.Text.StringBuilder();
+            for (int c = 33; c < 127; c++) if (_noticed[c]) noticed.Append((char)c);
+            store.SetString(NoticedKey, noticed.ToString());
         }
     }
 }

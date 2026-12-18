@@ -297,10 +297,20 @@ namespace DoggoToss.Presentation
 
         public static Sprite Shadow => _shadow != null ? _shadow : _shadow = Cached("shadow", () =>
         {
-            var c = new Canvas32(64, 32);
-            c.Soft(32, 16, 30, new Color(0, 0, 0, 0.55f));
+            var c = new Canvas32(64, 64);
+            c.Soft(32, 32, 31, new Color(0, 0, 0, 0.55f));
             return c.ToSprite("shadow");
         });
+
+        /// <summary>M51: the enemies' ground shadow, solid in the middle (its strength comes from EffectColors).</summary>
+        public static Sprite EnemyShadow => _enemyShadow != null ? _enemyShadow : _enemyShadow = Cached("enemy-shadow", () =>
+        {
+            // Square canvas so the round blob is never clipped flat; the Image stretches it into a ground ellipse.
+            var c = new Canvas32(64, 64);
+            c.Blob(32, 32, 31, new Color(0, 0, 0, 1f), 0.35f);
+            return c.ToSprite("enemy-shadow");
+        });
+        static Sprite _enemyShadow;
 
         public static Sprite Particle => _particle != null ? _particle : _particle = Cached("particle", () =>
         {

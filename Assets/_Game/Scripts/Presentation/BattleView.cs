@@ -99,8 +99,10 @@ namespace DoggoToss.Presentation
         public RingFx Rings { get; private set; }
         public EnemyView ViewOfEnemy(int id) => _byId.TryGetValue(id, out var v) ? v : null;
         const string ImmuneText = "IMMUNE";
-        static readonly Color WaterRing = new Color32(0x6F, 0xC8, 0xF0, 0xE0), ChickenRing = new Color32(0xFF, 0xD3, 0x4A, 0xE0),
-            MudRing = new Color32(0x7A, 0x52, 0x2E, 0xE0), ImmuneColor = new Color32(0x9C, 0xD2, 0xFF, 0xFF);
+        static Color WaterRing => EffectColors.Current.waterRing;
+        static Color ChickenRing => EffectColors.Current.chickenRing;
+        static Color MudRing => EffectColors.Current.mudRing;
+        static readonly Color ImmuneColor = new Color32(0x9C, 0xD2, 0xFF, 0xFF);
 
         /// <summary>The thrown toy's definition by its bag uid (a few items: a loop, no allocation).</summary>
         static ItemDef ItemOf(CombatSim sim, int uid)
@@ -173,8 +175,9 @@ namespace DoggoToss.Presentation
         Image _critFlash;
         float _critFlashLeft, _critFlashTime = 0.1f;
         readonly List<EnemyView> _dying = new List<EnemyView>(MaxEnemyViews);
-        static readonly Color HitSpark = new Color32(0xFF, 0xE0, 0x70, 0xFF), CritSpark = new Color32(0xFF, 0x9A, 0x20, 0xFF),
-            KillSpark = new Color32(0xFF, 0xE0, 0x60, 0xFF), SpawnDust = new Color32(0xC8, 0xB0, 0x88, 0xFF);
+        static Color HitSpark => EffectColors.Current.hitSpark;
+        static Color CritSpark => EffectColors.Current.critSpark;
+        static readonly Color KillSpark = new Color32(0xFF, 0xE0, 0x60, 0xFF), SpawnDust = new Color32(0xC8, 0xB0, 0x88, 0xFF);
 
         public ImpactPool Impacts { get; private set; }
         Vector2 _doggoBase;
@@ -194,7 +197,7 @@ namespace DoggoToss.Presentation
         public int DyingCount => _dying.Count;
 
         /// <summary>White flash over the whole field (crits, boss kill). Off with Reduce Motion.</summary>
-        void FlashScreen(float seconds) => FlashScreen(seconds, new Color(1f, 1f, 1f, 0.28f));
+        void FlashScreen(float seconds) => FlashScreen(seconds, new Color(1f, 1f, 1f, EffectColors.Current.screenFlash));
 
         Color _flashColor = new Color(1f, 1f, 1f, 0.28f);
         /// <summary>Colour of the current full-field flash (white for hits, dark for the boss entrance).</summary>
@@ -450,7 +453,12 @@ namespace DoggoToss.Presentation
                         {
                             float w = _map.EnemyWidth(e.Pos.Y, false);
                             var mid = at - new Vector2(0f, w * 0.5f);
-                            if (e.Crit) { Impacts.Hit(mid, CritSpark, w * 1.3f, 0.2f); FlashScreen(0.08f); }
+                            if (e.Crit)
+                            {
+                                Impacts.Hit(mid, CritSpark, w * 1.3f, 0.2f);
+                                // M51 (user: "chớp chớp"): a fast stream of crits strobed the whole field; off unless asked for.
+                                if (EffectColors.Current.critFlashesScreen) FlashScreen(0.08f);
+                            }
                             else Impacts.Hit(mid, fx.Spark, w * fx.SparkScale);
                             // The toy's own debris: tennis fuzz, water drops, mud, kibble crumbs (M7 B).
                             if (!Juice.ReduceMotion) Particles.Burst(mid, fx.Bits, fx.BitCount, fx.BitSpeed);

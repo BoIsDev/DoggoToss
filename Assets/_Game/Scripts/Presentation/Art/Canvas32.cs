@@ -146,6 +146,18 @@ namespace DoggoToss.Presentation
                 }
         }
 
+        /// <summary>M51: a round blob that stays solid out to <paramref name="solid"/> of its radius, then fades smoothly to nothing at the rim.</summary>
+        public void Blob(float cx, float cy, float r, Color c, float solid)
+        {
+            cx *= _k; cy *= _k; r *= _k;
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy)) / r;
+                    if (d < 1f) Blend(x, y, c, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(solid, 1f, d)));
+                }
+        }
+
         public static Color Darken(Color c, float k) => new Color(c.r * (1f - k), c.g * (1f - k), c.b * (1f - k), c.a);
         public static Color Lighten(Color c, float k) => Color.Lerp(c, Color.white, k);
 

@@ -37,14 +37,44 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FoundLine_CentredAndBigLikeTheTitle()
+        {
+            // M50 (user): "n/12 FOUND" was small, brown and read off-centre: now white with the ink outline, near title size.
+            _run.Home.CollectionButton.onClick.Invoke();
+            yield return null;
+            var found = Col.FoundText;
+            var root = (RectTransform)Col.transform;
+            var c = found.rectTransform.TransformPoint(found.rectTransform.rect.center);
+            float cx = root.InverseTransformPoint(c).x - root.rect.xMin;
+            Assert.That(cx, Is.EqualTo(root.rect.width / 2f).Within(1f), "centred on the screen");
+            Assert.That(found.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+            Assert.That(found.fontSize, Is.GreaterThanOrEqualTo(Col.TitleText.fontSize * 0.8f), "about as big as COLLECTION");
+            Assert.That(found.color, Is.EqualTo(Color.white));
+            Assert.That(found.GetComponent<Outline>(), Is.Not.Null);
+            Assert.That(found.preferredWidth, Is.LessThanOrEqualTo(found.rectTransform.rect.width), "fits on one line");
+            Assert.That(found.preferredHeight, Is.LessThanOrEqualTo(found.rectTransform.rect.height + 1f));
+
+            // M50b (user: "vẫn bị lệch"): it sat across the board's stitched seam; now it is centred in the wooden header band.
+            float Top(RectTransform r) => root.rect.yMax - root.InverseTransformPoint(r.TransformPoint(new Vector3(0f, r.rect.yMax))).y;
+            float Bottom(RectTransform r) => root.rect.yMax - root.InverseTransformPoint(r.TransformPoint(new Vector3(0f, r.rect.yMin))).y;
+            float boardTop = Top(Col.BoardRect);
+            float band = CollectionScreen.HeaderBand(Col.BoardRect.rect.width);
+            float mid = (Top(found.rectTransform) + Bottom(found.rectTransform)) / 2f;
+            Assert.That(mid, Is.EqualTo(boardTop + band / 2f).Within(1f), "centred in the header band");
+            Assert.That(boardTop + band / 2f + found.preferredHeight / 2f, Is.LessThanOrEqualTo(boardTop + band), "the letters clear the seam");
+            Assert.That(Top(Col.TrackRect), Is.GreaterThanOrEqualTo(boardTop + band), "the progress bar starts under the seam");
+        }
+
+        [UnityTest]
         public IEnumerator HomeOpensIt_TwelveKinds_TheTwoSlimesKnown()
         {
             Assert.That(_run.Home.CollectionButton.gameObject.activeSelf, Is.True, "M24: the middle Home button");
             _run.Home.CollectionButton.onClick.Invoke();
             yield return null;
             Assert.That(Col.IsShown, Is.True);
-            Assert.That(Col.CardCount, Is.EqualTo(12), "every kind but the summoned children");
-            Assert.That(Col.FoundLabel, Is.EqualTo("2/12 FOUND"));
+            Assert.That(Col.CardCount, Is.EqualTo(11), "every kind but the summoned children and the hidden fish (M51)");
+            Assert.That(Enumerable.Range(0, Col.CardCount).Any(i => Col.CodeOf(i) == 'F'), Is.False, "M51: no fish card");
+            Assert.That(Col.FoundLabel, Is.EqualTo("2/11 FOUND"));
             for (int i = 0; i < Col.CardCount; i++)
             {
                 bool known = Col.CodeOf(i) == 'B' || Col.CodeOf(i) == 'R';
@@ -62,7 +92,7 @@ namespace DoggoToss.Tests.PlayMode
             _boot.Settings.MarkSeen('A');
             _run.Home.CollectionButton.onClick.Invoke();
             yield return null;
-            Assert.That(Col.FoundLabel, Is.EqualTo("3/12 FOUND"));
+            Assert.That(Col.FoundLabel, Is.EqualTo("3/11 FOUND"));
             int bat = Enumerable.Range(0, Col.CardCount).First(i => Col.CodeOf(i) == 'A');
             Col.Card(bat).onClick.Invoke();
             Assert.That(Col.DetailName, Is.EqualTo("Bat"));

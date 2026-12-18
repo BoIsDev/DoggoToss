@@ -169,24 +169,21 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator PreviewTag_StaysInsideThePanel()
-        {
-            yield return null;
-            var p = _run.WavePanel;
-            var panel = World(p.PanelRect);
-            var tag = World(p.PreviewTagRect);
-            Assert.That(tag.yMax, Is.LessThanOrEqualTo(panel.yMax + 30f), "on the frame's top edge");
-            Assert.That(tag.xMax, Is.LessThanOrEqualTo(panel.xMax + 0.01f));
-        }
-
-        // ---- M12b (Windows review of evidence/m12)
-        [UnityTest]
-        public IEnumerator PreviewTag_LeavesTheWaveNumberReadable_ThreatHiddenWhileBig()
+        public IEnumerator PreviewTag_IsGone()
         {
             yield return null;
             var p = _run.WavePanel;
             Assert.That(p.Expanded, Is.True);
-            Assert.That(World(p.PreviewTagRect).Overlaps(World((RectTransform)p.TitleText.transform.parent)), Is.False, "PREVIEW off the WAVE n plaque");
+            Assert.That(p.PreviewTagShown, Is.False, "M50 (user): no PREVIEW tag on the wave popup");
+        }
+
+        // ---- M12b (Windows review of evidence/m12)
+        [UnityTest]
+        public IEnumerator BigPreview_HidesTheThreatText_UntilItFolds()
+        {
+            yield return null;
+            var p = _run.WavePanel;
+            Assert.That(p.Expanded, Is.True);
             Assert.That(_run.ThreatText.gameObject.activeInHierarchy, Is.False, "no text peeking out from under the big preview");
             p.CloseTap();
             yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.3f);

@@ -17,7 +17,7 @@ namespace DoggoToss.Tests.Balance
         const int Seeds = 96;
         public const string ReportPath = "docs/superpowers/evidence/m44-economy-report.md";
         // Buyer win-rate bands per level (Claude's call, step 6): most players finish level 1; each level is a bit harder.
-        static readonly (int lo, int hi)[] Bands = { (70, 92), (50, 72), (45, 68), (38, 60), (30, 52) };
+        static readonly (int lo, int hi)[] Bands = { (80, 94), (62, 80), (52, 70), (42, 60), (35, 52) }; // M53: the new ladder
         const int MaxUnspent = 40;
         /// <summary>M44: no kit trails its level's best kit by more than this many points.</summary>
         const int KitSpread = 15;

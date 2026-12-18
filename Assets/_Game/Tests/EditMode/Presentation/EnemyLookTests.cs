@@ -28,6 +28,25 @@ namespace DoggoToss.Tests.Presentation
         }
 
         [Test]
+        public void StatusColours_ComeFromTheEffectColoursTool()
+        {
+            // M51 (user): the glow colours are tuned in DoggoToss ▸ Effect Colours.
+            var a = ScriptableObject.CreateInstance<EffectColors>();
+            a.slow = Color.magenta;
+            try
+            {
+                EffectColors.Apply(a);
+                Assert.That(EnemyLook.SlowRim, Is.EqualTo(Color.magenta));
+                Assert.That(EnemyLook.StatusColor(EnemyLook.Status.Slow), Is.EqualTo(Color.magenta));
+            }
+            finally
+            {
+                EffectColors.Reload();
+                Object.DestroyImmediate(a);
+            }
+        }
+
+        [Test]
         public void StatusRim_Priority_ControlWeakenDotSlow()
         {
             var e = new EnemyState { SlowUntil = 5, SlowMul = 0.5f, DotDamage = 2, WeakenUntil = 5, WeakenAmount = .25f, ControlUntil = 5 };

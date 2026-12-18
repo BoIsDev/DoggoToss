@@ -75,7 +75,7 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(Flow.Run.Coins, Is.EqualTo(32));
             Assert.That(_screen.StashRow.gameObject.activeSelf, Is.True);
             Assert.That(_runScreen.Battle.gameObject.activeSelf, Is.False);
-            Assert.That(_runScreen.PreviewSummary, Does.Contain("Monkey"));
+            Assert.That(_runScreen.PreviewSummary, Does.Contain("Red Slime ×4")); // M53: level 1 wave 2 is slimes only
         }
 
         [UnityTest]

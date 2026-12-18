@@ -118,10 +118,54 @@ namespace DoggoToss.Tests.PlayMode
             Juice.ReduceMotion = true; // no bob: only the flight height moves the shadow
             int slot = Flow.Battle.DebugPlaceEnemy('A', 0.3f, 1);
             int bird = Flow.Battle.Enemy(slot).Id;
-            int dog = Flow.Battle.Enemy(Flow.Battle.DebugPlaceEnemy('B', 0.3f, 2)).Id;
+            int dog = Flow.Battle.Enemy(Flow.Battle.DebugPlaceEnemy('Q', 0.3f, 2)).Id; // M51: a walker that never leaves the ground
             _run.Battle.Sync(Flow.Battle);
             Assert.That(_run.Battle.ViewOfEnemy(bird).ShadowDrop, Is.GreaterThan(10f), "the bat flies above its shadow");
             Assert.That(_run.Battle.ViewOfEnemy(dog).ShadowDrop, Is.EqualTo(0f).Within(1e-3f), "a walker stands on its shadow");
+            Assert.That(_run.Battle.ViewOfEnemy(bird).ShadowShown && _run.Battle.ViewOfEnemy(dog).ShadowShown, Is.True,
+                "M51 (user): the shadow is back");
+            var v = _run.Battle.ViewOfEnemy(dog);
+            Assert.That(v.ShadowCentreY, Is.EqualTo(v.GroundLine).Within(v.ShadowWidth * 0.1f), "M51: under the drawn feet, not below them");
+        }
+
+        [UnityTest]
+        public IEnumerator Hopper_ShadowStaysOnTheGround_SmallerWhileTheBodyIsUp([Values('B', 'R', 'P')] char code)
+        {
+            // M51 (user): the slimes' walk cut hops; the shadow must stay on the ground and shrink, not ride along.
+            // The red slime too (user: its shadow must act like the blue one's).
+            BagOnly("tennis-ball");
+            yield return StartPaused();
+            int slot = Flow.Battle.DebugPlaceEnemy(code, 0.05f, 1);
+            Flow.Battle.DebugSetHp(slot, 100000); // it lives through the whole walk
+            int id = Flow.Battle.Enemy(slot).Id;
+            float minY = float.MaxValue, maxY = float.MinValue, maxLift = 0f, wGround = 0f, wUp = float.MaxValue;
+            for (int i = 0; i < 240; i++)
+            {
+                _run.StepTicks(1);
+                var v = _run.Battle.ViewOfEnemy(id);
+                if (v == null) break;
+                minY = Mathf.Min(minY, v.ShadowCentreY - v.GroundLine);
+                maxY = Mathf.Max(maxY, v.ShadowCentreY - v.GroundLine);
+                if (v.BodyLift < 0.5f) wGround = Mathf.Max(wGround, v.ShadowWidth);
+                if (v.BodyLift > maxLift) { maxLift = v.BodyLift; wUp = v.ShadowWidth; }
+            }
+            Assert.That(maxLift, Is.GreaterThan(5f), "the slime's walk cut leaves the ground");
+            Assert.That(maxY - minY, Is.LessThan(1f), "the shadow stays on the ground line");
+            Assert.That(wUp, Is.LessThan(wGround * 0.75f), "M51 (user): clearly smaller while the body is up");
+        }
+
+        [UnityTest]
+        public IEnumerator HitFlash_IsSoft_NoStrobe()
+        {
+            // M51 (user: "chớp chớp choé choé"): a crit no longer flashes the field; a hit flash is soft.
+            Assert.That(EffectColors.Current.critFlashesScreen, Is.False);
+            BagOnly("tennis-ball");
+            yield return StartPaused();
+            Flow.Battle.DebugPlaceEnemy('B', 0.3f, 1);
+            Assert.That(StepUntil(CombatEventType.Hit), Is.True);
+            yield return null;
+            Assert.That(_run.Battle.ViewOfEnemy(_lastEnemy).FlashAlpha, Is.LessThanOrEqualTo(EffectColors.Current.hitFlash + 1e-3f));
+            Assert.That(EffectColors.Current.hitFlash, Is.LessThanOrEqualTo(0.5f));
         }
 
         [UnityTest]

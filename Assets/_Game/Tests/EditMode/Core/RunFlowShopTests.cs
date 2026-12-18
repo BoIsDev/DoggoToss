@@ -76,7 +76,7 @@ namespace DoggoToss.Tests.Core
             Play(flow);
             Assert.That(Codes(flow), Is.EqualTo(new[] { 'C', 'Q', 'A' }));
             Play(flow);
-            Assert.That(Codes(flow), Is.EqualTo(new[] { 'T', 'O', 'F', 'P' }));
+            Assert.That(Codes(flow), Is.EqualTo(new[] { 'T', 'O', 'F', 'P' })); // the raw GD balance (Levels.Build hides the fish)
             Play(flow);
             Assert.That(Codes(flow), Is.EqualTo(new[] { 'I', 'K' }));
         }

@@ -52,8 +52,15 @@ namespace DoggoToss.Presentation
             return balance;
         }
 
-        void OnApplicationPause(bool paused) { if (paused) PlayerPrefs.Save(); }
-        void OnApplicationQuit() => PlayerPrefs.Save();
+        // M50: kinds met mid-battle are kept too when the app goes away (they used to wait for the battle's end).
+        void OnApplicationPause(bool paused) { if (paused) SaveMeta(); }
+        void OnApplicationQuit() => SaveMeta();
+
+        void SaveMeta()
+        {
+            if (Settings != null) Settings.Save(Store);
+            PlayerPrefs.Save();
+        }
 
         /// <summary>M14: the level the last win opened for the first time (0 = none).</summary>
         public int JustUnlocked { get; private set; }

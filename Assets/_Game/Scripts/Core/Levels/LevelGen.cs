@@ -16,7 +16,7 @@ namespace DoggoToss.Core
         static readonly int[] Templates = { 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 4, 5, 3, 4, 5 };
 
         /// <summary>Kinds that make each template's theme (index = template level).</summary>
-        static readonly string[] Signature = { "", "", "A", "TIO", "FPM", "AQTO" };
+        static readonly string[] Signature = { "", "", "A", "TO", "PC", "AQTOI" }; // M53: L3 shells, L4 purple + chicken, L5 raccoon, ice, everyone
 
         public const int MaxPerWave = 24;
         public const int MaxPurplePerWave = 6;
@@ -41,9 +41,11 @@ namespace DoggoToss.Core
             for (int w = 0; w < template.Length; w++)
             {
                 string codes = template[w];
-                bool king = codes.Length > 0 && codes[codes.Length - 1] == 'K';
-                string body = king ? codes.Substring(0, codes.Length - 1) : codes;
-                int extra = Math.Min(Extra(tier, w + 1), MaxPerWave - codes.Length);
+                bool hadKing = codes.Length > 0 && codes[codes.Length - 1] == 'K';
+                string body = hadKing ? codes.Substring(0, codes.Length - 1) : codes;
+                // M53: L1–L2 have no King; every generated level still ends on him.
+                bool king = hadKing || w == template.Length - 1;
+                int extra = Math.Min(Extra(tier, w + 1), MaxPerWave - body.Length - (king ? 1 : 0));
                 var picks = new StringBuilder();
                 int purple = Count(body, 'P');
                 for (int k = 0; k < extra; k++)

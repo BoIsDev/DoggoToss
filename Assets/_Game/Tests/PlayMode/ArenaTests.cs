@@ -37,10 +37,29 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Arena_UsesMeadowMap()
+        public IEnumerator Arena_UsesTheBattleField()
         {
             yield return null;
-            Assert.That(_run.Arena.Sprite, Is.SameAs(KitArt.Meadow));
+            Assert.That(_run.Arena.Sprite, Is.SameAs(KitArt.BattleField)); // M51: the side-view field
+        }
+
+        [UnityTest]
+        public IEnumerator Field_GrassEdgeBehindTheStatsRow_NoBlankBottom()
+        {
+            // M51 (user): enemies walk on the grass; the bag's stats row stands on the soil; the soil reaches the bottom.
+            yield return BattleWithEnemies(1);
+            var canvas = (RectTransform)_run.Arena.transform.parent;
+            var art = (RectTransform)_run.Arena.transform;
+            float Y(RectTransform r, float v) => canvas.rect.yMax - canvas.InverseTransformPoint(r.TransformPoint(new Vector3(0f, v))).y;
+            float top = Y(art, art.rect.yMax), bottom = Y(art, art.rect.yMin);
+            float edge = top + (bottom - top) * ArenaBackground.SourceGround;
+            Assert.That(top, Is.LessThanOrEqualTo(0.5f), "no blank top");
+            Assert.That(bottom + _run.Arena.SoilHeight, Is.GreaterThanOrEqualTo(canvas.rect.height - 0.5f), "soil to the bottom");
+            foreach (var v in _run.Battle.ActorLayer.GetComponentsInChildren<EnemyView>())
+            {
+                var rt = (RectTransform)v.transform;
+                Assert.That(Y(rt, rt.rect.yMin), Is.LessThan(edge), "a walker's feet are on the grass, above the edge");
+            }
         }
 
         [UnityTest]

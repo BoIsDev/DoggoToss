@@ -32,13 +32,13 @@ namespace DoggoToss.Core
             new[]
             {
                 Kit("pellet-party", "Pellet Party", "Kibble sprays, the chicken pushes back", "kibble-bag", C00, "rubber-chicken", C20, "tennis-ball"),
-                Kit("shell-cracker", "Shell Cracker", "Fish bites through shells", "rubber-chicken", C00, "fish-toy", C10, "water-balloon"),
+                Kit("shell-cracker", "Shell Cracker", "Fish bites through shells, mud slows them", "rubber-chicken", C00, "fish-toy", C10, "mud-ball"), // M53: mud, not a balloon (70% vs Classic 54%)
                 Classic(),
             },
             new[]
             {
-                Kit("splash", "Splash", "Balloons slow them, the fish finishes", "water-balloon", C00, "fish-toy", C10, "tennis-ball"),
-                Kit("treat-time", "Treat Time", "A treat jar powers up the boomerang", "bone-boomerang", C00, "treat-jar", C20, "tennis-ball"),
+                Kit("push-back", "Push Back", "The chicken shoves, the boomerang mops up", "bone-boomerang", C00, "rubber-chicken", C20, "tennis-ball"), // M53: was balloon + fish (46%)
+                Kit("big-bite", "Big Bite", "Boomerang and fish bite through slime", "bone-boomerang", C00, "fish-toy", C20, "tennis-ball"), // M53: was boomerang + treat jar (44%)
                 Classic(),
             },
             new[]

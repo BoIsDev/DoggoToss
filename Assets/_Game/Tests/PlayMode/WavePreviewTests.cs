@@ -114,23 +114,53 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator NewTag_ShowsOnce_TheKingStaysASilhouetteButLosesNew()
+        {
+            // M50 (user): the King was shown NEW! in a preview, the run ended before it spawned, and the next preview
+            // said NEW! again. Now the tag goes once the preview has been looked at; the "???" waits for a real meeting.
+            var boot = Object.FindFirstObjectByType<Bootstrap>();
+            yield return null;
+            var p = _run.WavePanel;
+            var codes = new[] { 'R', 'K' };
+            p.Show(5, codes, new[] { 3, 1 }, 0, c => !boot.Settings.HasSeen(c), c => Flow.Balance.Enemy(c).Name,
+                c => !boot.Settings.HasNoticed(c));
+            p.Expand();
+            yield return null;
+            Assert.That(p.HasNewTag(1), Is.True, "first time: NEW!");
+            p.CloseTap();
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.2f);
+            Assert.That(boot.Settings.HasNoticed('K'), Is.True);
+            Assert.That(boot.Settings.HasSeen('K'), Is.False, "not met: the collection keeps it hidden");
+            Assert.That(PlayerPrefs.GetString(GameSettings.NoticedKey, ""), Does.Contain("K"), "kept for the next session");
+
+            p.Show(5, codes, new[] { 3, 1 }, 0, c => !boot.Settings.HasSeen(c), c => Flow.Balance.Enemy(c).Name,
+                c => !boot.Settings.HasNoticed(c));
+            Assert.That(p.IsSilhouette(1), Is.True, "still a silhouette until met");
+            Assert.That(p.HasNewTag(1), Is.False, "but no NEW! a second time");
+            var again = GameSettings.Load(new PlayerPrefsStore());
+            Assert.That(again.HasNoticed('K') && !again.HasSeen('K'), Is.True, "after a relaunch too");
+        }
+
+        [UnityTest]
         public IEnumerator EnemiesMetInBattle_AreRemembered()
         {
             var boot = Object.FindFirstObjectByType<Bootstrap>();
-            boot.Settings.Unlock(2);
-            boot.PlayLevel(2); // wave 1 brings a raccoon
+            boot.Settings.Unlock(3);
+            boot.PlayLevel(3); // M53: wave 1 brings a turtle
             yield return null;
             KitPopupTests.PickKit();
-            Assert.That(boot.Settings.HasSeen('Q'), Is.False);
+            Assert.That(boot.Settings.HasSeen('T'), Is.False);
             Flow.Run.Hp = 100000;
             _run.BattleButton.onClick.Invoke();
             for (int i = 0; i < 60 * 180 && Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);
             yield return null;
-            Assert.That(boot.Settings.HasSeen('Q'), Is.True);
-            Assert.That(PlayerPrefs.GetString(GameSettings.SeenKey, ""), Does.Contain("Q"), "saved for the next session (and the collection later)");
-            var kinds = Flow.CurrentWave.SpawnCodes.Distinct().ToArray();
-            int q = System.Array.IndexOf(kinds, 'Q');
-            Assert.That(q, Is.GreaterThanOrEqualTo(0), "Night Flyers' wave 2 has a raccoon too");
+            Assert.That(boot.Settings.HasSeen('T'), Is.True);
+            Assert.That(PlayerPrefs.GetString(GameSettings.SeenKey, ""), Does.Contain("T"), "saved for the next session (and the collection later)");
+            _run.FinishClearHold(); // M53: the wave 2 panel is drawn once the clear beat is over
+            for (float t = 0; t < 3f && !_run.WavePanel.Expanded; t += Time.unscaledDeltaTime) yield return null;
+            Assert.That(Flow.CurrentWave.SpawnCodes, Does.Contain("T"));
+            int q = Enumerable.Range(0, _run.WavePanel.SlotCount).Where(i => _run.WavePanel.CodeAt(i) == 'T').DefaultIfEmpty(-1).First(); // M53: the panel's own order
+            Assert.That(q, Is.GreaterThanOrEqualTo(0), "Shell Shock's wave 2 has a turtle too");
             Assert.That(_run.WavePanel.IsSilhouette(q), Is.False, "met in wave 1: in colour from wave 2 on");
         }
 

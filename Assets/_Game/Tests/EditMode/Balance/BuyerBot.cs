@@ -85,7 +85,7 @@ namespace DoggoToss.Tests.Balance
         }
 
         /// <summary>Merge stash items into same-level copies, merge pairs inside the bag, place the rest where they fit.</summary>
-        static void Tidy(RunFlow flow)
+        internal static void Tidy(RunFlow flow)
         {
             var run = flow.Run;
             bool changed = true;
@@ -111,7 +111,7 @@ namespace DoggoToss.Tests.Balance
 
         static bool Fits(RunState run, ItemDef def) => FirstFit(run, def).HasValue;
 
-        static Cell? FirstFit(RunState run, ItemDef def)
+        internal static Cell? FirstFit(RunState run, ItemDef def)
         {
             for (int y = 0; y < BackpackGrid.Height; y++)
                 for (int x = 0; x < BackpackGrid.Width; x++)

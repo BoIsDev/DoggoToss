@@ -26,6 +26,7 @@ namespace DoggoToss.Tests.PlayMode
             PlayerPrefs.DeleteKey(GameSettings.LevelKey);
             PlayerPrefs.DeleteKey(Bootstrap.RunKey);
             PlayerPrefs.DeleteKey(GameSettings.SeenKey);
+            PlayerPrefs.DeleteKey(GameSettings.NoticedKey); // M50: "NEW" shown once
             PlayerPrefs.DeleteKey(Bootstrap.RunKey + ".bad");
             PlayerPrefs.DeleteKey(GameSettings.UnlockedKey);
             for (int l = 1; l <= Levels.Count; l++) PlayerPrefs.DeleteKey(GameSettings.StarsKeyPrefix + l);

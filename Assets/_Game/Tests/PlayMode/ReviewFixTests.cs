@@ -59,6 +59,7 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(Inside(World(_run.WavePanel.Badge.GetComponent<RectTransform>()), card), Is.True, "badge in the card");
             foreach (var t in new[] { _run.SummaryText, _run.ThreatText })
             {
+                if (t == _run.ThreatText && t.text.Length == 0) continue; // M53: level 1 wave 2 is plain slimes, no threat line
                 Assert.That(t.text, Is.Not.Empty);
                 Assert.That(Inside(World(t.rectTransform), card), Is.True, $"'{t.text}' in the card");
             }

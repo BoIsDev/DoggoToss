@@ -17,12 +17,27 @@ namespace DoggoToss.Core
         /// <summary>M39 (user): bats dash from this level on.</summary>
         public const int DashFromLevel = 3;
 
+        /// <summary>M51 (user: the fish "does not look right"): kinds kept out of the game for now. Each one in a wave
+        /// is played by the stand-in below (the red slime: the fish's HP and about its pace), and the Collection skips it.
+        /// Empty the string to bring them back.</summary>
+        public const string Hidden = "F";
+        public const char HiddenStandIn = 'R';
+
+        public static bool IsHidden(char code) => Hidden.IndexOf(code) >= 0;
+
+        /// <summary>The wave with every hidden kind swapped for its stand-in.</summary>
+        public static string Unhide(string codes)
+        {
+            foreach (var h in Hidden) codes = codes.Replace(h, HiddenStandIn);
+            return codes;
+        }
+
         public static int Clamp(int level) => Math.Max(1, Math.Min(Count, level));
 
         static readonly string[] Names =
         {
             "Backyard", "Night Flyers", "Shell Shock", "Slippery Tricks", "Last Stand",
-            "Bat Cave", "Hard Shells", "Fishy Business", "Stampede",
+            "Bat Cave", "Hard Shells", "Sticky Business", "Stampede",
             "Moonlit Wings", "Iron Shells", "Splash Zone", "King's Guard",
             "Bat Storm", "Rock Wall", "Slime Party", "Royal Rumble",
             "Fortress", "Trick Shot", "Final Showdown",
@@ -32,16 +47,16 @@ namespace DoggoToss.Core
         {
             "Throw toys, stop the slimes!",
             "Bats fly in early - only Frisbee & Kibble hit",
-            "Tough shells: turtles, boars and ice",
-            "Fish jump, slimes split in two",
-            "Everything at once - then the King",
+            "Tough shells: turtles and boars - then the King",
+            "Purple slimes split, chickens rush in",
+            "Raccoons and ice join everyone - then the King",
             "More bats, sooner - keep anti-air ready",
             "Thicker shells: bring heavy hitters",
-            "Fish leap and slimes split even more",
+            "Slimes split even more",
             "A bigger crowd of everything",
             "The night sky fills with bats",
             "Turtles, boars and ice in big numbers",
-            "Tricky jumpers everywhere",
+            "Tricky slimes everywhere",
             "The King brings his whole army",
             "Wave after wave of bats",
             "A wall of shells - hit hard",
@@ -52,13 +67,17 @@ namespace DoggoToss.Core
             "The biggest army - beat the King!",
         };
 
-        /// <summary>Levels 2–5 (level 1 reads the GD waves). One enemy code per char; the King closes wave 5.</summary>
+        /// <summary>
+        /// M53 (user: too many kinds too early, the King on every level): the five hand-made levels, one enemy code per
+        /// char. Each level brings at most two new kinds and the King only closes levels 3–5:
+        /// L1 slimes + monkey · L2 + bats · L3 + turtle, boar, King · L4 + purple slime, chicken · L5 + raccoon, ice.
+        /// </summary>
         static readonly string[][] Waves =
         {
-            null,
-            new[] { "BBRBRQBRBR", "BRAMBRQBMRBR", "BRMCQAAABQMRCB", "BRMTCQAOFPBAMTCP", "RMCAAAQTBOPIRAMCIK" },
-            new[] { "BBRTBRBRTB", "BRMTBOMRBTRB", "BRMCTIOAABTRCI", "BRMTCQOTFPIBMTOCP", "RMCTAAIQTOPIRTMCIOK" },
-            new[] { "BBRPBRPBRB", "BRMFBMPRFBMRP", "BRMCFQAAPBMFRCP", "BRMTCQOFPFBMPTCPF", "RMCAFAQTOPFIRMPCIFK" },
+            new[] { "BBRBRBRB", "BRBBRBRBRB", "BRMBRBMRBRBR", "BRMBRMBRBMRBRB", "RMBRMBRMBRMBRBMR" },
+            new[] { "BBRBRBRBRB", "BRABRMBRBRMB", "BRMABRMBRBAMBR", "BRMAABRMBRMBRAMB", "RMAABRMBRMAABRMBRB" },
+            new[] { "BBRTBRBRTBR", "BRTBMRBORBTR", "BRMTBOBRMTAOBR", "BRMTOABRTMORBTMO", "RMTOABBTMORTABOMRK" },
+            new[] { "BBRPBRPBRBR", "BRMCBMPRCBMRP", "BRMCPAAPBMTRCP", "BRMTCAOPBMPTCPOA", "RMCAPAOTPCBRMPCTOK" },
             new[] { "BBRMBRCBRQB", "BRMABOMRFBMPRA", "BRMCQAAATBMRCOIP", "BRMTCQOFPAIBMTCPOF", "RMCAAAQTOPIRMCIFAPOTK" },
         };
 
@@ -66,7 +85,12 @@ namespace DoggoToss.Core
         // L1 78%, L2 62%, L3 52%, L4 43%, L5 41%. L2 and L5 are steep (bats; the King): small steps there.
         // M44: levels 2–5 start from a chosen kit and no longer get the GD first shop's frisbee; re-measured per kit
         // (KitTuning, then EconomyReportTests): L2 0.62, L3 0.87, L4 0.90, L5 0.50 (the King's level leans on the shop).
-        static readonly float[] HpScales = { 0.86f, 0.62f, 0.87f, 0.90f, 0.50f };
+        // M53 (new waves; LadderSweep, BuyerBot 48 seeds a kit): L1 is slimes and monkeys only, so its enemies get more HP
+        // (1.57 ≈ 88%); bats are L2's wall (0.70 ≈ 72%); L3 adds shells and the King (0.95 ≈ 61%); L4 0.68 ≈ 52% (new kits); L5 0.42 ≈ 44%. Above ~0.70 L4 falls off a cliff (33%).
+        /// <summary>M53: level 1 wave 1 HP scale (the pre-M53 level 1 scale): the start bag wins it alone.</summary>
+        public const float FirstBattleHp = 0.86f;
+
+        static readonly float[] HpScales = { 1.57f, 0.70f, 0.95f, 0.68f, 0.42f };
 
         public static string Name(int level) => Names[Clamp(level) - 1];
         public static string Twist(int level) => Twists[Clamp(level) - 1];
@@ -78,12 +102,12 @@ namespace DoggoToss.Core
 
         static readonly string[][] Generated = new string[Count + 1][];
 
-        /// <summary>The level's five waves, one enemy code per char (level 1: null, it plays the GD waves).</summary>
+        /// <summary>The level's five waves, one enemy code per char.</summary>
         public static string[] WaveCodes(int level)
         {
             level = Clamp(level);
-            if (level <= HandMade) return Waves[level - 1];
-            return Generated[level] ??= LevelGen.Waves(level, Waves[LevelGen.Template(level) - 1]);
+            if (level <= HandMade) return Waves[level - 1].Select(Unhide).ToArray();
+            return Generated[level] ??= LevelGen.Waves(level, WaveCodes(LevelGen.Template(level)));
         }
 
         public static BalanceDef Build(BalanceDef gd, int level) => Build(gd, level, HpScale(level));
@@ -92,9 +116,9 @@ namespace DoggoToss.Core
         public static BalanceDef Build(BalanceDef gd, int level, float hpScale)
         {
             level = Clamp(level);
-            var waves = level == 1
-                ? gd.Waves.Select(w => new WaveDef(w.Number, w.SpawnCodes, hpScale))
-                : WaveCodes(level).Select((codes, i) => new WaveDef(i + 1, codes, hpScale));
+            // M53: level 1 has its own waves too (the GD's had every kind and the King); its shop and economy stay the GD's.
+            // M53: level 1's first battle (the tutorial's) keeps the old soft HP, so the start bag always wins it.
+            var waves = WaveCodes(level).Select((codes, i) => new WaveDef(i + 1, codes, level == 1 && i == 0 ? Math.Min(hpScale, FirstBattleHp) : hpScale));
             // M39 (user): from level 3 the bat has its dash.
             var enemies = level < DashFromLevel ? gd.Enemies : gd.Enemies.Select(e => e.Code != 'A' ? e
                 : new EnemyDef(e.Id, e.Code, e.Name, e.HpFactor, e.FixedHp, e.SpeedFactor, e.Armor, e.LeakDamage, e.FromWave,

@@ -81,10 +81,10 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Level1_Bat_OnlyFlies()
+        public IEnumerator Level2_Bat_OnlyFlies()
         {
             var seen = new List<int>();
-            yield return Watch(1, seen);
+            yield return Watch(2, seen); // M53: bats first come on level 2
             Assert.That(seen.TrueForAll(x => x < KitArt.BatFlyFrames), Is.True, "no dash before level 3");
             Assert.That(seen.Count, Is.GreaterThan(5));
         }

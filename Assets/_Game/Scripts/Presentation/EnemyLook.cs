@@ -6,10 +6,11 @@ namespace DoggoToss.Presentation
     /// <summary>Placeholder look per enemy (colour, size) and the status rim shown on top (rough M3a visuals).</summary>
     public static class EnemyLook
     {
-        public static readonly Color ControlRim = new Color32(0xFF, 0xD2, 0x2E, 0xFF);
-        public static readonly Color WeakenRim = new Color32(0xA0, 0x5C, 0xE0, 0xFF);
-        public static readonly Color DotRim = new Color32(0x7A, 0x52, 0x30, 0xFF);
-        public static readonly Color SlowRim = new Color32(0x3C, 0xA8, 0xFF, 0xFF);
+        // M51: tunable in DoggoToss ▸ Effect Colours (EffectColors).
+        public static Color ControlRim => EffectColors.Current.control;
+        public static Color WeakenRim => EffectColors.Current.weaken;
+        public static Color DotRim => EffectColors.Current.dot;
+        public static Color SlowRim => EffectColors.Current.slow;
 
         public static Color ColorFor(char code)
         {
@@ -78,7 +79,7 @@ namespace DoggoToss.Presentation
             {
                 case Status.Control: return ControlRim;
                 case Status.Weaken: return WeakenRim;
-                case Status.Dot: return new Color32(0xE0, 0x6A, 0x2A, 0xFF);
+                case Status.Dot: return DotRim;
                 case Status.Slow: return SlowRim;
                 default: return Color.clear;
             }

@@ -39,11 +39,12 @@ namespace DoggoToss.Tests.LevelLadder
                 for (int w = 0; w < 5; w++)
                 {
                     string t = template[w], g = waves[w];
-                    int expected = System.Math.Min(t.Length + LevelGen.Extra(LevelGen.Tier(level), w + 1), LevelGen.MaxPerWave);
+                    int addedKing = w == 4 && !t.EndsWith("K") ? 1 : 0; // M53: L2 has no King, its generated levels get one
+                    int expected = System.Math.Min(t.Length + addedKing + LevelGen.Extra(LevelGen.Tier(level), w + 1), LevelGen.MaxPerWave);
                     Assert.That(g.Length, Is.EqualTo(expected), $"L{level} w{w + 1}: {g}");
                     Assert.That(g.Length, Is.LessThanOrEqualTo(LevelGen.MaxPerWave));
                     Assert.That(g.Count(c => c == 'P'), Is.LessThanOrEqualTo(System.Math.Max(LevelGen.MaxPurplePerWave, t.Count(c => c == 'P'))), $"L{level} w{w + 1}");
-                    Assert.That(g.All(c => t.IndexOf(c) >= 0), $"L{level} w{w + 1}: only kinds already in the wave ({g} from {t})");
+                    Assert.That(g.All(c => c == 'K' || t.IndexOf(c) >= 0), $"L{level} w{w + 1}: only kinds already in the wave ({g} from {t})");
                     Assert.That(g.Count(c => c == 'K'), Is.EqualTo(w == 4 ? 1 : 0), $"L{level} w{w + 1}");
                     if (w == 4) Assert.That(g.Last(), Is.EqualTo('K'));
                     Assert.That(g[0], Is.EqualTo(t[0]), "the wave opens as its template does");

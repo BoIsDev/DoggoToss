@@ -55,12 +55,16 @@ namespace DoggoToss.Presentation
         public bool IsKnown(int i) => _cards[i].Known;
         public string NameOf(int i) => _cards[i].Name.text;
         public string FoundLabel => _found.text;
+        public Text FoundText => _found;
+        public Text TitleText => _title;
         public string DetailName => _dName.text;
         public string DetailText => _dText.text;
         public string DetailStats => _dStats.text;
         public RectTransform DetailRect => _detail;
         /// <summary>The board's cream inset and the detail panel's inner frame (cards and the picture stay inside).</summary>
         public RectTransform BoardInnerRect => _inner;
+        public RectTransform BoardRect => _board.rectTransform;
+        public RectTransform TrackRect => _track.rectTransform;
         public RectTransform DetailInnerRect => _detailInner;
         public int SelectedIndex => _selected;
         public int ColumnCount => Columns;
@@ -80,7 +84,7 @@ namespace DoggoToss.Presentation
             c._bg.sprite = KitArt.Popup("home-bg") ?? KitArt.Meadow;
             c._board = UiFactory.Image("Board", root, ItemPalette.Background);
             var bs = KitArt.Popup("body");
-            if (bs != null) UiSkin.Sliced(c._board, bs, 150f);
+            if (bs != null) UiSkin.Sliced(c._board, bs, BoardEdge);
             c._inner = UiFactory.Rect("Inner", root);
             c._plaque = Art(root, "Plaque", "map-plaque"); // M32 (review): the LEVEL SELECT plaque — the gears read as Settings
             c._title = Bold(c._plaque.transform, "Title", 52, Color.white);
@@ -97,7 +101,8 @@ namespace DoggoToss.Presentation
             c._track = UiFactory.Image("Track", root, new Color32(0x7A, 0x52, 0x30, 0xFF));
             UiSkin.Sliced(c._track, KitArt.Gui(KitGui.HpTrack), 22f);
             c._fill = UiFactory.Image("Fill", c._track.transform, new Color32(0xF2, 0xA0, 0x2E, 0xFF)); // orange, as in the mockup
-            c._found = Bold(root, "Found", 34, Ink);
+            c._found = Bold(root, "Found", 34, Color.white); // M50 (user): styled like the COLLECTION title, centred
+            Outlined(c._found, 3f);
             c._paw = Art(c._track.transform, "Paw", "paw-marker"); // rides on the end of the fill
 
             c._detail = UiFactory.Rect("Detail", root);
@@ -157,6 +162,13 @@ namespace DoggoToss.Presentation
             return t;
         }
 
+        /// <summary>Height, in screen px, of the board's wooden header band down to its stitched seam: the "body" sprite's
+        /// 176-px top border is drawn <see cref="BoardEdge"/> px tall and its seam starts on row 128.</summary>
+        public static float HeaderBand(float boardWidth) =>
+            128f / 176f * Mathf.Min(BoardEdge, 0.5f * boardWidth);
+
+        const float BoardEdge = 150f;
+
         static void Outlined(Text t, float d)
         {
             var o = t.gameObject.AddComponent<Outline>();
@@ -170,7 +182,7 @@ namespace DoggoToss.Presentation
             if (_cards.Count > 0) return;
             foreach (var e in b.Enemies)
             {
-                if (e.IsSummon) continue;
+                if (e.IsSummon || Levels.IsHidden(e.Code)) continue; // M51: hidden kinds never show up, so no card
                 var cv = new CardView { Code = e.Code };
                 int index = _cards.Count;
                 cv.Button = UiFactory.Button("Card" + e.Code, transform, "", Color.white, () => Select(index), out var l);
@@ -230,8 +242,15 @@ namespace DoggoToss.Presentation
             float btnH = Mathf.Min(100f, height * 0.06f), buttonsY = height - m - btnH;
             float boardTop = m + ph + 4f, ix = m + 60f, iw = width - 2 * m - 120f, iy = boardTop + 70f;
             float y = iy + 6f;
-            UiFactory.Place(_found.rectTransform, ix, y, iw, 44f);
-            y += 48f;
+            // M50 (user): "n/12 FOUND" as big as the title (white, ink outline), centred on the whole board.
+            float boardW = width - 2 * m;
+            _found.fontSize = Mathf.RoundToInt(_title.fontSize * 0.9f);
+            while (_found.fontSize > 14 && _found.preferredWidth > boardW - 40f) _found.fontSize -= 2;
+            float fh = _found.fontSize + 16f;
+            // M50b (user: "vẫn bị lệch"): centred in the board's wooden header band, not across its stitched seam.
+            float band = HeaderBand(boardW);
+            UiFactory.Place(_found.rectTransform, m, boardTop + (band - fh) / 2f, boardW, fh);
+            y = boardTop + band + 22f; // the progress bar sits just under the seam
             UiFactory.Place(_track.rectTransform, ix + 20f, y, iw - 40f, 32f);
             y += 54f;
             PlaceFill();

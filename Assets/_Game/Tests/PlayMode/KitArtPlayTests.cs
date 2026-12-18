@@ -95,7 +95,7 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(SpriteOf(_run.Hud.SettingsButton), Is.SameAs(KitArt.Gui(KitGui.Control)), "demo square wooden button");
             Assert.That(SpriteOf(_screen.Supplies), Is.SameAs(KitArt.Gui(KitGui.SuppliesPanel)));
             Assert.That(SpriteOf(_screen.Backpack.transform.Find("Cell00")), Is.SameAs(KitArt.Gui(KitGui.Cell)));
-            Assert.That(_run.Arena.Sprite, Is.SameAs(KitArt.Meadow));
+            Assert.That(_run.Arena.Sprite, Is.SameAs(KitArt.BattleField)); // M51: the side-view field
         }
 
         [UnityTest]

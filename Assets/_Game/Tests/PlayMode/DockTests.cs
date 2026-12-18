@@ -148,18 +148,28 @@ namespace DoggoToss.Tests.PlayMode
         }
     
         [UnityTest]
-        public IEnumerator KitItem_BuffGlow_IsAFrameNotAFill()
+        public IEnumerator BuffGlow_ThickNeonRing_OnlyOnThePiecesOuterEdges()
         {
+            // M50 (user): the buffed toy's outline must read at a glance: neon, thick, one ring round the whole piece.
             yield return null;
-            var item = _screen.Run.Bag.Items.First(i => i.Def.Id == "tennis-ball");
-            var view = _screen.ViewOf(item.Uid);
-            view.Render(item, true, _screen.Backpack.Cell);
-            foreach (var img in view.GetComponentsInChildren<Image>())
-                if (img.name.StartsWith("Glow"))
+            float cell = _screen.Backpack.Cell;
+            foreach (var (id, outer) in new[] { ("tennis-ball", 4), ("bone-boomerang", 8) }) // the L: 2 + 3 + 3 open sides
+            {
+                var item = _screen.Run.Bag.Items.First(i => i.Def.Id == id);
+                var view = _screen.ViewOf(item.Uid);
+                view.Render(item, true, cell);
+                var on = view.GlowBars.Where(g => g.enabled).ToList();
+                Assert.That(on.Count, Is.EqualTo(outer), $"{id}: a bar per open side, none through the middle");
+                foreach (var g in on)
                 {
-                    Assert.That(img.enabled, Is.True);
-                    Assert.That(img.fillCenter, Is.False, "gold frame around the cell, not a yellow block under transparent tiles");
+                    Assert.That(g.color, Is.EqualTo(ItemPalette.BuffNeon), id);
+                    Assert.That(g.sprite, Is.Not.Null, $"{id}: its own white bar sprite, not the tinted green cell");
+                    var r = g.rectTransform.rect;
+                    Assert.That(Mathf.Min(r.width, r.height), Is.GreaterThanOrEqualTo(Mathf.Max(10f, cell * 0.15f) - 0.01f), $"{id}: thick");
                 }
+                view.Render(item, false, cell);
+                Assert.That(view.GlowBars.Any(g => g.enabled), Is.False, $"{id}: no glow when not buffed");
+            }
         }
     }
 }

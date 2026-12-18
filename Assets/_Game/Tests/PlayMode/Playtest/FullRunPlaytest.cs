@@ -49,19 +49,16 @@ namespace DoggoToss.Tests.PlayMode
             _bot.Note("start " + State());
             _bot.Screenshot("start");
 
-            // 1. Move Water from the stash into the bag.
+            // 1. M52: the WAVE 1 popup first, then the tutorial (played in TutorialPlaytest): skip it here.
+            _bot.Tap(_bot.ScreenOf((RectTransform)_run.WavePanel.transform));
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.2f);
+            _bot.Note($"tutorial step={_run.Tutorial.Step} text='{_run.Tutorial.Text}'");
+            _bot.Screenshot("tutorial");
+            _bot.Tap(_bot.ScreenOf((RectTransform)_run.Tutorial.SkipButton.transform));
+            yield return null;
+            _bot.Note($"after Skip tutorial shown={_run.Tutorial.IsShown}");
             yield return _bot.Drag(ItemTile(Uid("water-balloon")), FingerFor(3, 0));
             _bot.Note("after water drag " + State());
-            yield return null;
-            _bot.Note($"tutorial step={_run.Tutorial.Step} text='{_run.Tutorial.Text}'");
-            _bot.Screenshot("tutorial-step2");
-            _bot.Tap(_bot.ScreenOf((RectTransform)_run.Shop.CardButton(1).transform));
-            yield return null;
-            yield return null;
-            _bot.Note($"tutorial step={_run.Tutorial.Step} text='{_run.Tutorial.Text}'");
-            _bot.Screenshot("tutorial-step3");
-            _bot.Tap(Named("Close"));
-            yield return null;
 
             // Settings: open from the HUD, raise music, look, close.
             _bot.Tap(Named("Settings"));

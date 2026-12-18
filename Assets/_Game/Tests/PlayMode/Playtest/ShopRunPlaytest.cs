@@ -44,6 +44,9 @@ namespace DoggoToss.Tests.PlayMode
             _screen = Object.FindFirstObjectByType<PrepareScreen>();
             _run = Object.FindFirstObjectByType<RunScreen>();
 
+            // M52: the WAVE 1 popup comes first; the tutorial waits under it.
+            _bot.Tap(_bot.ScreenOf((RectTransform)_run.WavePanel.transform));
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.2f);
             _bot.Note($"tutorial shown={_run.Tutorial.IsShown} text='{_run.Tutorial.Text}'");
             _bot.Screenshot("tutorial");
             _bot.Tap(_bot.ScreenOf((RectTransform)_run.Tutorial.SkipButton.transform));
@@ -57,6 +60,8 @@ namespace DoggoToss.Tests.PlayMode
                 // like an oversized Frisbee spilling over its 2×2 cells).
                 var settle = Object.FindFirstObjectByType<Tweener>();
                 for (float t = 0f; settle != null && settle.ActiveCount > 0 && t < 2f; t += Time.unscaledDeltaTime) yield return null;
+                // A throw on the battle's last frame leaves a 0.2 s kick running into Prepare: let it land too.
+                for (float t = 0f; t < 1f && Flow.Run.Bag.Items.Any(i => _screen.ViewOf(i.Uid)?.Kicking == true); t += Time.unscaledDeltaTime) yield return null;
                 CheckBagPiecesFit();
                 _bot.Note($"prepare done: {State()} warning={Flow.NeedsAntiAirWarning} summary='{_run.SummaryText.text}' threats='{_run.ThreatText.text}'");
                 _bot.Screenshot($"w{Flow.Wave}-prepare");

@@ -9,11 +9,13 @@ using UnityEngine.TestTools;
 
 namespace DoggoToss.Tests.PlayMode
 {
+    /// <summary>M52 (user): the turn-by-turn tutorial on the first run.</summary>
     public class TutorialTests
     {
         RunScreen _run;
         PrepareScreen _screen;
         Bootstrap _boot;
+        TutorialOverlay T => _run.Tutorial;
 
         IEnumerator Load()
         {
@@ -35,150 +37,210 @@ namespace DoggoToss.Tests.PlayMode
         [TearDown]
         public void TearDown() => SettingsTests.ClearPrefs();
 
+        IEnumerator ClosePopup()
+        {
+            // A wave's popup opens after the coins have flown in: wait for it, like a player would.
+            for (float t = 0f; !_run.WavePanel.Expanded && t < 5f; t += Time.unscaledDeltaTime) yield return null;
+            _run.WavePanel.CloseTap();
+            yield return new WaitForSecondsRealtime(WavePreviewPanel.ShrinkSeconds + 0.1f);
+            yield return null;
+        }
+
         Vector2 ScreenCenter(RectTransform rt)
         {
             var cam = _screen.GetComponentInParent<Canvas>().rootCanvas.worldCamera;
             return RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
         }
 
-        void DragWaterIntoBag()
+        /// <summary>Drags a stash toy so that its anchor lands on <paramref name="cell"/> (or onto the toy there).</summary>
+        void DragTo(int uid, Cell cell)
         {
             var drag = _screen.GetComponent<DragController>();
             var canvas = _screen.GetComponentInParent<Canvas>().rootCanvas;
-            int water = _screen.Run.Stash.Items.First(i => i.Def.Id == "water-balloon").Uid;
-            var finger = ScreenCenter((RectTransform)_screen.Backpack.transform.Find("Cell33"))
+            var finger = ScreenCenter((RectTransform)_screen.Backpack.transform.Find($"Cell{cell.X}{cell.Y}"))
                          - new Vector2(0f, DragController.LiftCells * _screen.Backpack.Cell * canvas.scaleFactor);
-            drag.Begin(water, 0, ScreenCenter(_screen.ViewOf(water).FirstTile));
+            drag.Begin(uid, 0, ScreenCenter(_screen.ViewOf(uid).FirstTile));
             drag.Move(0, finger);
             drag.End(0, finger);
         }
 
-        [UnityTest]
-        public IEnumerator Tutorial_FirstRun_ThreeSteps()
+        /// <summary>Turn 1 up to BATTLE, as the hints ask.</summary>
+        IEnumerator PlayTurnOne()
         {
-            var t = _run.Tutorial;
-            Assert.That(t.IsShown, Is.True);
-            Assert.That(t.Step, Is.EqualTo(TutorialStep.DragWater));
-            Assert.That(t.Text, Does.Contain("Water"));
-            DragWaterIntoBag();
+            yield return ClosePopup();
+            _run.Shop.CardButton(T.TargetCard).onClick.Invoke();
             yield return null;
-            Assert.That(t.Step, Is.EqualTo(TutorialStep.OpenShopCard));
-            _run.Shop.CardButton(0).onClick.Invoke();
             yield return null;
-            Assert.That(t.Step, Is.EqualTo(TutorialStep.PressBattle));
-            Assert.That(t.Text, Does.Contain("Battle"));
+            DragTo(T.ToyUid, T.TargetSpot);
+            yield return null;
+            yield return null;
+            _screen.GetComponent<DragController>().Tap(T.ToyUid);
+            yield return null;
+            yield return null;
+            _screen.Detail.CloseButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            T.transform.Find("Catch").GetComponent<PointerRelay>().Down();
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WaitsUnderTheWavePopup_ThenShows()
+        {
+            // The bug the playtest found: the hint asked for the bag while the WAVE 1 popup covered it.
+            Assert.That(T.IsShown, Is.True);
+            Assert.That(_run.WavePanel.Expanded, Is.True);
+            Assert.That(T.Visible, Is.False, "nothing of the tutorial over the wave popup");
+            yield return ClosePopup();
+            Assert.That(T.Visible, Is.True);
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.BuyToy));
+        }
+
+        [UnityTest]
+        public IEnumerator TurnOne_Buy_Place_Stats_Totals_Battle()
+        {
+            yield return ClosePopup();
+            var shop = _boot.Flow.Shop;
+            Assert.That(shop.Cards[T.TargetCard].Item.Id, Is.EqualTo("frisbee"), "a new kind of toy: the bag already holds Tennis and Bone");
+            Assert.That(T.Text, Does.Contain("Frisbee"));
+            _run.Shop.CardButton(T.TargetCard).onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.PlaceToy));
+            var toy = _screen.Run.Stash.Items.First(i => i.Uid == T.ToyUid);
+            Assert.That(toy.Def.Id, Is.EqualTo("frisbee"));
+            Assert.That(_screen.Run.Bag.CanPlace(toy.Def, T.TargetSpot), Is.True, "the paw shows a spot it fits");
+            Assert.That(T.Paw.gameObject.activeSelf, Is.True);
+            DragTo(T.ToyUid, T.TargetSpot);
+            yield return null;
+            yield return null;
+            Assert.That(_screen.Run.Bag.Get(toy.Uid), Is.Not.Null);
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.OpenStats));
+            _screen.GetComponent<DragController>().Tap(toy.Uid);
+            yield return null;
+            yield return null;
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.ReadStats));
+            Assert.That(T.Text, Does.Contain("damage"));
+            _screen.Detail.CloseButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.BagTotals));
+            yield return null;
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.BagTotals), "waits for a tap");
+            T.transform.Find("Catch").GetComponent<PointerRelay>().Down();
+            yield return null;
+            yield return null;
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.PressBattle));
             _run.BattleButton.onClick.Invoke();
             yield return null;
-            Assert.That(t.IsShown, Is.False);
+            yield return null;
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.WatchBattle));
+            Assert.That(T.Visible, Is.True, "one line about the battle");
+            Assert.That(T.Hole.width, Is.EqualTo(0f), "nothing blocks the battle");
+            Assert.That(PlayerPrefs.GetInt(GameSettings.TutorialDoneKey, 0), Is.EqualTo(0), "not done before turn 2");
+        }
+
+        [UnityTest]
+        public IEnumerator TurnTwo_BuyTheTwin_Merge_Battle_ThenDone()
+        {
+            yield return PlayTurnOne();
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.PressBattle));
+            _boot.Flow.Run.Hp = 100000;
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            for (int i = 0; i < 60 * 180 && _boot.Flow.Phase == RunPhase.Battle; i++) _run.StepTicks(1);
+            yield return new WaitForSecondsRealtime(RunScreen.ClearHold + 0.3f);
+            Assert.That(_boot.Flow.Phase, Is.EqualTo(RunPhase.Prepare));
+            Assert.That(_boot.Flow.Wave, Is.EqualTo(2));
+            Assert.That(T.Visible, Is.False, "waits for the WAVE 2 popup");
+            yield return ClosePopup();
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.BuyTwin));
+            var card = _boot.Flow.Shop.Cards[T.TargetCard];
+            var twin = _screen.Run.Bag.Get(T.TwinUid);
+            Assert.That(twin, Is.Not.Null);
+            Assert.That(card.Item, Is.EqualTo(twin.Def), "the shop sells the twin of a bag toy");
+            Assert.That(card.Level, Is.EqualTo(1));
+            _run.Shop.CardButton(T.TargetCard).onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.MergeTwin));
+            _screen.Run.Bag.TryGetAnchor(T.TwinUid, out var at);
+            DragTo(T.ToyUid, at);
+            yield return null;
+            yield return null;
+            Assert.That(_screen.Run.Bag.Items.Any(i => i.Def == twin.Def && i.Level == 2), Is.True, "merged into level 2");
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.PressBattle2));
+            _run.BattleButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(T.IsShown, Is.False);
             Assert.That(PlayerPrefs.GetInt(GameSettings.TutorialDoneKey, 0), Is.EqualTo(1));
         }
 
         [UnityTest]
-        public IEnumerator BagItemDetail_DoesNotCountAsShop()
+        public IEnumerator OnlyTheHoleTakesTouches()
         {
-            DragWaterIntoBag();
-            yield return null;
-            _screen.GetComponent<DragController>().Tap(_screen.Run.Bag.Items.First().Uid);
-            yield return null;
-            Assert.That(_run.Tutorial.Step, Is.EqualTo(TutorialStep.OpenShopCard));
+            yield return ClosePopup();
+            var hole = T.Hole;
+            Assert.That(hole.width, Is.GreaterThan(0f));
+            var dim0 = T.transform.Find("Dim0").GetComponent<UnityEngine.UI.Image>();
+            Assert.That(dim0.color.a, Is.GreaterThan(0.4f), "the screen around the hole is dimmed");
+            Assert.That(dim0.gameObject.activeInHierarchy && dim0.enabled, Is.True);
+            Assert.That(dim0.rectTransform.sizeDelta.y, Is.GreaterThan(100f), $"dim0 rect {dim0.rectTransform.anchoredPosition} {dim0.rectTransform.sizeDelta}; tutorial index {T.transform.GetSiblingIndex()} of {T.transform.parent.childCount}");
+            // The four dims cover everything but the hole.
+            foreach (var name in new[] { "Dim0", "Dim1", "Dim2", "Dim3" })
+            {
+                var img = T.transform.Find(name).GetComponent<UnityEngine.UI.Image>();
+                Assert.That(img.raycastTarget, Is.True);
+                var rt = img.rectTransform;
+                var r = new Rect(rt.anchoredPosition.x, -rt.anchoredPosition.y, rt.sizeDelta.x, rt.sizeDelta.y);
+                var inner = Rect.MinMaxRect(hole.xMin + 1f, hole.yMin + 1f, hole.xMax - 1f, hole.yMax - 1f);
+                Assert.That(r.Overlaps(inner), Is.False, $"{name} leaves the hole open");
+            }
+            var bubble = T.Bubble;
+            var b = new Rect(bubble.anchoredPosition.x, -bubble.anchoredPosition.y, bubble.sizeDelta.x, bubble.sizeDelta.y);
+            Assert.That(b.Overlaps(hole), Is.False, "the bubble never covers the hole");
         }
 
         [UnityTest]
         public IEnumerator Skip_HidesAndNeverReturns()
         {
-            _run.Tutorial.SkipButton.onClick.Invoke();
+            T.SkipButton.onClick.Invoke();
             yield return null;
-            Assert.That(_run.Tutorial.IsShown, Is.False);
+            Assert.That(T.IsShown, Is.False);
             _boot.NewRun();
             yield return null;
-            Assert.That(_run.Tutorial.IsShown, Is.False);
-        }
-
-        [UnityTest]
-        public IEnumerator TutorialDone_NotShownOnNextRun()
-        {
-            _run.Tutorial.SkipButton.onClick.Invoke();
+            Assert.That(T.IsShown, Is.False);
             yield return Load();
-            Assert.That(_run.Tutorial.IsShown, Is.False);
+            Assert.That(T.IsShown, Is.False, "remembered");
         }
 
         [UnityTest]
-        public IEnumerator ReplayTutorial_ShowsAgain()
+        public IEnumerator ReplayTutorial_StartsAgain()
         {
-            _run.Tutorial.SkipButton.onClick.Invoke();
+            T.SkipButton.onClick.Invoke();
             yield return null;
             _run.Hud.SettingsButton.onClick.Invoke();
             _run.Settings.ReplayTutorial.onClick.Invoke();
             yield return null;
             Assert.That(_run.Settings.gameObject.activeSelf, Is.False);
-            Assert.That(_run.Tutorial.IsShown, Is.True);
-            Assert.That(_run.Tutorial.Step, Is.EqualTo(TutorialStep.DragWater));
-        }
-    
-        [UnityTest]
-        public IEnumerator Highlight_FramesTheTarget()
-        {
-            DragWaterIntoBag();
-            yield return null;
-            _run.Shop.CardButton(0).onClick.Invoke();
-            yield return null;
-            yield return null;
-            Assert.That(_run.Tutorial.Step, Is.EqualTo(TutorialStep.PressBattle));
-            var target = (RectTransform)_run.BattleButton.transform;
-            var top = (RectTransform)_run.Tutorial.transform.Find("Edge0");
-            var t = new Vector3[4];
-            var e = new Vector3[4];
-            target.GetWorldCorners(t);
-            top.GetWorldCorners(e);
-            float tol = (t[2].x - t[0].x) * 0.05f;
-            Assert.That(e[0].x, Is.LessThanOrEqualTo(t[0].x + tol), "frame starts at the target's left");
-            Assert.That(e[2].x, Is.GreaterThanOrEqualTo(t[2].x - tol), "frame reaches the target's right");
-            Assert.That(e[0].y, Is.EqualTo(t[1].y).Within(tol), "top edge sits on the target's top");
-        }
-    
-        static Rect WorldRect(RectTransform rt)
-        {
-            var c = new Vector3[4];
-            rt.GetWorldCorners(c);
-            return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
-        }
-
-        void AssertBubbleClear()
-        {
-            var bubble = WorldRect((RectTransform)_run.Tutorial.transform.Find("Bubble"));
-            foreach (var rt in new[] { _screen.StashRow.Rect, _screen.Backpack.Rect, (RectTransform)_run.Shop.transform, (RectTransform)_run.BattleButton.transform })
-            {
-                var r = WorldRect(rt);
-                var shrunk = Rect.MinMaxRect(r.xMin + 0.01f, r.yMin + 0.01f, r.xMax - 0.01f, r.yMax - 0.01f);
-                Assert.That(bubble.Overlaps(shrunk), Is.False, $"bubble covers {rt.name} at step {_run.Tutorial.Step}");
-            }
+            Assert.That(T.IsShown, Is.True);
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.BuyToy));
         }
 
         [UnityTest]
-        public IEnumerator Bubble_NeverCoversPlayAreas()
+        public IEnumerator NoCoins_GoesStraightToTheStats()
         {
-            yield return null;
-            AssertBubbleClear();
-            DragWaterIntoBag();
-            yield return null;
-            yield return null;
-            AssertBubbleClear();
-            _run.Shop.CardButton(0).onClick.Invoke();
-            yield return null;
-            _screen.Detail.Hide();
+            yield return ClosePopup();
+            T.SkipButton.onClick.Invoke();
+            _boot.Flow.Run.Coins = 0;
+            _run.RefreshPrepareForTests();
+            _run.Hud.SettingsButton.onClick.Invoke();
+            _run.Settings.ReplayTutorial.onClick.Invoke();
             yield return null;
             yield return null;
-            Assert.That(_run.Tutorial.Step, Is.EqualTo(TutorialStep.PressBattle));
-            AssertBubbleClear();
-        }
-
-        [UnityTest]
-        public IEnumerator WaterSold_MovesPastStepOne()
-        {
-            int water = _screen.Run.Stash.Items.First(i => i.Def.Id == "water-balloon").Uid;
-            Assert.That(_screen.Service.Sell(water).Ok, Is.True);
-            yield return null;
-            Assert.That(_run.Tutorial.Step, Is.EqualTo(TutorialStep.OpenShopCard), "no impossible hint");
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.OpenStats), "no hint the player cannot follow");
         }
 
         [UnityTest]

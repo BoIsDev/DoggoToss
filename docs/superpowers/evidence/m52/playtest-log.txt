@@ -1,0 +1,47 @@
+step=BuyToy phase=Prepare wave=1 coins=18 bag=[bone-boomerangL1,tennis-ballL1] stash=[water-balloon] text=''
+screenshot docs/superpowers/evidence/m52-tutorial/01-0-wave1-popup-first.png
+popup expanded=True waiting=False hold=False
+tap (540.00, 1639.00) -> Dim
+after tap: popup expanded=False step=BuyToy phase=Prepare wave=1 coins=18 bag=[bone-boomerangL1,tennis-ballL1] stash=[water-balloon] text='Tap the Frisbee to buy it.'
+step=BuyToy phase=Prepare wave=1 coins=18 bag=[bone-boomerangL1,tennis-ballL1] stash=[water-balloon] text='Tap the Frisbee to buy it.'
+screenshot docs/superpowers/evidence/m52-tutorial/02-1-buy.png
+tap (303.13, 456.00) -> Dim2
+tap (540.00, 239.00) -> Dim1
+tap (595.63, 456.00) -> Card2
+step=PlaceToy phase=Prepare wave=1 coins=8 bag=[bone-boomerangL1,tennis-ballL1] stash=[water-balloon,frisbee] text='Drag it into your backpack. Only toys in the backpack fight!'
+screenshot docs/superpowers/evidence/m52-tutorial/03-2-drag-into-bag-a.png
+step=PlaceToy phase=Prepare wave=1 coins=8 bag=[bone-boomerangL1,tennis-ballL1] stash=[water-balloon,frisbee] text='Drag it into your backpack. Only toys in the backpack fight!'
+screenshot docs/superpowers/evidence/m52-tutorial/04-2-drag-into-bag-b.png
+drag (391.72, 694.28) -> (462.50, 1112.70) starting on Tile(0,0)
+step=OpenStats phase=Prepare wave=1 coins=8 bag=[bone-boomerangL1,tennis-ballL1,frisbeeL1] stash=[water-balloon] text='Tap a toy in your backpack to see its stats.'
+screenshot docs/superpowers/evidence/m52-tutorial/05-3-tap-for-stats.png
+tap (466.50, 1167.50) -> Tile(0,0)
+step=ReadStats phase=Prepare wave=1 coins=8 bag=[bone-boomerangL1,tennis-ballL1,frisbeeL1] stash=[water-balloon] text='Each toy's damage, throw speed and crit are here. Tap ✕ to close.'
+screenshot docs/superpowers/evidence/m52-tutorial/06-4-read-stats.png
+tap (992.00, 1655.00) -> Close
+step=BagTotals phase=Prepare wave=1 coins=8 bag=[bone-boomerangL1,tennis-ballL1,frisbeeL1] stash=[water-balloon] text='Your whole backpack adds up here: damage, speed, crit, anti-air. Tap to go on.'
+screenshot docs/superpowers/evidence/m52-tutorial/07-5-bag-totals.png
+tap (540.00, 670.00) -> Dim1
+step=PressBattle phase=Prepare wave=1 coins=8 bag=[bone-boomerangL1,tennis-ballL1,frisbeeL1] stash=[water-balloon] text='All set? Press BATTLE!'
+screenshot docs/superpowers/evidence/m52-tutorial/08-6-press-battle.png
+tap (540.00, 239.00) -> BattleButton
+step=WatchBattle phase=Battle wave=1 coins=8 bag=[bone-boomerangL1,tennis-ballL1,frisbeeL1] stash=[water-balloon] text='Doggo throws your toys by itself. Stop the monsters before they reach it!'
+screenshot docs/superpowers/evidence/m52-tutorial/09-7-battle-line.png
+step=WatchBattle phase=Prepare wave=2 coins=22 bag=[bone-boomerangL1,tennis-ballL1,frisbeeL1] stash=[water-balloon] text='Doggo throws your toys by itself. Stop the monsters before they reach it!'
+screenshot docs/superpowers/evidence/m52-tutorial/10-8-wave2-popup-first.png
+popup expanded=True waiting=False hold=False
+tap (540.00, 1639.00) -> Dim
+after tap: popup expanded=False step=BuyTwin phase=Prepare wave=2 coins=22 bag=[bone-boomerangL1,tennis-ballL1,frisbeeL1] stash=[water-balloon] text='Buy another Tennis Ball: two of the same toy make a stronger one!'
+step=BuyTwin phase=Prepare wave=2 coins=22 bag=[bone-boomerangL1,tennis-ballL1,frisbeeL1] stash=[water-balloon] text='Buy another Tennis Ball: two of the same toy make a stronger one!'
+screenshot docs/superpowers/evidence/m52-tutorial/11-9-buy-the-twin.png
+tap (303.13, 456.00) -> Card0
+step=MergeTwin phase=Prepare wave=2 coins=16 bag=[bone-boomerangL1,tennis-ballL1,frisbeeL1] stash=[water-balloon,tennis-ball] text='Drop it on your other Tennis to merge them!'
+screenshot docs/superpowers/evidence/m52-tutorial/12-10-merge-a.png
+step=MergeTwin phase=Prepare wave=2 coins=16 bag=[bone-boomerangL1,tennis-ballL1,frisbeeL1] stash=[water-balloon,tennis-ball] text='Drop it on your other Tennis to merge them!'
+screenshot docs/superpowers/evidence/m52-tutorial/13-10-merge-b.png
+drag (416.00, 670.00) -> (617.50, 1267.70) starting on Tile(0,0)
+step=PressBattle2 phase=Prepare wave=2 coins=16 bag=[bone-boomerangL1,tennis-ballL2,frisbeeL1] stash=[water-balloon] text='Stronger toy, stronger throws. Press BATTLE!'
+screenshot docs/superpowers/evidence/m52-tutorial/14-11-merged-press-battle.png
+tap (540.00, 239.00) -> BattleButton
+step=Done phase=Battle wave=2 coins=16 bag=[bone-boomerangL1,tennis-ballL2,frisbeeL1] stash=[water-balloon] text='Stronger toy, stronger throws. Press BATTLE!'
+screenshot docs/superpowers/evidence/m52-tutorial/15-12-done-battle.png

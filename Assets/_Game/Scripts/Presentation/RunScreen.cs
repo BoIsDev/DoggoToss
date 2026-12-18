@@ -302,7 +302,7 @@ namespace DoggoToss.Presentation
             _screen.Supplies.PlaceOverlayAbove(Shop.transform);
             Battle = BattleView.Create(stage);
             // Behind everything and outside the safe-area stage, so notch and home-indicator bands show meadow too.
-            Arena = ArenaBackground.Create(stage.GetComponentInParent<Canvas>().rootCanvas.transform, KitArt.Meadow);
+            Arena = ArenaBackground.Create(stage.GetComponentInParent<Canvas>().rootCanvas.transform, KitArt.BattleField ?? KitArt.Meadow);
             Battle.transform.SetSiblingIndex(1); // under the backpack/items, above the HUD background
             Result = ResultPanel.Create(stage, () => GetComponentInParent<Bootstrap>().PlayAgain());
             StatsBar = BagStatsBar.Create(_screen.Backpack.transform);
@@ -311,6 +311,7 @@ namespace DoggoToss.Presentation
             ClearBanner = BannerView.Create(stage, "WaveCleared");
             LevelBanner = BannerView.Create(stage, "LevelBanner");
             WavePanel.Folded += ShowPendingBanner;
+            WavePanel.Folded += NoticePreviewKinds;
             WavePanel.Folded += () => ClearBanner.Hide(); // M32: "Wave cleared!" belongs to the popup's moment, not over the card
             Settings = SettingsPanel.Create(stage, () => GetComponentInParent<Bootstrap>());
             _screen.Hud.SettingsClicked = OpenSettings;
@@ -377,6 +378,10 @@ namespace DoggoToss.Presentation
                 Settings.HideSilently();
         }
 
+        /// <summary>M51: the field's grass edge sits this far under the top of the bag's stats row (the row stands on the soil
+        /// like the reference's stat strip; the enemies walk on the grass above it).</summary>
+        public const float GroundBelowStatsTop = 24f;
+
         void Relayout()
         {
             if (_flow == null) return;
@@ -407,7 +412,7 @@ namespace DoggoToss.Presentation
             var corners = new Vector3[4];
             _screen.Stage.GetWorldCorners(corners);
             float topInset = canvasRt.rect.yMax - canvasRt.InverseTransformPoint(corners[1]).y;
-            Arena.Layout(canvasRt.rect.width, canvasRt.rect.height, topInset + l.ArenaHeight);
+            Arena.Layout(canvasRt.rect.width, canvasRt.rect.height, topInset + l.BattleStatsY + GroundBelowStatsTop); // M51: grass edge behind the stats row
             // View bag: Play again sits above the bag's stats row (and the BACKPACK label under it).
             Result.Layout(size.x, size.y, l.BattleStatsY - 96f - 12f);
             Settings.Layout(size.x, size.y);
@@ -666,13 +671,24 @@ namespace DoggoToss.Presentation
                 c => (flow.Balance.Enemy(c).Skills & EnemySkill.Boss) != 0 || fresh.Contains(c));
         }
 
+        /// <summary>M50 (user): once the player has looked at the preview (and tapped it away), its kinds lose NEW!.</summary>
+        void NoticePreviewKinds()
+        {
+            var boot = Boot;
+            if (boot == null) return;
+            bool changed = false;
+            for (int i = 0; i < WavePanel.SlotCount; i++) changed |= boot.Settings.MarkNoticed(WavePanel.CodeAt(i));
+            if (changed) boot.SaveSettings();
+        }
+
         void ShowPreviewIcons()
         {
             // M18: every kind of the wave; the ones the player never met in a battle (saved) are silhouettes with NEW!.
             var row = PreviewRow(_flow, WavePreviewPanel.MaxSlots);
             var boot = Boot;
             WavePanel.Show(_flow.Wave, row.Codes, row.Counts, row.Hidden,
-                c => boot != null && !boot.Settings.HasSeen(c), c => _flow.Balance.Enemy(c).Name);
+                c => boot != null && !boot.Settings.HasSeen(c), c => _flow.Balance.Enemy(c).Name,
+                c => boot != null && !boot.Settings.HasNoticed(c));
         }
 
         public static string Preview(RunFlow flow)

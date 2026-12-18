@@ -11,14 +11,47 @@ namespace DoggoToss.Tests.LevelLadder
         static readonly BalanceDef Gd = GdV1.Build();
 
         [Test]
-        public void Level1_IsTheGdRunUntouched()
+        public void Level1_KeepsTheGdShopAndEconomy_WithGentleWaves()
         {
+            // M53 (user): level 1 has its own waves (the GD's had every kind and the King); the rest is the GD run.
             var l1 = Levels.Build(Gd, 1);
-            Assert.That(l1.Waves.Select(w => w.SpawnCodes), Is.EqualTo(Gd.Waves.Select(w => w.SpawnCodes)));
-            Assert.That(l1.Waves.All(w => w.HpScale == Levels.HpScale(1)), "M37: one eased HP scale for the whole level");
-            Assert.That(Levels.HpScale(1), Is.LessThan(1f), "M37: the first level is a little softer than the GD numbers");
+            Assert.That(l1.Waves.Select(w => w.SpawnCodes), Is.EqualTo(Levels.WaveCodes(1)));
+            Assert.That(l1.Waves.Skip(1).All(w => w.HpScale == Levels.HpScale(1)), "M37: one HP scale for the level");
+            Assert.That(l1.Waves[0].HpScale, Is.EqualTo(Levels.FirstBattleHp), "M53: the first battle stays soft for the start bag");
             Assert.That(l1.Items, Is.EqualTo(Gd.Items));
             Assert.That(l1.Economy, Is.SameAs(Gd.Economy));
+            Assert.That(l1.StartKits, Is.Null, "the GD start, no kit choice");
+            Assert.That(l1.Waves[0].SpawnCodes, Is.EqualTo(Gd.Waves[0].SpawnCodes), "wave 1 is the GD's");
+        }
+
+        [Test]
+        public void Ladder_AtMostTwoNewKindsALevel_TheKingFromLevel3()
+        {
+            // M53 (user): L1–L2 showed most of the cast and the King closed every level.
+            var seen = new System.Collections.Generic.HashSet<char>();
+            for (int level = 1; level <= Levels.HandMade; level++)
+            {
+                var all = string.Concat(Levels.Build(Gd, level).Waves.Select(w => w.SpawnCodes));
+                var kinds = all.Where(c => c != 'K').Distinct().ToList();
+                int fresh = kinds.Count(c => !seen.Contains(c));
+                foreach (var c in kinds) seen.Add(c);
+                Assert.That(fresh, Is.LessThanOrEqualTo(level == 1 ? 3 : 2), $"L{level} brings {fresh} new kinds");
+                Assert.That(all.Contains('K'), Is.EqualTo(level >= 3), $"L{level}: the King only from level 3");
+            }
+            Assert.That(string.Concat(Levels.Build(Gd, 1).Waves.Select(w => w.SpawnCodes)).Distinct().Count(), Is.LessThanOrEqualTo(3), "L1: slimes and a monkey");
+        }
+
+        [Test]
+        public void HiddenFish_NeverSpawns_ItsPlaceTakenByARedSlime()
+        {
+            // M51 (user): the fish is hidden. Every level keeps its enemy count; the fish's slots become red slimes.
+            Assert.That(Levels.IsHidden('F'), Is.True);
+            Assert.That(Levels.Unhide("BFRF"), Is.EqualTo("BRRR"));
+            for (int level = 1; level <= Levels.Count; level++)
+                foreach (var w in Levels.Build(Gd, level).Waves)
+                    Assert.That(w.SpawnCodes, Does.Not.Contain("F"), $"L{level} wave {w.Number}");
+            for (int level = 1; level <= Levels.Count; level++)
+                StringAssert.DoesNotContain("Fish", Levels.Name(level) + Levels.Twist(level), $"L{level} text");
         }
 
         [Test]
@@ -31,7 +64,7 @@ namespace DoggoToss.Tests.LevelLadder
                 var waves = Levels.Build(Gd, level).Waves;
                 Assert.That(waves.Count, Is.EqualTo(5), $"L{level}");
                 Assert.That(waves.Select(w => w.Number), Is.EqualTo(new[] { 1, 2, 3, 4, 5 }));
-                Assert.That(waves[4].SpawnCodes.Last(), Is.EqualTo('K'), $"L{level}: the King closes wave 5");
+                if (level >= 3) Assert.That(waves[4].SpawnCodes.Last(), Is.EqualTo('K'), $"L{level}: the King closes wave 5"); // M53: not on L1–L2
                 foreach (var w in waves)
                     foreach (var c in w.SpawnCodes)
                     {
@@ -52,7 +85,7 @@ namespace DoggoToss.Tests.LevelLadder
                 var waves = Levels.Build(Gd, level).Waves;
                 int count = waves.Sum(w => w.SpawnCodes.Length);
                 Assert.That(count, Is.GreaterThan(prevCount), $"L{level} has more enemies than L{level - 1}");
-                Assert.That(Levels.HpScale(level), Is.InRange(0.45f, 1.3f), $"L{level} HP scale stays near the GD numbers"); // M41: L5 softer to pay for its dashing bats; M44: L2-5 start without the GD first shop's free frisbee
+                Assert.That(Levels.HpScale(level), Is.InRange(0.4f, 1.6f), $"L{level} HP scale stays near the GD numbers"); // M53: L1 (slimes only) up to 1.57, L5 down to 0.42 // M41: L5 softer to pay for its dashing bats; M44: L2-5 start without the GD first shop's free frisbee
                 prevCount = count;
                 for (int w = 1; w < 5; w++)
                     Assert.That(waves[w].SpawnCodes.Length, Is.GreaterThanOrEqualTo(waves[w - 1].SpawnCodes.Length), $"L{level} wave {w + 1} not smaller");
@@ -61,7 +94,7 @@ namespace DoggoToss.Tests.LevelLadder
 
         [TestCase(2, 'A')]
         [TestCase(3, 'T')]
-        [TestCase(4, 'F')]
+        [TestCase(4, 'P')] // M51: the fish is hidden; L4's twist is the splitting slime
         public void EachLevel_ShowsItsTwistEarly(int level, char twist)
         {
             var waves = Levels.Build(Gd, level).Waves;

@@ -79,12 +79,11 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator DetailAndBubble_StayInInfoStrip()
+        public IEnumerator Detail_StaysInInfoStrip()
         {
-            yield return Load(false);
+            // M52: the tutorial's bubble moved next to its hole (TutorialTests.OnlyTheHoleTakesTouches).
+            yield return Load(true);
             var bagTop = WorldRect(_screen.Backpack.Rect).yMax + LayoutMath.PanelPad * WorldRect(_screen.Backpack.Rect).height / _screen.Backpack.Rect.rect.height;
-            var bubble = WorldRect((RectTransform)_run.Tutorial.transform.Find("Bubble"));
-            Assert.That(bubble.yMin, Is.GreaterThanOrEqualTo(bagTop - 0.01f), "tutorial bubble above the backpack");
             _run.Shop.Hover(0, true); // shop info shows on hover / long press
             yield return null;
             var detail = WorldRect((RectTransform)_screen.Detail.transform);
