@@ -73,11 +73,12 @@ namespace DoggoToss.Tests.LevelLadder
         [Test]
         public void ThemeKinds_LeadTheExtras()
         {
-            // Over all generated night-flyer levels, bats are the most added kind; over the shell levels, shells.
+            // Over all generated night-flyer levels, monkeys are the most added kind (M55: never bats); over the shell levels, shells.
             string Added(int template) => string.Concat(Enumerable.Range(Levels.HandMade + 1, Levels.Count - Levels.HandMade)
                 .Where(l => LevelGen.Template(l) == template)
                 .SelectMany(l => Levels.WaveCodes(l).Zip(Levels.WaveCodes(template), (g, t) => Minus(g, t))));
-            Assert.That(Most(Added(2)), Is.EqualTo('A'), Added(2));
+            Assert.That(Most(Added(2)), Is.EqualTo('M'), Added(2));
+            for (int t = 2; t <= 5; t++) Assert.That(Added(t), Does.Not.Contain("A"), $"template {t}: no extra bats (M55)");
             Assert.That("TIO", Does.Contain(Most(Added(3)).ToString()), Added(3));
         }
 
@@ -99,7 +100,7 @@ namespace DoggoToss.Tests.LevelLadder
                 Assert.That(b.StartKits, Is.SameAs(LevelKits.For(LevelGen.Template(level))), $"L{level}");
                 Assert.That(b.ShopRules, Is.Not.Null);
                 Assert.That(b.Waves.All(w => w.HpScale == Levels.HpScale(level)));
-                Assert.That(Levels.HpScale(level), Is.InRange(0.25f, 1.6f), $"L{level}");
+                Assert.That(Levels.HpScale(level), Is.InRange(0.15f, 1.8f), $"L{level}"); // M55: the random-shopper tuner searches [0.15, 1.8]; bat-heavy L2-based levels sit near the floor
                 Assert.That(b.Enemy('A').Skills & EnemySkill.DashOnce, Is.EqualTo(EnemySkill.DashOnce), "bats dash from level 3 on");
             }
         }

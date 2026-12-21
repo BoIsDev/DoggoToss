@@ -43,6 +43,23 @@ namespace DoggoToss.Presentation
         public BagStatsBar StatsBar { get; private set; }
         public RunFlow Flow => _flow;
         public Image BattleGlow { get; private set; }
+
+        /// <summary>M55 (user's pick "Thở"): the ready BATTLE button swells and shrinks by 4 % about its middle.</summary>
+        public static float BreathAt(float time) => 1f + 0.04f * Mathf.Sin(time * Mathf.PI * 2f / BreathPeriod);
+        public const float BreathPeriod = 1.2f;
+        PressFeel _battlePress;
+
+        void Breathe()
+        {
+            if (_flow == null) return;
+            if (_battlePress == null) _battlePress = BattleButton.GetComponent<PressFeel>();
+            if (_battlePress != null && _battlePress.Active) return; // the press owns the button until it springs back
+            float k = !BattleButton.interactable || Juice.ReduceMotion ? 1f : BreathAt(Time.unscaledTime);
+            var l = _screen.Layout;
+            var rt = (RectTransform)BattleButton.transform;
+            rt.localScale = new Vector3(k, k, 1f);
+            rt.anchoredPosition = new Vector2(l.BattleX + l.BattleW * (1f - k) / 2f, -l.BattleY - l.BattleH * (1f - k) / 2f);
+        }
         /// <summary>M10: the Flow "Option 2B" wave preview (plaque, enemy slots, NEW! silhouettes).</summary>
         public WavePreviewPanel WavePanel { get; private set; }
         /// <summary>The "WAVE n" title on the preview plaque.</summary>
@@ -753,6 +770,7 @@ namespace DoggoToss.Presentation
                 float a = !BattleButton.interactable ? 0f : Juice.ReduceMotion ? 0.15f : 0.15f + 0.15f * Mathf.Sin(Time.unscaledTime * 3.2f);
                 var g = BattleGlow.color;
                 if (!Mathf.Approximately(g.a, a)) { g.a = a; BattleGlow.color = g; }
+                Breathe();
             }
             if (_previewWait >= 0f && !Coins.Flying)
             {

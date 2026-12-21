@@ -253,6 +253,7 @@ namespace DoggoToss.Presentation
             n.Number.text = (slot + 1).ToString();
             Outlined(n.Number, 3f);
             n.Lock = Art(n.Button.transform, "Lock", "map-lock");
+            n.Lock.rectTransform.pivot = new Vector2(0.5f, 0.5f); // M55: the unlock shakes it about its middle
             n.CurrentTag = UiFactory.Image("Current", n.Button.transform, new Color32(0xF6, 0xE7, 0xC8, 0xFF)); // "CURRENT" under the node
             var cs = KitArt.Popup("cream-pill");
             if (cs != null) UiSkin.Sliced(n.CurrentTag, cs, 30f);
@@ -346,7 +347,7 @@ namespace DoggoToss.Presentation
                 UiFactory.Place(n.Number.rectTransform, 0f, -nh * 0.06f, node, nh * 0.8f);
                 _numberSize = Mathf.Min(64f, nh * 0.55f); // follows the coin's size
                 SizeNumber(n, LevelAt(i));
-                UiFactory.Place(n.Lock.rectTransform, node * 0.62f, nh * 0.44f, node * 0.36f, node * 0.42f);
+                UiFactory.Place(n.Lock.rectTransform, node * 0.8f, nh * 0.44f + node * 0.21f, node * 0.36f, node * 0.42f); // centre-pivoted
                 UiFactory.Place(n.CurrentTag.rectTransform, node * 0.08f, nh * 0.84f, node * 0.84f, node * 0.3f);
                 n.CurrentTag.GetComponentInChildren<Text>().fontSize = Mathf.RoundToInt(node * 0.12f);
                 float st = node * 0.28f;
@@ -487,6 +488,78 @@ namespace DoggoToss.Presentation
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             ScreenFade.In(gameObject); // M35
+            StartUnlock(boot.JustUnlocked);
+        }
+
+        // ---------- M55 (user's pick "Ổ khóa rung rồi rơi"): the level a win just opened shows its lock one last time ----------
+        public const float UnlockDelay = 0.35f, UnlockShake = 0.5f, UnlockFall = 0.45f;
+        int _unlockSeen, _unlockLevel;
+        float _unlockAge = -1f;
+        Vector2 _lockRest;
+        ParticleBurst _unlockDust;
+
+        /// <summary>True while the new level's lock is still shaking or falling.</summary>
+        public bool Unlocking => _unlockAge >= 0f;
+
+        /// <summary>The lock's tilt (deg), drop (px per node size, down) and alpha, <paramref name="t"/> s into the unlock.</summary>
+        public static float LockPose(float t, out float drop, out float alpha)
+        {
+            drop = 0f; alpha = 1f;
+            if (t < 0f) return 0f;
+            if (t < UnlockShake) return 12f * Mathf.Sin(t / UnlockShake * Mathf.PI * 8f);
+            float u = Mathf.Clamp01((t - UnlockShake) / UnlockFall);
+            drop = 0.6f * u * u - 0.12f * Mathf.Sin(u * Mathf.PI); // a little hop off the node, then down
+            alpha = 1f - u;
+            return 90f * u;
+        }
+
+        void StartUnlock(int level)
+        {
+            if (level <= 0 || level == _unlockSeen) return;
+            _unlockSeen = level; // once per unlock, even if the map is opened again
+            if (Juice.ReduceMotion || PageOf(level) != _page) return;
+            _unlockLevel = level;
+            _unlockAge = 0f;
+            _lockRest = NodeOf(level).Lock.rectTransform.anchoredPosition;
+            StepUnlock(0f);
+        }
+
+        void StepUnlock(float dt)
+        {
+            var n = NodeOf(_unlockLevel);
+            if (PageOf(_unlockLevel) != _page || n.Lock.sprite == null) { EndUnlock(n); return; }
+            bool wasShaking = _unlockAge - UnlockDelay < UnlockShake;
+            _unlockAge += dt;
+            float t = _unlockAge - UnlockDelay;
+            if (t >= UnlockShake + UnlockFall) { EndUnlock(n); return; }
+            bool falling = t >= UnlockShake;
+            var art = KitArt.Popup(falling ? "map-node" : "map-node-locked");
+            if (art != null) n.Button.image.sprite = art;
+            if (falling && wasShaking)
+            {
+                if (_unlockDust == null) _unlockDust = ParticleBurst.Create(_root, 24);
+                _unlockDust.transform.SetAsLastSibling();
+                var r = n.Button.image.rectTransform;
+                Vector3 local = _root.InverseTransformPoint(r.TransformPoint(r.rect.center));
+                _unlockDust.Burst(new Vector2(local.x - _root.rect.xMin, _root.rect.yMax - local.y), new Color32(0xFF, 0xE0, 0x6A, 0xFF), 12, 320f);
+                AudioPlayer.Play(Sfx.Coin, 1.3f);
+            }
+            float rot = LockPose(t, out float drop, out float alpha);
+            var lr = n.Lock.rectTransform;
+            n.Lock.gameObject.SetActive(true);
+            lr.localRotation = Quaternion.Euler(0f, 0f, rot);
+            lr.anchoredPosition = _lockRest - new Vector2(0f, drop * n.Button.image.rectTransform.rect.width);
+            var c = n.Lock.color; c.a = alpha; n.Lock.color = c;
+        }
+
+        void EndUnlock(Node n)
+        {
+            _unlockAge = -1f;
+            var lr = n.Lock.rectTransform;
+            lr.localRotation = Quaternion.identity;
+            lr.anchoredPosition = _lockRest;
+            var c = n.Lock.color; c.a = 1f; n.Lock.color = c;
+            Render(); // the node as it really is now: open
         }
 
         public void Hide() => gameObject.SetActive(false);
@@ -566,6 +639,7 @@ namespace DoggoToss.Presentation
         void Update()
         {
             if (ShibaHopping) StepHop(Time.unscaledDeltaTime);
+            if (_unlockAge >= 0f) StepUnlock(Time.unscaledDeltaTime);
             if (Juice.ReduceMotion) return;
             _t += Time.unscaledDeltaTime;
             float s = 1f + 0.06f * Mathf.Sin(_t * 3f); // the current level's halo breathes

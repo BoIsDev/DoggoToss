@@ -42,21 +42,77 @@ namespace DoggoToss.Tests.PlayMode
         [UnityTest]
         public IEnumerator Buttons_DipWhilePressed_SpringBackToTheirScale()
         {
-            var b = _run.BattleButton;
-            Assert.That(b.GetComponent<PressFeel>(), Is.Not.Null, "every factory button has the press feel");
+            Assert.That(_run.BattleButton.GetComponent<PressFeel>(), Is.Not.Null, "every factory button has the press feel");
+            var b = StillButton(); // M55: BATTLE breathes, so the press is checked on a button that keeps still
+            var rt = (RectTransform)b.transform;
             var rest = b.transform.localScale;
+            var restPos = rt.anchoredPosition;
+            var centre = rt.TransformPoint(rt.rect.center);
             ExecuteEvents.Execute(b.gameObject, Pointer(), ExecuteEvents.pointerDownHandler);
             yield return new WaitForSecondsRealtime(0.1f);
             Assert.That(b.transform.localScale.x, Is.EqualTo(rest.x * PressFeel.Pressed).Within(0.01f), "dipped");
+            Assert.That((rt.TransformPoint(rt.rect.center) - centre).magnitude, Is.LessThan(0.01f), "M55: about its middle");
+            Assert.That(b.GetComponent<PressFeel>().FlashAlpha, Is.GreaterThan(0.3f), "M55: its face flashes white");
             ExecuteEvents.Execute(b.gameObject, Pointer(), ExecuteEvents.pointerUpHandler);
             yield return new WaitForSecondsRealtime(0.35f);
             Assert.That(b.transform.localScale, Is.EqualTo(rest), "back exactly");
+            Assert.That(rt.anchoredPosition, Is.EqualTo(restPos), "and in place");
+            Assert.That(b.GetComponent<PressFeel>().FlashAlpha, Is.EqualTo(0f), "the flash is gone");
 
             Juice.ReduceMotion = true;
             ExecuteEvents.Execute(b.gameObject, Pointer(), ExecuteEvents.pointerDownHandler);
             yield return new WaitForSecondsRealtime(0.1f);
             Assert.That(b.transform.localScale, Is.EqualTo(rest), "Reduce Motion: no dip");
             ExecuteEvents.Execute(b.gameObject, Pointer(), ExecuteEvents.pointerUpHandler);
+            Object.Destroy(b.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator M56_SettingsClose_ShrinksAway_ButIsClosedAtOnce()
+        {
+            yield return null;
+            _run.Hud.SettingsButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.4f);
+            _run.Settings.CloseButton.onClick.Invoke();
+            Assert.That(_run.Settings.gameObject.activeSelf, Is.False, "closed at once: nothing waits for the effect");
+            var ghost = _run.Settings.transform.parent.Find(_run.Settings.name + "Closing");
+            Assert.That(ghost, Is.Not.Null, "a copy shrinks away on top");
+            Assert.That(ghost.GetComponentInChildren<CanvasGroup>().blocksRaycasts, Is.False, "and takes no taps");
+            yield return new WaitForSecondsRealtime(0.1f);
+            Assert.That(ghost.GetComponentInChildren<CanvasGroup>().alpha, Is.InRange(0.05f, 0.99f), "fading");
+            yield return new WaitForSecondsRealtime(0.25f);
+            Assert.That(ghost == null, Is.True, "gone after the effect");
+
+            Juice.ReduceMotion = true;
+            _run.Hud.SettingsButton.onClick.Invoke();
+            yield return null;
+            _run.Settings.CloseButton.onClick.Invoke();
+            Assert.That(_run.Settings.transform.parent.Find(_run.Settings.name + "Closing"), Is.Null, "Reduce Motion: just closes");
+            Juice.ReduceMotion = false;
+        }
+
+        Button StillButton()
+        {
+            var b = ResultPanel.PillButton(_run.BattleButton.transform.parent, "PressProbe", "TEST", "button-green", () => { }, out _);
+            UiFactory.Place((RectTransform)b.transform, 40f, 40f, 300f, 110f);
+            return b;
+        }
+
+        [UnityTest]
+        public IEnumerator M55_BattleButton_Breathes_AboutItsMiddle_WhileReady()
+        {
+            yield return null;
+            var rt = (RectTransform)_run.BattleButton.transform;
+            Assume.That(_run.BattleButton.interactable, Is.True);
+            var centre = rt.TransformPoint(rt.rect.center);
+            float lo = 9f, hi = 0f;
+            for (float t = 0f; t < RunScreen.BreathPeriod; t += Time.unscaledDeltaTime)
+            {
+                yield return null;
+                lo = Mathf.Min(lo, rt.localScale.x); hi = Mathf.Max(hi, rt.localScale.x);
+                Assert.That((rt.TransformPoint(rt.rect.center) - centre).magnitude, Is.LessThan(0.5f), "its middle stays put");
+            }
+            Assert.That(hi - lo, Is.GreaterThan(0.04f), "it breathes");
         }
 
         [UnityTest]
@@ -193,7 +249,7 @@ namespace DoggoToss.Tests.PlayMode
         [UnityTest]
         public IEnumerator Press_DuringAScaleTween_EndsAtFullSize()
         {
-            var b = _run.BattleButton;
+            var b = StillButton();
             var rt = (RectTransform)b.transform;
             var tw = b.GetComponentInParent<Tweener>();
             Assume.That(tw, Is.Not.Null);
@@ -203,6 +259,7 @@ namespace DoggoToss.Tests.PlayMode
             ExecuteEvents.Execute(b.gameObject, Pointer(), ExecuteEvents.pointerUpHandler);
             yield return new WaitForSecondsRealtime(0.6f);
             Assert.That(rt.localScale.x, Is.EqualTo(1f).Within(0.001f));
+            Object.Destroy(b.gameObject);
         }
 
         // M36 (user): the coins land in the wallet first, then the next wave's enemies are shown — not both at once.

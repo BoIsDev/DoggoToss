@@ -106,6 +106,7 @@ namespace DoggoToss.Presentation
             {
                 p._stars[i] = UiFactory.Image("Star" + i, p._content, Color.white);
                 p._stars[i].preserveAspect = true;
+                p._stars[i].rectTransform.pivot = new Vector2(0.5f, 0.5f); // M55: the slam scales about the star's middle
             }
             p._wave = Label(p._content, "Wave", 44);
             p._cause = Label(p._content, "Cause", 32);
@@ -118,6 +119,7 @@ namespace DoggoToss.Presentation
                 p._rewardIcons[i] = UiFactory.Image("RewardIcon" + i, p._rewardBox, Color.white);
                 p._rewardIcons[i].preserveAspect = true;
                 p._rewardValues[i] = Label(p._rewardBox, "RewardValue" + i, 34);
+                p._rewardValues[i].rectTransform.pivot = new Vector2(0.5f, 0.5f); // M55: the punch scales about the middle
                 p._rewardCaptions[i] = Label(p._rewardBox, "RewardCaption" + i, 22);
             }
             p._footer = Label(p._content, "Footer", 34);
@@ -261,7 +263,7 @@ namespace DoggoToss.Presentation
             {
                 float star = 112f;
                 for (int i = 0; i < 3; i++)
-                    UiFactory.Place(_stars[i].rectTransform, cw / 2f - 1.5f * star - 12f + i * (star + 12f), y + (i == 1 ? 0f : 14f), star, star);
+                    UiFactory.Place(_stars[i].rectTransform, cw / 2f - star - 12f + i * (star + 12f), y + (i == 1 ? 0f : 14f) + star / 2f, star, star); // centre-pivoted
                 y += star + 22f;
                 UiFactory.Place(_wave.rectTransform, 0f, y, cw, 54f); y += 62f;
             }
@@ -278,7 +280,7 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < 3; i++)
             {
                 UiFactory.Place(_rewardIcons[i].rectTransform, i * slot + (slot - 66f) / 2f, 6f, 66f, 66f);
-                UiFactory.Place(_rewardValues[i].rectTransform, i * slot, 74f, slot, 40f);
+                UiFactory.Place(_rewardValues[i].rectTransform, i * slot + slot / 2f, 94f, slot, 40f); // centre-pivoted
                 UiFactory.Place(_rewardCaptions[i].rectTransform, i * slot, 112f, slot, 30f);
             }
             y += 162f;
@@ -391,6 +393,8 @@ namespace DoggoToss.Presentation
                 if (!int.TryParse(RewardTexts[i].TrimStart('+'), out _rewardTargets[i])) _rewardTargets[i] = -1; // shown as is
             _revealAge = 0f;
             _chimed = 0;
+            _landed = 0;
+            _punched = false;
             Revealing = !Juice.ReduceMotion;
             ApplyReveal();
         }
@@ -400,7 +404,10 @@ namespace DoggoToss.Presentation
         {
             if (!Revealing) return;
             _revealAge = RewardReveal.Duration(StarsLit) + 1f;
-            _chimed = StarsLit;
+            _chimed = _landed = StarsLit;
+            _punched = true;
+            if (_shaking) { _content.anchoredPosition = _contentRest; _shaking = false; }
+            _shakeAge = ShakeTime;
             ApplyReveal();
             Revealing = false;
         }
@@ -414,6 +421,21 @@ namespace DoggoToss.Presentation
                 AudioPlayer.Play(Sfx.Coin, 1f + 0.15f * _chimed);
                 _chimed++;
             }
+            // M55: each star hits its slot with a puff of gold dust and a little shake; the totals sparkle when they punch.
+            while (_landed < StarsLit && _revealAge >= RewardReveal.StarLands(_landed))
+            {
+                Dust().Burst(InContent(_stars[_landed].rectTransform), StarDust, 8, 300f);
+                _shakeAge = 0f;
+                _landed++;
+            }
+            if (!_punched && _revealAge >= RewardReveal.CountTo)
+            {
+                _punched = true;
+                for (int i = 0; i < _rewardTargets.Length; i++)
+                    if (_rewardTargets[i] > 0 && _rewardValues[i].gameObject.activeInHierarchy)
+                        Dust().Burst(InContent(_rewardValues[i].rectTransform), StarDust, 5, 200f);
+            }
+            Shake(Time.unscaledDeltaTime);
             ApplyReveal();
             if (RewardReveal.Done(_revealAge, StarsLit)) Revealing = false;
         }
@@ -428,14 +450,54 @@ namespace DoggoToss.Presentation
                 float k = RewardReveal.StarScale(i, t);
                 var lit = KitArt.Popup("star");
                 _stars[i].sprite = k > 0f ? lit : KitArt.Popup("star-empty") ?? lit;
-                _stars[i].rectTransform.localScale = Vector3.one * (k > 0f ? Mathf.LerpUnclamped(0.5f, 1f, k) : 1f); // pops up from half size
+                _stars[i].rectTransform.localScale = Vector3.one * (k > 0f ? k : 1f); // M55: slams down from 3x
+                var c = _stars[i].color; c.a = k > 0f ? RewardReveal.StarAlpha(i, t) : 1f; _stars[i].color = c;
+                if (k > 1.01f) _stars[i].transform.SetAsLastSibling(); // the big falling star passes over its neighbours
             }
+            float punch = RewardReveal.CountScale(t), gold = RewardReveal.CountGold(t);
             for (int i = 0; i < _rewardTargets.Length; i++)
             {
                 if (_rewardTargets[i] < 0) { _rewardValues[i].text = RewardTexts[i]; continue; }
                 int v = RewardReveal.CountUp(_rewardTargets[i], t);
                 _rewardValues[i].text = RewardTexts[i].StartsWith("+") ? "+" + v : v.ToString();
+                _rewardValues[i].rectTransform.localScale = new Vector3(punch, punch, 1f);
+                _rewardValues[i].color = Color.Lerp(Ink, Gold, gold);
             }
+        }
+
+        static readonly Color StarDust = new Color32(0xFF, 0xE0, 0x6A, 0xFF), Gold = new Color32(0xE8, 0x9A, 0x00, 0xFF);
+        const float ShakeTime = 0.25f, ShakePx = 7f;
+        int _landed;
+        bool _punched;
+        float _shakeAge = ShakeTime;
+        Vector2 _contentRest;
+        bool _shaking;
+        ParticleBurst _dust;
+
+        ParticleBurst Dust()
+        {
+            if (_dust == null) _dust = ParticleBurst.Create(_content, 40);
+            _dust.transform.SetAsLastSibling();
+            return _dust;
+        }
+
+        /// <summary>A rect's centre in the content's space (x right, y down), where the dust lives.</summary>
+        Vector2 InContent(RectTransform r)
+        {
+            Vector3 world = r.TransformPoint(r.rect.center);
+            Vector3 local = _content.InverseTransformPoint(world);
+            return new Vector2(local.x - _content.rect.xMin, _content.rect.yMax - local.y);
+        }
+
+        /// <summary>The content jolts for a moment when a star lands (Reduce Motion never starts a reveal).</summary>
+        void Shake(float dt)
+        {
+            if (_shakeAge >= ShakeTime) return;
+            if (!_shaking) { _contentRest = _content.anchoredPosition; _shaking = true; }
+            _shakeAge += dt;
+            if (_shakeAge >= ShakeTime) { _content.anchoredPosition = _contentRest; _shaking = false; return; }
+            float k = 1f - _shakeAge / ShakeTime;
+            _content.anchoredPosition = _contentRest + new Vector2(Mathf.Sin(_shakeAge * 90f) * ShakePx * k, Mathf.Cos(_shakeAge * 70f) * ShakePx * 0.5f * k);
         }
 
         /// <summary>The popup springs in (Reduce Motion: appears at once).</summary>

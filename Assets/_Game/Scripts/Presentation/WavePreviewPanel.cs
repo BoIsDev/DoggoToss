@@ -114,6 +114,7 @@ namespace DoggoToss.Presentation
                 p._icons[i].raycastTarget = false;
                 p._counts[i] = Bold(p._rings[i], "Count", 28, Ink);
                 p._newTags[i] = Art(p._slots[i], "New", "tag-new", true);
+                p._newTags[i].rectTransform.pivot = new Vector2(0.5f, 0.5f); // M55: wobbles about its middle
                 p._names[i] = Bold(p._panel, "Name" + i, 26, Ink);
                 p._slots[i].gameObject.SetActive(false);
                 p._names[i].gameObject.SetActive(false);
@@ -145,6 +146,7 @@ namespace DoggoToss.Presentation
             bo.effectColor = new Color32(0x9A, 0x4A, 0x10, 0xFF);
             bo.effectDistance = new Vector2(2f, -2f);
             p._badgeNew = Art(p.Badge.transform, "New", "tag-new", true);
+            p._badgeNew.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             p.Badge.gameObject.SetActive(false);
             return p;
         }
@@ -189,7 +191,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)transform, x, y, w, h);
             UiFactory.Place((RectTransform)Badge.transform, 0f, 0f, _badgeW, LayoutMath.BadgeHeight - 6f);
             OnPlank((RectTransform)_badgeText.transform, LayoutMath.BadgeHeight - 6f);
-            UiFactory.Place(_badgeNew.rectTransform, _badgeW - 34f, -14f, 46f, 46f);
+            UiFactory.Place(_badgeNew.rectTransform, _badgeW - 34f + 23f, -14f + 23f, 46f, 46f); // centre-pivoted (M55)
             UiFactory.Place(_box, -x, -y, stageW, stageH);
             PlacePanel();
         }
@@ -232,7 +234,7 @@ namespace DoggoToss.Presentation
                 UiFactory.Place((RectTransform)_icons[i].rectTransform.parent, rw * 0.21f, rh * 0.16f, rw * 0.57f, rh * 0.52f);
                 // The chip is ~16%–82% wide with its paw at ~28%–43%: the count sits after the paw (user).
                 UiFactory.Place((RectTransform)_counts[i].transform, rw * 0.45f, rh * 0.74f, rw * 0.34f, rh * 0.2f);
-                UiFactory.Place(_newTags[i].rectTransform, slot * 0.58f, -slot * 0.08f, slot * 0.48f, slot * 0.48f);
+                UiFactory.Place(_newTags[i].rectTransform, slot * 0.82f, slot * 0.16f, slot * 0.48f, slot * 0.48f); // centre-pivoted (M55)
                 UiFactory.Place(_names[i].rectTransform, sx - Gap / 2f, sy + slot + 2f, slot + Gap, NameH);
             }
             UiFactory.Place(_hint.rectTransform, 0f, top + rows * cell, pw, HintH);
@@ -320,8 +322,33 @@ namespace DoggoToss.Presentation
             var c = _dim.color; c.a = a; _dim.color = c;
         }
 
+        /// <summary>
+        /// M55 (user's pick "Nảy lắc"): every <see cref="TagBeat"/> s a NEW tag swings and swells for <see cref="TagWobble"/> s.
+        /// Returns the tilt in degrees and the scale.
+        /// </summary>
+        public static float TagPose(float time, out float scale)
+        {
+            float u = (time % TagBeat) / TagWobble;
+            if (u >= 1f) { scale = 1f; return 0f; }
+            scale = 1f + 0.15f * Mathf.Sin(u * Mathf.PI);
+            return 15f * Ease.Wobble(u, 2f);
+        }
+        public const float TagBeat = 1.4f, TagWobble = 0.6f;
+
+        void WobbleTags()
+        {
+            float r = 0f, s = 1f;
+            if (!Juice.ReduceMotion) r = TagPose(Time.unscaledTime, out s);
+            var rot = Quaternion.Euler(0f, 0f, r);
+            var sc = new Vector3(s, s, 1f);
+            foreach (var t in _newTags)
+                if (t != null && t.gameObject.activeInHierarchy) { t.rectTransform.localRotation = rot; t.rectTransform.localScale = sc; }
+            if (_badgeNew != null && _badgeNew.gameObject.activeInHierarchy) { _badgeNew.rectTransform.localRotation = rot; _badgeNew.rectTransform.localScale = sc; }
+        }
+
         void Update()
         {
+            WobbleTags();
             if (!_box.gameObject.activeSelf || _shrink < 0f) return;
             _shrink += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(_shrink / ShrinkSeconds);

@@ -235,6 +235,7 @@ namespace DoggoToss.Presentation
         public void Hide()
         {
             if (!gameObject.activeSelf) return;
+            PopOut.Play((RectTransform)transform, _panel, 0.55f); // M56: shrinks away (a copy; the popup is closed at once)
             gameObject.SetActive(false);
             var c = _closed;
             _closed = null;

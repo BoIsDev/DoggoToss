@@ -86,11 +86,11 @@ namespace DoggoToss.Core
         // M44: levels 2–5 start from a chosen kit and no longer get the GD first shop's frisbee; re-measured per kit
         // (KitTuning, then EconomyReportTests): L2 0.62, L3 0.87, L4 0.90, L5 0.50 (the King's level leans on the shop).
         // M53 (new waves; LadderSweep, BuyerBot 48 seeds a kit): L1 is slimes and monkeys only, so its enemies get more HP
-        // (1.57 ≈ 88%); bats are L2's wall (0.70 ≈ 72%); L3 adds shells and the King (0.95 ≈ 61%); L4 0.68 ≈ 52% (new kits); L5 0.42 ≈ 44%. Above ~0.70 L4 falls off a cliff (33%).
+        // (1.57 ≈ 88%); bats are L2's wall (M55, from the M54 report: 0.64, a learner wins ~59% instead of 42%; BuyerBot ~90%); L3 adds shells and the King (0.95 ≈ 61%); L4 0.68 ≈ 52% (new kits); L5 0.42 ≈ 44%. Above ~0.70 L4 falls off a cliff (33%).
         /// <summary>M53: level 1 wave 1 HP scale (the pre-M53 level 1 scale): the start bag wins it alone.</summary>
         public const float FirstBattleHp = 0.86f;
 
-        static readonly float[] HpScales = { 1.57f, 0.70f, 0.95f, 0.68f, 0.42f };
+        static readonly float[] HpScales = { 1.57f, 0.64f, 0.95f, 0.68f, 0.42f };
 
         public static string Name(int level) => Names[Clamp(level) - 1];
         public static string Twist(int level) => Twists[Clamp(level) - 1];

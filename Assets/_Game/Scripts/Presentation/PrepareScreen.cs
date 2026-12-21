@@ -53,7 +53,7 @@ namespace DoggoToss.Presentation
         Vector3 _flyFrom;
         float _levelUpAge = LevelUpLife;
         Vector2 _levelUpAt;
-        const float LevelUpLife = 0.9f;
+        const float LevelUpLife = 1.0f;
 
         /// <summary>M7 E2: "Lv N!" over a freshly merged toy (created on the first merge).</summary>
         public Text LevelUpText { get; private set; }
@@ -219,12 +219,21 @@ namespace DoggoToss.Presentation
             PlaceLevelUp();
         }
 
+        public static float LevelUpScale(float age)
+        {
+            float u = age / LevelUpPop;
+            return u >= 1f ? 1f : Mathf.LerpUnclamped(0f, 1f, OutBackStrong(u));
+        }
+        const float LevelUpPop = 0.25f;
+        static float OutBackStrong(float t) { const float c1 = 2.5f, c3 = c1 + 1f; float u = Mathf.Clamp01(t) - 1f; return 1f + c3 * u * u * u + c1 * u * u; }
+
         void PlaceLevelUp()
         {
             float k = _levelUpAge / LevelUpLife;
-            UiFactory.Place(LevelUpText.rectTransform, _levelUpAt.x, _levelUpAt.y - (Juice.ReduceMotion ? 0f : 60f * Ease.OutCubic(k)), 300, 64);
+            UiFactory.Place(LevelUpText.rectTransform, _levelUpAt.x, _levelUpAt.y - (Juice.ReduceMotion ? 0f : 80f * Ease.OutCubic(Mathf.Max(0f, (_levelUpAge - LevelUpPop) / (LevelUpLife - LevelUpPop)))), 300, 64);
             var c = LevelUpText.color; c.a = k < 0.6f ? 1f : 1f - (k - 0.6f) / 0.4f; LevelUpText.color = c;
-            float s = Juice.ReduceMotion ? 1f : 1f + 0.4f * Mathf.Max(0f, 1f - _levelUpAge / 0.15f);
+            // M55 (user's pick "Nhãn LV bay lên"): the label springs out of the merged toy (0 → overshoot → 1), then floats up and fades.
+            float s = Juice.ReduceMotion ? 1f : LevelUpScale(_levelUpAge);
             LevelUpText.rectTransform.localScale = new Vector3(s, s, 1f);
         }
 

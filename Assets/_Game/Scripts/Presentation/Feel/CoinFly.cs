@@ -6,11 +6,38 @@ namespace DoggoToss.Presentation
     /// <summary>
     /// Wave reward (M7 A5): up to 12 paw coins arc from the field into the HUD wallet, one after another; each landing
     /// ticks the wallet up (<see cref="HudView.AddCoin"/>). Pooled; Reduce Motion skips the flight and shows the total.
+    /// M55 (user's pick "Bung ra rồi hút vào"): the coins burst out in a ring, hang for a beat, then are sucked into the
+    /// wallet one after another.
     /// </summary>
     public sealed class CoinFly : MonoBehaviour
     {
         public const int MaxCoins = 12;
-        const float Flight = 0.45f, Stagger = 0.06f;
+        public const float Burst = 0.3f, Hang = 0.12f, Suck = 0.35f, SuckGap = 0.03f;
+
+        /// <summary>Seconds after the start when coin <paramref name="i"/> lands in the wallet.</summary>
+        public static float LandAt(int i) => Burst + Hang + SuckGap * i + Suck;
+
+        /// <summary>
+        /// Coin <paramref name="i"/> of <paramref name="n"/> at <paramref name="t"/> s (y down): out to its spot on the ring,
+        /// a little bob while it hangs, then an accelerating pull into <paramref name="to"/>. Size in px, spin in degrees.
+        /// </summary>
+        public static Vector2 PathAt(int i, int n, float t, Vector2 from, Vector2 to, out float size, out float spin)
+        {
+            float a = (i + 0.5f) / Mathf.Max(1, n) * Mathf.PI * 2f + 0.35f * Mathf.Sin(i * 7.1f);
+            float r = 130f + 30f * (i * 7 % 5);
+            var spot = from + new Vector2(Mathf.Cos(a), Mathf.Sin(a) * 0.8f) * r;
+            float outK = Ease.OutCubic(t / Burst);
+            spin = 200f * outK;
+            float pull = (t - Burst - Hang - SuckGap * i) / Suck;
+            if (pull <= 0f)
+            {
+                size = 64f;
+                return Vector2.LerpUnclamped(from, spot, outK) + new Vector2(0f, t > Burst ? -4f * Mathf.Sin((t - Burst) * 18f) : 0f);
+            }
+            float k = Ease.InCubic(pull);
+            size = Mathf.Lerp(64f, 44f, k);
+            return Vector2.Lerp(spot, to, k);
+        }
         readonly Image[] _coins = new Image[MaxCoins];
         readonly float[] _t = new float[MaxCoins];
         readonly int[] _value = new int[MaxCoins];
@@ -19,7 +46,7 @@ namespace DoggoToss.Presentation
         HudView _hud;
 
         public bool Flying => _count > 0;
-        public int CoinsInFlight { get { int n = 0; for (int i = 0; i < _count; i++) if (_t[i] < Flight) n++; return n; } }
+        public int CoinsInFlight { get { int n = 0; for (int i = 0; i < _count; i++) if (_t[i] < LandAt(i)) n++; return n; } }
 
         public static CoinFly Create(Transform parent)
         {
@@ -60,7 +87,7 @@ namespace DoggoToss.Presentation
             for (int i = 0; i < _count; i++)
             {
                 _value[i] = amount / _count + (i < amount % _count ? 1 : 0);
-                _t[i] = -i * Stagger;
+                _t[i] = 0f; // all burst out together; the pull is staggered (PathAt)
                 _coins[i].gameObject.SetActive(false);
             }
             transform.SetAsLastSibling();
@@ -81,25 +108,22 @@ namespace DoggoToss.Presentation
             bool any = false;
             for (int i = 0; i < _count; i++)
             {
-                if (_t[i] >= Flight) continue;
+                float land = LandAt(i);
+                if (_t[i] >= land) continue;
                 any = true;
                 _t[i] += dt;
                 var img = _coins[i];
-                if (_t[i] < 0f) continue;
-                if (_t[i] >= Flight)
+                if (_t[i] >= land)
                 {
                     img.gameObject.SetActive(false);
                     _hud.AddCoin(_value[i]);
                     continue;
                 }
                 if (!img.gameObject.activeSelf) img.gameObject.SetActive(true);
-                float u = Ease.InOutSine(_t[i] / Flight);
-                // Quadratic arc: spread sideways a little per coin, peak above the straight line.
-                var mid = (_from + _to) / 2f + new Vector2((i % 3 - 1) * 60f, -160f);
-                var p = (1 - u) * (1 - u) * _from + 2 * (1 - u) * u * mid + u * u * _to;
-                float s = Mathf.Lerp(64f, 44f, u);
+                var p = PathAt(i, _count, _t[i], _from, _to, out float s, out float spin);
                 img.rectTransform.anchoredPosition = new Vector2(p.x, -p.y);
                 img.rectTransform.sizeDelta = new Vector2(s, s);
+                img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, spin);
             }
             if (!any) Finish();
         }

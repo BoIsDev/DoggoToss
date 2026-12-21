@@ -143,7 +143,8 @@ namespace DoggoToss.Tests.PlayMode
         Transform TopActive()
         {
             var p = Home.transform.parent;
-            for (int i = p.childCount - 1; i >= 0; i--) if (p.GetChild(i).gameObject.activeSelf) return p.GetChild(i);
+            for (int i = p.childCount - 1; i >= 0; i--)
+                if (p.GetChild(i).gameObject.activeSelf && p.GetChild(i).GetComponent<PopOut>() == null) return p.GetChild(i); // M56: skip a closing popup's 0.2 s copy
             return null;
         }
 

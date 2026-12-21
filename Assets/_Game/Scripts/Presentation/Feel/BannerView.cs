@@ -6,15 +6,15 @@ namespace DoggoToss.Presentation
     /// <summary>
     /// Big moment banner (M7 A7): a tan ribbon with bold text that sweeps in from the left, pops, holds, then fades.
     /// Used for "Wave N", "Wave cleared!", the boss entrance. Stays active and blank when idle (no Graphic toggling).
+    /// M55 (user's pick "Đập xuống"): it slams down from big, jolts sideways, holds, then lifts off and fades.
     /// </summary>
     public sealed class BannerView : MonoBehaviour
     {
-        const float Sweep = 0.18f, Fade = 0.3f;
+        public const float Slam = 0.2f, SlamFrom = 2.4f, Jolt = 0.25f, JoltPx = 9f, Exit = 0.25f;
         Image _plate;
         Text _text;
         float _left, _total;
         Vector2 _center;
-        float _width;
 
         public string Caption => _text.text;
         public bool Showing => _left > 0f;
@@ -43,7 +43,6 @@ namespace DoggoToss.Presentation
         public void Place(float cx, float cy, float width, float height)
         {
             _center = new Vector2(cx, cy);
-            _width = width;
             var rt = Box;
             rt.sizeDelta = new Vector2(width, height);
             rt.anchoredPosition = new Vector2(cx, -cy);
@@ -111,16 +110,33 @@ namespace DoggoToss.Presentation
             Apply();
         }
 
+        /// <summary>Scale, sideways jolt (px), lift (px, up) and alpha at <paramref name="t"/> s of <paramref name="total"/>.</summary>
+        public static void Pose(float t, float total, float height, out float scale, out float jolt, out float lift, out float alpha)
+        {
+            float left = total - t;
+            float exit = Mathf.Clamp01(1f - left / Exit);
+            scale = t < Slam ? Mathf.Lerp(SlamFrom, 1f, Ease.InCubic(t / Slam)) : 1f;
+            float j = (t - Slam) / Jolt;
+            jolt = j > 0f && j < 1f ? JoltPx * Ease.Wobble(j, 3f) : 0f; // sideways only: never onto the HUD or the dock
+            lift = height * 1.2f * Ease.InCubic(exit);
+            alpha = Mathf.Min(Mathf.Clamp01(t / Slam * 2f), 1f - exit);
+        }
+
         void Apply()
         {
             float t = _total - _left;
-            bool still = Juice.ReduceMotion;
-            float x = still ? 0f : -_width * 1.2f * (1f - Ease.OutCubic(Mathf.Clamp01(t / Sweep)));
-            float pop = still ? 1f : 1f + 0.12f * Ease.Punch(Mathf.Clamp01((t - Sweep) / 0.35f));
             var rt = Box;
-            rt.anchoredPosition = new Vector2(_center.x + x, -_center.y);
-            rt.localScale = new Vector3(pop, pop, 1f);
-            SetAlpha(Mathf.Clamp01(_left / Fade));
+            if (Juice.ReduceMotion)
+            {
+                rt.anchoredPosition = new Vector2(_center.x, -_center.y);
+                rt.localScale = Vector3.one;
+                SetAlpha(Mathf.Clamp01(_left / Exit));
+                return;
+            }
+            Pose(t, _total, rt.sizeDelta.y, out float s, out float jolt, out float lift, out float a);
+            rt.anchoredPosition = new Vector2(_center.x + jolt, -_center.y + lift);
+            rt.localScale = new Vector3(s, s, 1f);
+            SetAlpha(a);
         }
     }
 }

@@ -16,7 +16,7 @@ namespace DoggoToss.Core
         static readonly int[] Templates = { 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 4, 5, 3, 4, 5 };
 
         /// <summary>Kinds that make each template's theme (index = template level).</summary>
-        static readonly string[] Signature = { "", "", "A", "TO", "PC", "AQTOI" }; // M53: L3 shells, L4 purple + chicken, L5 raccoon, ice, everyone
+        static readonly string[] Signature = { "", "", "M", "TO", "PC", "QTOI" }; // M53: L3 shells, L4 purple + chicken, L5 raccoon, ice; M55: no extra bats
 
         public const int MaxPerWave = 24;
         public const int MaxPurplePerWave = 6;
@@ -84,7 +84,8 @@ namespace DoggoToss.Core
         static int Weight(string body, int i, string sig, bool noPurple)
         {
             char c = body[i];
-            if (body.IndexOf(c) != i || c == 'K' || (noPurple && c == 'P')) return 0;
+            // M55 (M54 report: bats did 90% of the damage): extras never add bats; the template's own bats stay.
+            if (body.IndexOf(c) != i || c == 'K' || c == 'A' || (noPurple && c == 'P')) return 0;
             return sig.IndexOf(c) >= 0 ? 3 : 1;
         }
 

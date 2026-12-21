@@ -58,7 +58,7 @@ namespace DoggoToss.Tests.Balance
             public bool AntiAir;                 // a toy that hits flyers
         }
 
-        static Run Play(BalanceDef b, int level, string style, uint seed, int kit)
+        internal static Run Play(BalanceDef b, int level, string style, uint seed, int kit)
         {
             var flow = new RunFlow(b, seed);
             BuyerBot.ChooseKit(flow, b.StartKits == null ? -1 : kit);
