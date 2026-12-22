@@ -193,9 +193,28 @@ namespace DoggoToss.Presentation
                 Particles.transform.SetAsLastSibling();
                 var r = v.Rect.rect;
                 var center = new Vector2(v.Rect.anchoredPosition.x + r.width * rest / 2f, -v.Rect.anchoredPosition.y + r.height * rest / 2f);
-                Particles.Burst(center, ItemPalette.Merge, 12, 320f);
+                Particles.Burst(center, ItemPalette.Merge, 8 + 5 * v.Item.Level, 260f + 50f * v.Item.Level); // M57: a higher level bursts bigger
                 ShowLevelUp(v, center);
             }
+        }
+
+        static readonly Color DropDust = new Color32(0xE8, 0xCF, 0xA0, 0xFF);
+
+        /// <summary>M57: a piece set down in the bag puffs a little dust. Call once it is at its home position.</summary>
+        public void PuffUnder(ItemView v)
+        {
+            if (Juice.ReduceMotion) return;
+            var at = HomeCenter(v);
+            if (Particles == null) Particles = ParticleBurst.Create(ItemLayer, 32);
+            Particles.transform.SetAsLastSibling();
+            Particles.Burst(at, DropDust, 8, 240f);
+        }
+
+        Vector2 HomeCenter(ItemView v)
+        {
+            Run.Bag.TryGetAnchor(v.Uid, out var anchor);
+            var r = LayoutMath.ItemRect(v.Item.Def.Footprint, anchor, Backpack.Cell, LayoutMath.Spacing);
+            return TopLeftInStage(Backpack.Rect) + new Vector2(r.x + r.width / 2f, r.y + r.height / 2f);
         }
 
         void ShowLevelUp(ItemView v, Vector2 center)

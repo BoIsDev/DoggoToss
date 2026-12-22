@@ -1,0 +1,13 @@
+lean -7.4
+screenshot docs/superpowers/evidence/m57-feel\01-drag-swing-and-hint.png
+screenshot docs/superpowers/evidence/m57-feel\02-shop-ad-coins.png
+screenshot docs/superpowers/evidence/m57-feel\03-battle-0-.png
+screenshot docs/superpowers/evidence/m57-feel\04-battle-1-.png
+screenshot docs/superpowers/evidence/m57-feel\05-battle-2-.png
+screenshot docs/superpowers/evidence/m57-feel\06-battle-3-x3.png
+screenshot docs/superpowers/evidence/m57-feel\07-battle-4-x4.png
+screenshot docs/superpowers/evidence/m57-feel\08-battle-5-x5.png
+screenshot docs/superpowers/evidence/m57-feel\09-battle-6-x6.png
+screenshot docs/superpowers/evidence/m57-feel\10-battle-7-x7.png
+screenshot docs/superpowers/evidence/m57-feel\11-battle-8-x8.png
+screenshot docs/superpowers/evidence/m57-feel\12-battle-9-x9.png

@@ -36,6 +36,77 @@ namespace DoggoToss.Presentation
 
         public bool IsDragging => _uid >= 0;
 
+        // ---- M57: the held piece swings with the hand, and the pieces it could merge with breathe ----
+        public const float LeanMax = 12f;
+        const float LeanPerWidth = 9f, LeanFollow = 14f; // degrees per screen-width/s; how fast it follows
+        const float HintGrow = 0.05f, HintPeriod = 0.7f;
+        Vector2 _heldAt, _lastAt;
+        float _lean, _hintClock;
+        readonly System.Collections.Generic.List<(ItemView view, Vector2 at)> _mates = new System.Collections.Generic.List<(ItemView, Vector2)>();
+        /// <summary>Tilt of the held piece in degrees (0 at rest).</summary>
+        public float Lean => _lean;
+        /// <summary>Bag pieces the held one could merge with.</summary>
+        public int MergeHints => _mates.Count;
+
+        void FindMates(ItemInstance held)
+        {
+            _mates.Clear();
+            if (held.Level >= ItemInstance.MaxLevel) return;
+            foreach (var i in _screen.Run.Bag.Items)
+            {
+                if (i.Uid == held.Uid || i.Def != held.Def || i.Level != held.Level) continue;
+                var v = _screen.ViewOf(i.Uid);
+                if (v == null) continue;
+                _screen.Tweens?.Complete(v.Rect);
+                _mates.Add((v, v.Rect.anchoredPosition));
+            }
+        }
+
+        static void ScaleAbout(ItemView v, Vector2 rest, float s)
+        {
+            var size = v.Rect.sizeDelta;
+            v.Rect.localScale = new Vector3(s, s, 1f);
+            v.Rect.anchoredPosition = rest + new Vector2(size.x * (1f - s) / 2f, -size.y * (1f - s) / 2f);
+        }
+
+        void Swing(float dt)
+        {
+            if (_view == null || dt <= 0f) return;
+            float width = Mathf.Max(1f, _screen.ItemLayer.rect.width);
+            float want = Juice.ReduceMotion ? 0f : Mathf.Clamp(-(_heldAt.x - _lastAt.x) / width / dt * LeanPerWidth, -LeanMax, LeanMax);
+            _lastAt = _heldAt;
+            _lean = Mathf.Lerp(_lean, want, 1f - Mathf.Exp(-LeanFollow * dt));
+            if (Mathf.Abs(_lean) < 0.05f) _lean = 0f;
+            PoseHeld();
+            if (Juice.ReduceMotion) return;
+            _hintClock += dt;
+            float s = 1f + HintGrow * (0.5f - 0.5f * Mathf.Cos(_hintClock / HintPeriod * Mathf.PI * 2f));
+            foreach (var m in _mates) if (m.view != null) ScaleAbout(m.view, m.at, s);
+        }
+
+        /// <summary>Tilts about the piece's middle (the rect pivot is top-left).</summary>
+        void PoseHeld()
+        {
+            var size = _view.Rect.sizeDelta * LiftScale;
+            var mid = new Vector3(size.x / 2f, -size.y / 2f, 0f);
+            var turn = Quaternion.Euler(0f, 0f, _lean);
+            _view.Rect.localRotation = turn;
+            _view.Rect.anchoredPosition = _lean == 0f ? _heldAt : _heldAt + (Vector2)(mid - turn * mid);
+        }
+
+        /// <summary>Upright again and every hint back at rest, before anything reads or places the views.</summary>
+        void EndSwing()
+        {
+            if (_view != null)
+            {
+                _view.Rect.localRotation = Quaternion.identity;
+                _view.Rect.anchoredPosition = _heldAt;
+            }
+            _lean = 0f;
+            foreach (var m in _mates) if (m.view != null) ScaleAbout(m.view, m.at, 1f);
+            _mates.Clear();
+        }
+
         void Awake()
         {
             _screen = GetComponent<PrepareScreen>();
@@ -80,7 +151,10 @@ namespace DoggoToss.Presentation
             view.Rect.SetAsLastSibling();
             view.SetRaycast(false);
             view.Render(view.Item, _screen.CurrentBuffs.ContainsKey(uid), _screen.Backpack.Cell);
+            _lean = _hintClock = 0f;
+            FindMates(view.Item);
             Move(pointerId, screen);
+            _lastAt = _heldAt;
         }
 
         public void Move(int pointerId, Vector2 screen)
@@ -94,7 +168,8 @@ namespace DoggoToss.Presentation
             RectTransformUtility.ScreenPointToLocalPointInRectangle(_screen.ItemLayer, hot, Cam, out var local);
             var grabCenter = new Vector2(_grab.X * step + cell / 2f, _grab.Y * step + cell / 2f) * LiftScale;
             _view.Rect.localScale = new Vector3(LiftScale, LiftScale, 1f);
-            _view.Rect.anchoredPosition = new Vector2(local.x - grabCenter.x, local.y + grabCenter.y);
+            _heldAt = new Vector2(local.x - grabCenter.x, local.y + grabCenter.y);
+            PoseHeld();
 
             ShowPreview(Resolve(screen, hot));
         }
@@ -106,6 +181,7 @@ namespace DoggoToss.Presentation
             if (cancelled) { Cancel(); return; }
             var target = Resolve(screen, Hot(screen));
             var uid = _uid;
+            EndSwing();
             var from = _view.Rect.anchoredPosition;
             var view = _view;
             Clear();
@@ -113,6 +189,7 @@ namespace DoggoToss.Presentation
             var kind = target.HasValue ? _screen.Service.Preview(uid, target.Value).Kind : DropKind.Invalid;
             bool ok = target.HasValue && _screen.Service.Drop(uid, target.Value).Ok;
             AudioPlayer.Play(!ok ? Sfx.Invalid : kind == DropKind.Merge ? Sfx.Merge : kind == DropKind.Sell ? Sfx.Sell : Sfx.Drop);
+            if (ok) Haptics.Pulse(kind == DropKind.Merge ? HapticKind.Medium : HapticKind.Light); // M57: the hand feels it land
             if (!ok)
             {
                 _screen.Refresh();
@@ -126,6 +203,7 @@ namespace DoggoToss.Presentation
                 var t = _screen.Tweens;
                 float rest = view.Rect.localScale.x;
                 if (t != null) t.Scale(view.Rect, rest * LiftScale, rest, SnapSeconds, Ease.OutCubic);
+                if (kind == DropKind.Place) _screen.PuffUnder(view);
             }
         }
 
@@ -133,6 +211,7 @@ namespace DoggoToss.Presentation
         {
             if (!IsDragging) return;
             var view = _view;
+            EndSwing();
             Clear();
             if (view == null) return; // the view was destroyed (run reset): nothing to animate back
             var from = view.Rect.anchoredPosition;
@@ -143,6 +222,7 @@ namespace DoggoToss.Presentation
         void Update()
         {
             if (IsDragging && (Screen.width != _screenSize.x || Screen.height != _screenSize.y)) Cancel();
+            if (IsDragging) Swing(Time.unscaledDeltaTime);
 
             if (_returning == null) return;
             _returnT += Time.unscaledDeltaTime / ReturnSeconds;
@@ -212,9 +292,10 @@ namespace DoggoToss.Presentation
                 _screen.StashRow.ClearHighlight();
                 _screen.Supplies.ShowSellPrice(null);
             }
-            if (_view != null) _view.SetRaycast(true);
+            if (_view != null) { _view.SetRaycast(true); _view.Rect.localRotation = Quaternion.identity; }
             _uid = -1;
             _view = null;
+            _mates.Clear();
         }
 
         /// <summary>Invalid drop: the piece shrinks a touch and springs back while it flies home.</summary>

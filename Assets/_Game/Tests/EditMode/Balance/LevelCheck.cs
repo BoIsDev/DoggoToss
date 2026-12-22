@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using DoggoToss.Core;
 using NUnit.Framework;
 
@@ -28,9 +29,13 @@ namespace DoggoToss.Tests.Balance
             md.AppendLine("| Level | HP scale | Thắng | Mục tiêu | Lệch | Sai số ±(95%) |");
             md.AppendLine("|---|---|---|---|---|---|");
             int hits = 0;
+            for (int l = 1; l <= Levels.Count; l++) Levels.WaveCodes(l); // fill the shared cache before the threads read it
+            var rates = new float[Levels.Count + 1];
+            Parallel.For(1, Levels.Count + 1, new ParallelOptions { MaxDegreeOfParallelism = LevelSawtoothTuner.Threads },
+                level => rates[level] = LevelSawtoothTuner.RandomRate(gd, level, Levels.HpScale(level), runs, seeds + (uint)level * 10000));
             for (int level = 1; level <= Levels.Count; level++)
             {
-                float rate = LevelSawtoothTuner.RandomRate(gd, level, Levels.HpScale(level), runs, seeds + (uint)level * 10000);
+                float rate = rates[level];
                 float target = LevelTargets.RandomWin[level - 1], err = 1.96f * (float)Math.Sqrt(rate * (1 - rate) / runs);
                 bool hit = Math.Abs(rate - target) <= LevelTargets.Tolerance;
                 if (hit) hits++;

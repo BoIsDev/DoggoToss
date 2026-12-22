@@ -177,19 +177,38 @@ namespace DoggoToss.Presentation
             var rr = (RectTransform)RerollButton.transform;
             UiFactory.Place(rr, width - rerollW, 0, rerollW, card);
             UiFactory.Place((RectTransform)_message.transform, 0, -card * 0.55f, offersW, 44f); // over the offers
+            _rerollW = rerollW; _rerollH = card; _rerollChipH = Mathf.Min(chipH, card * 0.3f);
+            PlaceReroll();
+        }
+
+        float _rerollW, _rerollH, _rerollChipH;
+
+        /// <summary>REROLL: arrows, word and cost. M57, when it pays for an ad: "WATCH AD" across the top, "+N" coins under it.</summary>
+        void PlaceReroll()
+        {
+            float rerollW = _rerollW, card = _rerollH;
+            if (rerollW <= 0f) return;
             UiFactory.Place(_rerollIcon, rerollW * 0.08f, card * 0.08f, rerollW * 0.34f, rerollW * 0.34f);
             var title = (RectTransform)_rerollTitle.transform;
             // Right inset clears the button's painted rim (it was 5%: the word touched the edge).
             float inset = Mathf.Max(RerollRim, rerollW * 0.12f);
-            title.offsetMin = new Vector2(rerollW * 0.40f, 0f);
-            title.offsetMax = new Vector2(-inset, -card * 0.16f);
+            title.offsetMin = new Vector2(RerollAd ? inset : rerollW * 0.40f, 0f);
+            title.offsetMax = new Vector2(-inset, -card * (RerollAd ? 0.2f : 0.16f));
+            _rerollTitle.alignment = RerollAd ? TextAnchor.UpperCenter : TextAnchor.UpperRight;
             _rerollTitle.horizontalOverflow = HorizontalWrapMode.Overflow; // one word, never wrapped
             float room = rerollW * 0.60f - inset; // "REROLL" in bold is about 4.6 em wide
-            _rerollTitle.fontSize = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(rerollW * 0.105f, room / 4.6f)), 10, 28);
+            if (RerollAd)
+            {
+                float adRoom = rerollW - 2f * inset; // "WATCH AD" in bold is about 6 em wide
+                bool wide = adRoom / 6f >= 12f;
+                _rerollTitle.text = wide ? "WATCH AD" : "AD";
+                _rerollTitle.fontSize = Mathf.Clamp(Mathf.RoundToInt(adRoom / (wide ? 6f : 2f)), 10, 28);
+            }
+            else _rerollTitle.fontSize = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(rerollW * 0.105f, room / 4.6f)), 10, 28);
             // Too narrow for the word (short screens leave a slim Supplies bar): the reroll icon and cost say it.
-            _rerollTitle.text = room / 4.6f >= 12f ? "REROLL" : "";
-            float rcw = rerollW * 0.6f, rch = Mathf.Min(chipH, card * 0.3f);
-            UiSkin.PlaceChip(_rerollChip, (rerollW - rcw) / 2f + rch * 0.3f, card * 0.56f, rcw, rch);
+            if (!RerollAd) _rerollTitle.text = room / 4.6f >= 12f ? "REROLL" : "";
+            float rch = _rerollChipH, rcw = rerollW * (RerollAd ? 0.72f : 0.6f); // "+12" needs more room than a cost
+            UiSkin.PlaceChip(_rerollChip, (rerollW - rcw) / 2f + rch * (RerollAd ? 0.08f : 0.3f), card * 0.56f, rcw, rch);
         }
 
         /// <summary>The icon fills the card above the price chip, below the name band when the toy shows its name.</summary>
@@ -249,7 +268,7 @@ namespace DoggoToss.Presentation
                 _sold[i].SetActive(card.Sold);
             }
             RerollAd = shop.CanAdCoins && AdService.Ready;
-            _rerollTitle.text = RerollAd ? "AD" : "REROLL"; // M55: "AD +12 (coin)": watch for coins
+            PlaceReroll(); // M55: watch an ad for coins
             _rerollLabel.text = RerollAd ? "+" + shop.AdCoins : shop.RerollCost.ToString();
             _rerollLabel.color = RerollAd ? Color.white : shop.RerollCost > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
             if (_rerollCoin != null) _rerollCoin.gameObject.SetActive(true);

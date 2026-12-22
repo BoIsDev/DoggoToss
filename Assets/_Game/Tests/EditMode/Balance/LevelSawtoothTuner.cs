@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using DoggoToss.Core;
 using NUnit.Framework;
 
@@ -18,6 +19,8 @@ namespace DoggoToss.Tests.Balance
     {
         public const string TablePath = "Assets/_Game/Scripts/Core/Levels/LevelTable.cs";
         const int Runs = 100, Steps = 7;
+        /// <summary>Levels simulated side by side (each has its own seeds and slot, so the result is the same as one by one).</summary>
+        public static int Threads => Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2));
         const float Lo = 0.2f, Hi = 2.4f;
 
         /// <summary>The random player's win rate on <paramref name="level"/> at <paramref name="scale"/> (kits cycle).</summary>
@@ -38,7 +41,8 @@ namespace DoggoToss.Tests.Balance
             var only = Environment.GetEnvironmentVariable("TUNE_LEVELS");
             var levels = string.IsNullOrEmpty(only) ? Enumerable.Range(1, Levels.Count).ToArray() : only.Split(',').Select(int.Parse).ToArray();
             var log = new StringBuilder();
-            foreach (int level in levels)
+            for (int l = 1; l <= Levels.Count; l++) Levels.WaveCodes(l); // fill the shared cache before the threads read it
+            Parallel.ForEach(levels, new ParallelOptions { MaxDegreeOfParallelism = Threads }, level =>
             {
                 float target = LevelTargets.RandomWin[level - 1], lo = (float)Math.Log(Lo), hi = (float)Math.Log(Hi);
                 for (int s = 0; s < Steps; s++)
@@ -47,9 +51,9 @@ namespace DoggoToss.Tests.Balance
                     if (RandomRate(gd, level, (float)Math.Exp(mid), Runs, 20000) > target) lo = mid; else hi = mid; // more HP, fewer wins
                 }
                 scales[level - 1] = (float)Math.Round(Math.Exp((lo + hi) / 2f), 2);
-                log.AppendLine($"L{level}: {scales[level - 1]:0.00} (target {target:P0})");
+                lock (log) log.AppendLine($"L{level}: {scales[level - 1]:0.00} (target {target:P0})");
                 UnityEngine.Debug.Log($"SawtoothTuner L{level}: {scales[level - 1]:0.00}");
-            }
+            });
             var t = new StringBuilder();
             t.AppendLine("namespace DoggoToss.Core");
             t.AppendLine("{");

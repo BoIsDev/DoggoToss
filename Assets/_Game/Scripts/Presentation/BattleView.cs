@@ -90,6 +90,10 @@ namespace DoggoToss.Presentation
                 foreach (var t in texts) { t.text = "-60 coins"; }
                 Canvas.ForceUpdateCanvases();
             }
+            _combo.font.RequestCharactersInTexture("x0123456789!", ComboSize, FontStyle.Bold);
+            _combo.text = ComboLabels[ComboMax];
+            Canvas.ForceUpdateCanvases();
+            _combo.text = "";
             foreach (var t in texts) t.text = "";
             foreach (var g in off) g.enabled = false;
             for (int i = 0; i < pooled.Count; i++) pooled[i].SetActive(was[i]);
@@ -123,6 +127,51 @@ namespace DoggoToss.Presentation
         int _killStreak;
         /// <summary>Kills in the current quick streak (0 = a lone kill).</summary>
         public int KillStreak => _killStreak;
+        // M57: the same streak, counted out loud over Doggo's head from the third quick kill on.
+        public const int ComboFrom = 3;
+        const int ComboMax = 99, ComboSize = 44;
+        const float ComboLife = 0.9f, ComboPop = 0.18f;
+        static readonly string[] ComboLabels = BuildComboLabels();
+        static string[] BuildComboLabels()
+        {
+            var a = new string[ComboMax + 1];
+            for (int i = 0; i <= ComboMax; i++) a[i] = "x" + i + "!";
+            return a;
+        }
+        Text _combo;
+        int _comboCount;
+        float _comboAge = ComboLife;
+        Vector2 _comboAt;
+        /// <summary>The combo on screen ("" when none).</summary>
+        public string ComboText => _combo.text;
+
+        void AddCombo(bool quick)
+        {
+            _comboCount = quick ? Mathf.Min(_comboCount + 1, ComboMax) : 1;
+            if (_comboCount < ComboFrom) return;
+            _combo.text = ComboLabels[_comboCount];
+            _comboAge = 0f;
+            PlaceCombo();
+        }
+
+        void ClearCombo()
+        {
+            _comboCount = 0;
+            _comboAge = ComboLife;
+            _combo.text = ""; // stays active and blank, like the popups (no Graphic toggling)
+        }
+
+        void PlaceCombo()
+        {
+            float pop = Juice.ReduceMotion ? 1f : Mathf.LerpUnclamped(1.6f, 1f, Ease.OutBack(_comboAge / ComboPop));
+            float big = 1f + 0.03f * Mathf.Min(_comboCount - ComboFrom, 10); // a longer streak reads bigger
+            var rt = _combo.rectTransform;
+            rt.localScale = new Vector3(pop * big, pop * big, 1f);
+            rt.anchoredPosition = _comboAt;
+            var c = _combo.color;
+            c.a = Mathf.Clamp01((ComboLife - _comboAge) / 0.25f);
+            _combo.color = c;
+        }
         /// <summary>Id of the toy behind the latest hit (tests: each toy has its own look).</summary>
         public string LastHitFx { get; private set; }
 
@@ -298,6 +347,15 @@ namespace DoggoToss.Presentation
             v.Particles = ParticleBurst.Create(rt);
             v.Impacts = ImpactPool.Create(rt);
             v._texts = FloatingTextPool.Create(rt);
+            v._combo = UiFactory.Text("Combo", rt, "", ComboSize, TextAnchor.MiddleCenter, new Color32(0xFF, 0xD2, 0x3A, 0xFF));
+            v._combo.fontStyle = FontStyle.Bold;
+            v._combo.horizontalOverflow = HorizontalWrapMode.Overflow;
+            v._combo.raycastTarget = false;
+            v._combo.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            v._combo.rectTransform.sizeDelta = new Vector2(160f, 60f);
+            var comboEdge = v._combo.gameObject.AddComponent<Outline>();
+            comboEdge.effectColor = new Color32(0x2E, 0x1A, 0x0C, 0xFF);
+            comboEdge.effectDistance = new Vector2(3.5f, -3.5f);
             v._vignette = UiFactory.Image("Vignette", rt, new Color(0.85f, 0.1f, 0.1f, 0f));
             UiFactory.Stretch(v._vignette.rectTransform);
             v._critFlash = UiFactory.Image("CritFlash", rt, new Color(1f, 1f, 1f, 0f));
@@ -359,6 +417,7 @@ namespace DoggoToss.Presentation
             _hurtLeft = 0f;
             _cheering = false;
             _killStreak = 0;
+            ClearCombo();
             _lastKillAt = -10f;
             _doggo.color = Color.white;
             _critFlashLeft = 0f;
@@ -387,6 +446,7 @@ namespace DoggoToss.Presentation
             var dp = _map.ToLocal(_c.DoggoPos);
             UiFactory.Place((RectTransform)_doggoShadow.transform, dp.x - d * 0.22f, dp.y - d * 0.04f, d * 0.44f, d * 0.08f);
             _doggoBase = new Vector2(dp.x, -dp.y);
+            _comboAt = new Vector2(Mathf.Max(dp.x, 90f), -(dp.y - d * 1.12f)); // over his head, whole on screen
             _doggo.rectTransform.anchoredPosition = _doggoBase;
             _doggo.rectTransform.sizeDelta = GameArt.HasKitDoggo ? new Vector2(d * KitDoggoAspect, d) : new Vector2(d, d);
             // The arena starts at the top of the screen: keep the boss bar under the HUD pills.
@@ -486,6 +546,7 @@ namespace DoggoToss.Presentation
                         boss |= e.Code == 'K';
                         lastKill = at - new Vector2(0f, _map.EnemyWidth(e.Pos.Y, e.Code == 'K') * 0.5f);
                         // M7 D1: kills close together climb a semitone each (up to +6) - a combo you can hear.
+                        AddCombo(Time.unscaledTime - _lastKillAt < KillStreakWindow);
                         _killStreak = Time.unscaledTime - _lastKillAt < KillStreakWindow ? Mathf.Min(_killStreak + 1, 6) : 0;
                         _lastKillAt = Time.unscaledTime;
                         AudioPlayer.Play(Sfx.Death, Mathf.Pow(2f, _killStreak / 12f));
@@ -862,6 +923,11 @@ namespace DoggoToss.Presentation
             float dt = Time.unscaledDeltaTime;
             for (int i = _dying.Count - 1; i >= 0; i--)
                 if (!_dying[i].Busy) { var v = _dying[i]; _dying.RemoveAt(i); v.Hide(); _free.Push(v); }
+            if (_comboAge < ComboLife)
+            {
+                _comboAge += dt;
+                if (_comboAge >= ComboLife) _combo.text = ""; else PlaceCombo();
+            }
             if (_critFlashLeft > 0f)
             {
                 _critFlashLeft = Mathf.Max(0f, _critFlashLeft - dt);

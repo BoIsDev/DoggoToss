@@ -14,7 +14,11 @@ namespace DoggoToss.Presentation
         float _flashLeft;
         public int Stamp;
         Text _label;
-        RectTransform _hpFill;
+        RectTransform _hpFill, _hpTrail;
+        float _trail = 1f, _trailHold, _hpSeen = 1f;
+        /// <summary>M57: how much of the bar the pale trail still covers (it drains to the real HP).</summary>
+        public float HpTrail => _trail;
+        const float TrailHold = 0.12f, TrailRate = 1.1f;
         public int EnemyId { get; private set; } = -1;
         public RectTransform Rect => (RectTransform)transform;
 
@@ -44,6 +48,7 @@ namespace DoggoToss.Presentation
             v._label.enabled = false; // art replaces the letter
             v._overhead = UiFactory.Rect("Overhead", overhead);
             var bar = UiFactory.Image("HpBar", v._overhead, new Color32(0x71, 0x5E, 0x46, 0xFF)); // demo colours
+            v._hpTrail = (RectTransform)UiFactory.Image("Trail", bar.transform, new Color32(0xFF, 0xE9, 0xB0, 0xFF)).transform;
             v._hpFill = (RectTransform)UiFactory.Image("Fill", bar.transform, new Color32(0xA1, 0xC7, 0x6C, 0xFF)).transform;
             // M7 C2: status badge over the head. Always enabled, transparent with no status (no Graphic toggling).
             // One strip texture; the badge changes by its UV window, never by a sprite swap (player GC gate).
@@ -143,6 +148,9 @@ namespace DoggoToss.Presentation
                 _face = face.x;
                 _hitLeft = 0f;
                 _dieLeft = 0f;
+                _trail = _hpSeen = Mathf.Clamp01((float)e.Hp / e.MaxHp);
+                _trailHold = 0f;
+                Rect.localRotation = Quaternion.identity;
                 _spawnLeft = Juice.ReduceMotion ? 0f : SpawnTime; // new enemy: grows in at its spot
                 Killed = false;
                 Rect.localScale = Vector3.one;
@@ -165,6 +173,7 @@ namespace DoggoToss.Presentation
                 var pivot = _framed ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 0.05f);
                 _body.rectTransform.pivot = pivot; _flash.rectTransform.pivot = pivot;
                 _code = e.Def.Code;
+                _bossBody = (e.Def.Skills & EnemySkill.Boss) != 0;
                 _rimNow = Color.clear;
                 _groundFrac = 0.95f; _boxFrac = 1f; _bodyWFrac = 0.56f;
                 var pic = _body.sprite;
@@ -228,7 +237,15 @@ namespace DoggoToss.Presentation
             bool boss = (e.Def.Skills & EnemySkill.Boss) != 0;
             float bw = boss ? 112f : 68f, bh = 12f;
             UiFactory.Place(bar, (size - bw) / 2f, size * 0.05f - bh - 4f, bw, bh);
-            UiFactory.Place(_hpFill, 2f, 2f, (bw - 4f) * Mathf.Clamp01((float)e.Hp / e.MaxHp), bh - 4f);
+            float hp = Mathf.Clamp01((float)e.Hp / e.MaxHp);
+            // M57: the lost part stays pale for a beat, then drains, so the size of a hit can be read.
+            if (hp < _hpSeen) _trailHold = TrailHold;
+            _hpSeen = hp;
+            if (_trailHold > 0f) _trailHold -= Time.unscaledDeltaTime;
+            else _trail -= TrailRate * Time.unscaledDeltaTime;
+            if (_trail < hp || Juice.ReduceMotion) _trail = hp;
+            UiFactory.Place(_hpTrail, 2f, 2f, (bw - 4f) * _trail, bh - 4f);
+            UiFactory.Place(_hpFill, 2f, 2f, (bw - 4f) * hp, bh - 4f);
             if (status != _shownStatus)
             {
                 _shownStatus = status;
@@ -316,7 +333,10 @@ namespace DoggoToss.Presentation
         float _face = 1f, _hitLeft, _dieLeft, _spawnLeft;
         const float SpawnTime = 0.22f;
         public bool Spawning => _spawnLeft > 0f;
-        const float HitTime = 0.15f, DieTime = 0.18f;
+        const float HitTime = 0.15f, DieTime = 0.32f;
+        /// <summary>M57: a beaten enemy is tossed: how far and high it flies (in its own size) and how far it tumbles.</summary>
+        public const float FlingX = 0.85f, FlingUp = 0.6f, FlingSpin = -260f;
+        bool _bossBody;
         /// <summary>Px the body is knocked back on a hit (picture only: the sim position does not move).</summary>
         public const float Recoil = 7f;
 
@@ -353,12 +373,18 @@ namespace DoggoToss.Presentation
         public bool Killed { get; set; }
         public bool Dying => _dieLeft > 0f;
 
-        /// <summary>Death pop: swells to 120% then shrinks to nothing in 0.18 s. False when there is nothing to play.</summary>
+        /// <summary>
+        /// Death: the enemy is tossed away from Doggo, tumbling, and shrinks to nothing (M57). The King is too heavy: he
+        /// swells to 120% and pops where he stands. False when there is nothing to play.
+        /// </summary>
         public bool Die()
         {
             if (Juice.ReduceMotion || !gameObject.activeSelf) return false;
             _overhead.gameObject.SetActive(false); // the bar goes with the last blow; the body pops
             _dieLeft = DieTime;
+            _shadow.color = Color.clear; // it left the ground
+            _rimNow = Color.clear;
+            _rim.color = Color.clear;
             _hitLeft = 0f;
             ApplyHit(0f);
             return true;
@@ -387,10 +413,15 @@ namespace DoggoToss.Presentation
                 _dieLeft = Mathf.Max(0f, _dieLeft - dt);
                 float t = 1f - _dieLeft / DieTime;
                 float s = t < 0.35f ? Mathf.Lerp(1f, 1.2f, t / 0.35f) : Mathf.Lerp(1.2f, 0f, (t - 0.35f) / 0.65f);
-                // Scale about the feet-ish centre: the rect pivot is top-left, so shift to keep the middle in place.
+                // Scale and tumble about the middle: the rect pivot is top-left, so shift to keep the middle on its path.
                 var size = Rect.sizeDelta;
+                var mid = new Vector3(size.x / 2f, -size.y / 2f, 0f);
+                var fly = _bossBody ? Vector2.zero
+                    : new Vector2(size.x * FlingX * Ease.OutCubic(t), size.y * FlingUp * Mathf.Sin(t * Mathf.PI * 0.75f));
+                var turn = Quaternion.Euler(0f, 0f, _bossBody ? 0f : FlingSpin * t);
                 Rect.localScale = new Vector3(s, s, 1f);
-                Rect.anchoredPosition = _dieAt + new Vector2(size.x * (1f - s) / 2f, -size.y * (1f - s) / 2f);
+                Rect.localRotation = turn;
+                Rect.anchoredPosition = _dieAt + fly + (Vector2)(mid - turn * (mid * s));
                 if (_dieLeft <= 0f) Hide();
             }
         }
@@ -411,6 +442,7 @@ namespace DoggoToss.Presentation
             _dieLeft = _hitLeft = 0f;
             Killed = false;
             Rect.localScale = Vector3.one;
+            Rect.localRotation = Quaternion.identity;
             gameObject.SetActive(false);
             if (_overhead != null) _overhead.gameObject.SetActive(false);
         }
