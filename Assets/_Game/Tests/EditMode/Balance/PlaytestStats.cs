@@ -23,8 +23,10 @@ namespace DoggoToss.Tests.Balance
         const int RandomRuns = 100, GoodSeeds = 32, NoneSeeds = 8;
         /// <summary>Estimated seconds a player spends in each Prepare (shop + bag); battles are measured.</summary>
         public const float PrepareSeconds = 25f;
-        public const string ReportPath = "docs/superpowers/evidence/m54-playtest-stats.md";
-        public const string CsvPath = "docs/superpowers/evidence/m54-playtest-runs.csv";
+        /// <summary>PLAYTEST_NAME=xyz writes m55-playtest-xyz.md / .csv instead (one report per balance pass).</summary>
+        static string Name => Environment.GetEnvironmentVariable("PLAYTEST_NAME");
+        public static string ReportPath => string.IsNullOrEmpty(Name) ? "docs/superpowers/evidence/m54-playtest-stats.md" : $"docs/superpowers/evidence/m55-playtest-{Name}.md";
+        public static string CsvPath => string.IsNullOrEmpty(Name) ? "docs/superpowers/evidence/m54-playtest-runs.csv" : $"docs/superpowers/evidence/m55-playtest-{Name}.csv";
 
         static readonly Dictionary<char, string> EnemyName = new Dictionary<char, string>
         {
@@ -56,9 +58,11 @@ namespace DoggoToss.Tests.Balance
             public float AvgLevel;               // average toy level in that bag (merges)
             public int Attackers;                // attack toys in that bag
             public bool AntiAir;                 // a toy that hits flyers
+            public int MaxLevel;                 // highest toy level in that bag
+            public int Ads;                      // rewarded ads watched (style "ad")
         }
 
-        internal static Run Play(BalanceDef b, int level, string style, uint seed, int kit)
+        public static Run Play(BalanceDef b, int level, string style, uint seed, int kit)
         {
             var flow = new RunFlow(b, seed);
             BuyerBot.ChooseKit(flow, b.StartKits == null ? -1 : kit);
@@ -70,6 +74,11 @@ namespace DoggoToss.Tests.Balance
                 int before = flow.Run.Coins;
                 if (style == "good") BuyerBot.Prepare(flow);
                 else if (style == "random") RandomShop(flow, rng);
+                else if (style == "ad") // M55: the same random player, who watches the ad whenever broke and shops again
+                {
+                    RandomShop(flow, rng);
+                    if (flow.Shop.ClaimAdCoins() > 0) { r.Ads++; RandomShop(flow, rng); }
+                }
                 else BuyerBot.Tidy(flow);
                 r.Spent += Math.Max(0, before - flow.Run.Coins);
                 var items = flow.Run.Bag.Items.ToList();
@@ -77,6 +86,7 @@ namespace DoggoToss.Tests.Balance
                 r.AvgLevel = items.Count == 0 ? 0 : (float)items.Average(i => i.Level);
                 r.Attackers = items.Count(i => i.Def.Kind == ItemKind.Attack);
                 r.AntiAir = items.Any(i => i.Def.Kind == ItemKind.Attack && i.Def.Targets == TargetMask.GroundAndAir);
+                r.MaxLevel = items.Count == 0 ? 0 : items.Max(i => i.Level);
                 if (!flow.StartBattle()) break;
                 for (int i = 0; i < 60 * 180 && flow.Phase == RunPhase.Battle; i++)
                 {
@@ -142,17 +152,24 @@ namespace DoggoToss.Tests.Balance
             var kindsOf = new Dictionary<int, char[]>();
             var countsOf = new Dictionary<int, int[]>();
             var rngKit = new Random(54);
+            // M55: PLAYTEST_SEEDS=n shifts every seed by n (a fresh set of runs to check the tuning did not fit one set).
+            uint shift = uint.TryParse(Environment.GetEnvironmentVariable("PLAYTEST_SEEDS"), out var sh) ? sh : 0u;
             for (int level = 1; level <= Levels.Count; level++)
             {
                 var b = Levels.Build(gd, level);
                 kindsOf[level] = b.Waves.SelectMany(w => w.SpawnCodes).Distinct().ToArray();
                 countsOf[level] = b.Waves.Select(w => w.SpawnCodes.Length).ToArray();
                 int kits = b.StartKits?.Count ?? 1;
-                for (uint s = 1; s <= RandomRuns; s++) runs.Add(Play(b, level, "random", 5000 + s, rngKit.Next(kits)));
+                for (uint s = 1; s <= RandomRuns; s++)
+                {
+                    int kit = rngKit.Next(kits);
+                    runs.Add(Play(b, level, "random", 5000 + shift + s, kit));
+                    runs.Add(Play(b, level, "ad", 5000 + shift + s, kit)); // same seed and kit: only the ad differs
+                }
                 for (int k = 0; k < kits; k++)
                 {
-                    for (uint s = 1; s <= GoodSeeds; s++) runs.Add(Play(b, level, "good", s, k));
-                    for (uint s = 1; s <= NoneSeeds; s++) runs.Add(Play(b, level, "none", 9000 + s, k));
+                    for (uint s = 1; s <= GoodSeeds; s++) runs.Add(Play(b, level, "good", shift + s, k));
+                    for (uint s = 1; s <= NoneSeeds; s++) runs.Add(Play(b, level, "none", 9000 + shift + s, k));
                 }
             }
 
@@ -170,10 +187,10 @@ namespace DoggoToss.Tests.Balance
 
             md.AppendLine("## 1. Bảng tổng theo level");
             md.AppendLine();
-            md.AppendLine("| Level | Độ khó | Thắng / 100 lượt ngẫu nhiên | Thua | Thua ở wave | Bot giỏi thắng | Không mua thắng | Thời gian qua màn (thắng) | Thời gian lượt thua | HP còn khi thắng | Số lần thử TB để thắng |");
-            md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+            md.AppendLine("| Level | Độ khó | Thắng / 100 lượt ngẫu nhiên | Mục tiêu | Lệch | Thắng khi build đúng* | Thắng khi xem QC** | Thua ở wave | Bot giỏi thắng | Không mua thắng | Thời gian qua màn (thắng) | Thời gian lượt thua | HP còn khi thắng | Số lần thử TB để thắng |");
+            md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             var seen = new HashSet<char>();
-            var rows = new List<string>();
+            int hits = 0;
             for (int level = 1; level <= Levels.Count; level++)
             {
                 var rnd = runs.Where(r => r.Level == level && r.Style == "random").ToList();
@@ -184,12 +201,22 @@ namespace DoggoToss.Tests.Balance
                 double wr = won.Count / (double)rnd.Count;
                 string tWin = won.Count == 0 ? "–" : Time(won.Average(r => r.BattleSeconds) + 5 * PrepareSeconds);
                 string tLose = lost.Count == 0 ? "–" : Time(lost.Average(r => r.BattleSeconds + r.Reached * PrepareSeconds));
-                md.AppendLine($"| {level} {Levels.Name(level)} | **{Grade(wr)}** | **{won.Count}** | {lost.Count} | {LostAt(rnd)} | {Pct(g.Count(r => r.Won), g.Count)}% | " +
+                int target = Pct(LevelTargets.RandomWin[level - 1]);
+                var right = rnd.Where(RightBuild).ToList();
+                var ad = runs.Where(r => r.Level == level && r.Style == "ad").ToList();
+                int adWin = Pct(ad.Count(r => r.Won), ad.Count);
+                hits += Math.Abs(won.Count * 100 / rnd.Count - target) <= Pct(LevelTargets.Tolerance) ? 1 : 0;
+                md.AppendLine($"| {level} {Levels.Name(level)} | **{Grade(wr)}** | **{won.Count}** | {target}% | {won.Count * 100 / rnd.Count - target:+0;-0} | " +
+                              $"{(right.Count == 0 ? "–" : Pct(right.Count(r => r.Won), right.Count) + "% (" + right.Count + ")")} | {adWin}% ({adWin - won.Count * 100 / rnd.Count:+0;-0}, {ad.Average(r => r.Ads):0.0} QC) | {LostAt(rnd)} | {Pct(g.Count(r => r.Won), g.Count)}% | " +
                               $"{Pct(n.Count(r => r.Won), n.Count)}% | {tWin} | {tLose} | {(won.Count == 0 ? "–" : won.Average(r => r.HpLeft).ToString("0"))} | " +
                               $"{(wr <= 0 ? "chưa thắng" : (1 / wr).ToString("0.0"))} |");
             }
             md.AppendLine();
             md.AppendLine("Số lần thử TB để thắng = 1 ÷ tỉ lệ thắng ngẫu nhiên. HP tối đa của Doggo: " + gd.Economy.StartHp + ".");
+            md.AppendLine("\\* Build đúng = lượt ngẫu nhiên mà ba lô trận cuối có đồ bắn được quái bay và ít nhất một đồ đã ghép lên cấp 2 (số trong ngoặc: bao nhiêu lượt như vậy).");
+            md.AppendLine("\\*\\* Xem QC = cùng người chơi ngẫu nhiên đó (cùng seed, cùng bộ khởi đầu) nhưng mỗi khi hết tiền thì xem quảng cáo nhận vàng rồi mua tiếp (trong ngoặc: chênh so với không xem, và số QC xem trung bình một lượt).");
+            md.AppendLine();
+            md.AppendLine($"**Trúng mục tiêu (±{Pct(LevelTargets.Tolerance)} điểm): {hits}/{Levels.Count} level.**");
             md.AppendLine();
 
             md.AppendLine("## 2. Quái theo level");
@@ -280,6 +307,9 @@ namespace DoggoToss.Tests.Balance
             File.WriteAllText(CsvPath, csv.ToString().Replace(",0.0,", ",0.0,"));
             Assert.Pass(md.ToString());
         }
+
+        /// <summary>M55: a bag that answers flyers and has merged at least once.</summary>
+        public static bool RightBuild(Run r) => r.AntiAir && r.MaxLevel >= 2;
 
         static Dictionary<char, int> Sum(IEnumerable<Run> runs)
         {

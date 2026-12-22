@@ -47,7 +47,7 @@ namespace DoggoToss.Core
             sb.Append(string.Join(";", flow.Shop.Cards.Select(c => $"{c.Item?.Id},{(c.Sold ? 1 : 0)},{c.Level}")));
             sb.Append('|').Append(flow.Kills).Append('|').Append(flow.Leaks).Append('|');
             if (flow.LastSummary is WaveSummary w) sb.Append(w.Wave).Append(',').Append(w.Reward).Append(',').Append(w.Penalty);
-            sb.Append('|').Append(flow.Revived ? 1 : 0).Append('|').Append(flow.Shop.FreeRerollUsed ? 1 : 0);
+            sb.Append('|').Append(flow.Revived ? 1 : 0).Append('|').Append(flow.Shop.AdBonusUsed ? 1 : 0);
             sb.Append('|').Append(flow.KitPending ? -1 : flow.KitIndex); // M44 v4: −1 = still choosing (or level 1)
             return sb.ToString();
         }
@@ -163,7 +163,7 @@ namespace DoggoToss.Core
             {
                 if (f[16] != "0" && f[16] != "1" || f[17] != "0" && f[17] != "1") return null;
                 flow.Revived = f[16] == "1";
-                flow.Shop.RestoreFreeReroll(f[17] == "1");
+                flow.Shop.RestoreAdBonus(f[17] == "1");
             }
             if (fields >= 16)
             {

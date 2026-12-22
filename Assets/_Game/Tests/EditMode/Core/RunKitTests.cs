@@ -38,8 +38,10 @@ namespace DoggoToss.Tests.Core
             Assert.That(f.StartBattle(), Is.False);
             f.Run.Coins = 100;
             Assert.That(f.Shop.Reroll(), Is.False, "no reroll before the kit");
-            Assert.That(f.Shop.FreeReroll(), Is.False);
-            Assert.That(f.Run.Coins, Is.EqualTo(100));
+            f.Run.Coins = 0;
+            Assert.That(f.Shop.ClaimAdCoins(), Is.Zero, "no ad coins before the kit");
+            Assert.That(f.Run.Coins, Is.Zero);
+            f.Run.Coins = 100;
             Assert.That(f.Shop.RerollCount, Is.EqualTo(0));
         }
 

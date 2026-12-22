@@ -97,7 +97,7 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Shop_Broke_RerollOffersAnAd_ThenRerollsForFree()
+        public IEnumerator Shop_Broke_RerollOffersAnAd_ThatPaysTheDearestCard()
         {
             _run.WavePanel.CloseTap();
             yield return null;
@@ -107,14 +107,16 @@ namespace DoggoToss.Tests.PlayMode
             Flow.Run.Coins = 0;
             _run.RefreshPrepareForTests();
             Assert.That(_run.Shop.RerollAd, Is.True, "broke: an ad instead of a price");
+            int pay = Flow.Shop.AdCoins;
+            Assert.That(_run.Shop.RerollLabel, Is.EqualTo("+" + pay), "M55: the button says how much the ad pays");
             string before = string.Join(",", Flow.Shop.Cards.Select(c => c.Item.Id));
             _run.Shop.RerollButton.onClick.Invoke();
             Assert.That(_run.Ads.Showing, Is.True);
             yield return new WaitForSecondsRealtime(FakeAds.Seconds + 0.3f);
-            Assert.That(Flow.Shop.FreeRerollUsed, Is.True);
-            Assert.That(Flow.Run.Coins, Is.EqualTo(0));
+            Assert.That(Flow.Shop.AdBonusUsed, Is.True);
+            Assert.That(Flow.Run.Coins, Is.EqualTo(pay), "M55: coins, not a reroll");
+            Assert.That(string.Join(",", Flow.Shop.Cards.Select(c => c.Item.Id)), Is.EqualTo(before), "the cards stay");
             Assert.That(_run.Shop.RerollAd, Is.False, "once per wave");
-            Assert.That(before, Is.Not.Empty);
         }
 
         // M49 (user): a relaunch always starts a fresh run on Home, so the M37 "reopen on the defeat" test is gone (RunSaveTests).

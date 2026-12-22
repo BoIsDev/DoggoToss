@@ -69,27 +69,47 @@ namespace DoggoToss.Tests.Core
             Assert.That(fresh.Revived, Is.False);
         }
 
+        // M55 (user): the broke player's ad pays enough coins for the dearest card on sale (a free reroll was useless with no coins).
         [Test]
-        public void FreeReroll_OnlyWhenBroke_OncePerWave_CostUnchanged()
+        public void AdCoins_OnlyWhenBroke_OncePerWave_PayTheDearestCardOnSale()
         {
             var f = new RunFlow(L(1), 5);
             f.Run.Coins = 50;
-            Assert.That(f.Shop.CanFreeReroll, Is.False, "can pay: no ad offered");
+            Assert.That(f.Shop.CanAdCoins, Is.False, "can pay: no ad offered");
             f.Run.Coins = 0;
-            Assert.That(f.Shop.CanFreeReroll, Is.True);
-            int cost = f.Shop.RerollCost;
+            Assert.That(f.Shop.CanAdCoins, Is.True);
+            int dearest = f.Shop.Cards.Where(c => !c.Sold).Max(c => c.Price);
+            Assert.That(f.Shop.AdCoins, Is.EqualTo(dearest));
             string before = string.Join(",", f.Shop.Cards.Select(c => c.Item.Id));
-            Assert.That(f.Shop.FreeReroll(), Is.True);
-            Assert.That(f.Run.Coins, Is.EqualTo(0));
+            int cost = f.Shop.RerollCost;
+            Assert.That(f.Shop.ClaimAdCoins(), Is.EqualTo(dearest));
+            Assert.That(f.Run.Coins, Is.EqualTo(dearest));
+            Assert.That(string.Join(",", f.Shop.Cards.Select(c => c.Item.Id)), Is.EqualTo(before), "the cards stay: now one can be bought");
+            int card = Enumerable.Range(0, f.Shop.Cards.Count).First(i => f.Shop.Cards[i].Price == dearest);
+            Assert.That(f.Shop.Buy(card), Is.EqualTo(ShopResult.Ok), "enough for the dearest card");
             Assert.That(f.Shop.RerollCost, Is.EqualTo(cost), "the paid ladder is not touched");
-            Assert.That(f.Shop.CanFreeReroll, Is.False, "once per wave");
-            Assert.That(f.Shop.FreeReroll(), Is.False);
+            f.Run.Coins = 0;
+            Assert.That(f.Shop.CanAdCoins, Is.False, "once per wave");
+            Assert.That(f.Shop.ClaimAdCoins(), Is.Zero);
             var back = RunSnapshot.Restore(RunSnapshot.Capture(f, 1), L, 1, out _, out _);
             Assert.That(back, Is.Not.Null);
-            Assert.That(back.Shop.CanFreeReroll, Is.False, "the save keeps it used");
+            Assert.That(back.Shop.CanAdCoins, Is.False, "the save keeps it used");
             f.Shop.Open(2, firstShop: false);
-            Assert.That(f.Shop.CanFreeReroll, Is.True, "a new wave, a new one");
-            Assert.That(before, Is.Not.Null);
+            Assert.That(f.Shop.CanAdCoins, Is.True, "a new wave, a new one");
+        }
+
+        [Test]
+        public void AdCoins_SkipSoldCards_AllSoldPaysTheDearestCard()
+        {
+            var f = new RunFlow(L(1), 5);
+            f.Run.Coins = 999;
+            var prices = f.Shop.Cards.Select(c => c.Price).ToArray();
+            int dear = System.Array.IndexOf(prices, prices.Max());
+            f.Shop.Buy(dear);
+            int restMax = Enumerable.Range(0, prices.Length).Where(i => i != dear).Max(i => prices[i]);
+            Assert.That(f.Shop.AdCoins, Is.EqualTo(restMax), "a sold card does not count");
+            for (int i = 0; i < prices.Length; i++) f.Shop.Buy(i);
+            Assert.That(f.Shop.AdCoins, Is.EqualTo(prices.Max()), "all sold: the dearest card");
         }
 
         [Test]
@@ -104,7 +124,7 @@ namespace DoggoToss.Tests.Core
             var back = RunSnapshot.Restore(v2, L, 1, out _, out _);
             Assert.That(back, Is.Not.Null);
             Assert.That(back.Revived, Is.False);
-            Assert.That(back.Shop.CanFreeReroll, Is.EqualTo(back.Run.Coins < back.Shop.RerollCost));
+            Assert.That(back.Shop.CanAdCoins, Is.EqualTo(back.Run.Coins < back.Shop.RerollCost));
         }
 
         // Review M37: the lost battle's kills and leaks do not count twice after a revive.

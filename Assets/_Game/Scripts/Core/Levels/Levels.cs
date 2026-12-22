@@ -7,7 +7,7 @@ namespace DoggoToss.Core
     /// M14: the five hand-made levels of the vertical slice. Level 1 is the GD run untouched; levels 2–5 keep the GD
     /// items, shop and economy and change only the waves (bigger, with the level's twist arriving early) and an HP scale
     /// picked from BuyerBot win rates (LevelBalanceTests). M47: levels 6–20 are generated from levels 2–5 (LevelGen),
-    /// their HP scales tuned by LevelTuner (LevelTable).
+    /// M55: every level's HP scale comes from LevelTable (LevelSawtoothTuner).
     /// </summary>
     public static class Levels
     {
@@ -90,14 +90,19 @@ namespace DoggoToss.Core
         /// <summary>M53: level 1 wave 1 HP scale (the pre-M53 level 1 scale): the start bag wins it alone.</summary>
         public const float FirstBattleHp = 0.86f;
 
-        static readonly float[] HpScales = { 1.57f, 0.64f, 0.95f, 0.68f, 0.42f };
+        /// <summary>
+        /// M55 (user: "tự cân bằng mọi thứ"): from level 2 a bat that gets through takes this much HP instead of the GD's 20.
+        /// Bats took 90% of the HP lost in the M54 bot playtest (only Frisbee and Kibble hit them), so the other kinds never
+        /// mattered; with less from bats the HP scale rises and the ground kinds become a threat too. Level 1 keeps the GD.
+        /// </summary>
+        public const int BatLeakFromL2 = 8;
 
         public static string Name(int level) => Names[Clamp(level) - 1];
         public static string Twist(int level) => Twists[Clamp(level) - 1];
         public static float HpScale(int level)
         {
             level = Clamp(level);
-            return level <= HandMade ? HpScales[level - 1] : LevelTable.HpScales[level - HandMade - 1];
+            return LevelTable.HpScales[level - 1]; // M55: every level's HP scale comes from the tuner
         }
 
         static readonly string[][] Generated = new string[Count + 1][];
@@ -120,9 +125,10 @@ namespace DoggoToss.Core
             // M53: level 1's first battle (the tutorial's) keeps the old soft HP, so the start bag always wins it.
             var waves = WaveCodes(level).Select((codes, i) => new WaveDef(i + 1, codes, level == 1 && i == 0 ? Math.Min(hpScale, FirstBattleHp) : hpScale));
             // M39 (user): from level 3 the bat has its dash.
-            var enemies = level < DashFromLevel ? gd.Enemies : gd.Enemies.Select(e => e.Code != 'A' ? e
-                : new EnemyDef(e.Id, e.Code, e.Name, e.HpFactor, e.FixedHp, e.SpeedFactor, e.Armor, e.LeakDamage, e.FromWave,
-                    e.Flying, e.Skills | EnemySkill.DashOnce, e.IsSummon)).ToList();
+            // M55: from level 2 a bat's leak hurts less (BatLeakFromL2).
+            var enemies = level < 2 ? gd.Enemies : gd.Enemies.Select(e => e.Code != 'A' ? e
+                : new EnemyDef(e.Id, e.Code, e.Name, e.HpFactor, e.FixedHp, e.SpeedFactor, e.Armor, BatLeakFromL2, e.FromWave,
+                    e.Flying, level >= DashFromLevel ? e.Skills | EnemySkill.DashOnce : e.Skills, e.IsSummon)).ToList();
             // M44: levels 2–5 start from a chosen kit and roll the smart shop; level 1 stays the GD run.
             return new BalanceDef(gd.Version, gd.Items, enemies, waves, gd.Economy, gd.Combat, gd.Shop,
                 LevelKits.For(level), level >= 2 ? ShopRules.Smart : null);

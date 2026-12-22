@@ -1,11 +1,11 @@
 namespace DoggoToss.Core
 {
     /// <summary>
-    /// HP scales of the generated levels 6..20. Written by RandomTuner (M55: tuned on the random shopper to the M54
-    /// report's sawtooth); see docs/superpowers/evidence/m55-random-ladder.md. Do not edit by hand.
+    /// M55: HP scales of all 20 levels. Written by LevelSawtoothTuner (tools/run-tests.sh
+    /// DoggoToss.Tests.Balance.LevelSawtoothTuner); see docs/superpowers/evidence/m55-balance.md. Do not edit by hand.
     /// </summary>
     public static class LevelTable
     {
-        public static readonly float[] HpScales = { 0.19f, 0.90f, 0.69f, 0.24f, 0.53f, 0.87f, 0.62f, 0.42f, 0.55f, 0.94f, 0.68f, 0.26f, 0.89f, 0.69f, 0.51f };
+        public static readonly float[] HpScales = { 1.49f, 1.38f, 0.96f, 0.90f, 0.92f, 0.99f, 1.00f, 0.98f, 0.90f, 0.82f, 0.94f, 0.92f, 0.86f, 0.74f, 1.06f, 0.92f, 0.70f, 0.92f, 0.93f, 0.87f };
     }
 }

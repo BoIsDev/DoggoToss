@@ -99,13 +99,12 @@ namespace DoggoToss.Presentation
                 if (v._flow == null) return;
                 if (v.RerollAd)
                 {
-                    // M37: broke — a rewarded ad pays for this wave's reroll.
+                    // M55 (user): broke — a rewarded ad pays enough coins for the dearest card on sale.
                     var shop = v._flow.Shop;
-                    AdService.Current.ShowRewarded("reroll", watched =>
+                    AdService.Current.ShowRewarded("coins", watched =>
                     {
-                        if (!watched || !shop.FreeReroll()) return;
-                        AudioPlayer.Play(Sfx.Reroll);
-                        if (!Juice.ReduceMotion) v._flipT = 0f;
+                        if (!watched || shop.ClaimAdCoins() <= 0) return;
+                        AudioPlayer.Play(Sfx.Coin);
                     });
                     return;
                 }
@@ -247,10 +246,12 @@ namespace DoggoToss.Presentation
                 }
                 _sold[i].SetActive(card.Sold);
             }
-            RerollAd = shop.CanFreeReroll && AdService.Ready;
-            _rerollLabel.text = RerollAd ? "AD" : shop.RerollCost.ToString();
+            RerollAd = shop.CanAdCoins && AdService.Ready;
+            _rerollTitle.text = RerollAd ? "AD" : "REROLL"; // M55: "AD +12 (coin)": watch for coins
+            _rerollLabel.text = RerollAd ? "+" + shop.AdCoins : shop.RerollCost.ToString();
             _rerollLabel.color = RerollAd ? Color.white : shop.RerollCost > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
-            if (_rerollCoin != null) _rerollCoin.gameObject.SetActive(!RerollAd);
+            if (_rerollCoin != null) _rerollCoin.gameObject.SetActive(true);
+            if (_rerollIcon != null) _rerollIcon.gameObject.SetActive(!RerollAd); // the reroll arrows only when it rerolls
         }
 
         /// <summary>Lays every card flat at its resting place (a reroll flip cut short).</summary>

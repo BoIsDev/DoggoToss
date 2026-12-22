@@ -19,10 +19,28 @@ namespace DoggoToss.Core
 
         public IReadOnlyList<ShopCard> Cards => _cards;
         public int RerollCount { get; private set; }
-        /// <summary>M37 (step 6): the rewarded reroll of this wave was used (saved).</summary>
-        public bool FreeRerollUsed { get; private set; }
-        /// <summary>Offered only to a player who cannot pay for a reroll, once per wave.</summary>
-        public bool CanFreeReroll => !FreeRerollUsed && _run.Coins < RerollCost;
+        /// <summary>M37 (step 6): this wave's rewarded ad was used (saved).</summary>
+        public bool AdBonusUsed { get; private set; }
+        /// <summary>
+        /// M55 (user): offered to a player who cannot pay for a reroll, once per wave. It used to give a free reroll, which
+        /// was useless with no coins to buy; now it pays coins (<see cref="AdCoins"/>).
+        /// </summary>
+        public bool CanAdCoins => !AdBonusUsed && Wave >= 1 && _run.Coins < RerollCost;
+        /// <summary>M55: what the ad pays: enough to buy the dearest card on sale (all sold: the dearest card).</summary>
+        public int AdCoins
+        {
+            get
+            {
+                int best = 0, any = 0;
+                foreach (var c in _cards)
+                {
+                    if (c.Item == null) continue;
+                    any = Math.Max(any, c.Price);
+                    if (!c.Sold) best = Math.Max(best, c.Price);
+                }
+                return best > 0 ? best : any;
+            }
+        }
         public int RerollCost => _balance.Economy.RerollBase + RerollCount;
         public int Wave { get; private set; }
 
@@ -44,7 +62,7 @@ namespace DoggoToss.Core
         {
             Wave = wave;
             RerollCount = 0;
-            FreeRerollUsed = false;
+            AdBonusUsed = false;
             if (firstShop)
             {
                 for (int i = 0; i < _cards.Length; i++)
@@ -154,17 +172,18 @@ namespace DoggoToss.Core
             return true;
         }
 
-        /// <summary>M37: new cards for an ad, once per wave; the paid ladder (RerollCost) is not touched.</summary>
-        public bool FreeReroll()
+        /// <summary>M55: the coins of a watched ad (once per wave); returns how many were paid (0 = refused).</summary>
+        public int ClaimAdCoins()
         {
-            if (Wave < 1 || !CanFreeReroll) return false;
-            FreeRerollUsed = true;
-            Fill(Wave);
+            if (!CanAdCoins) return 0;
+            int coins = AdCoins;
+            AdBonusUsed = true;
+            _run.Coins += coins;
             Changed?.Invoke();
-            return true;
+            return coins;
         }
 
-        internal void RestoreFreeReroll(bool used) => FreeRerollUsed = used;
+        internal void RestoreAdBonus(bool used) => AdBonusUsed = used;
 
         /// <summary>M15 run save: the shop RNG's position.</summary>
         internal uint RngState => _rng.State;

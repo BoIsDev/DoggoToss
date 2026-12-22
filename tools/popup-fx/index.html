@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DoggoToss — Hiệu ứng popup</title>
+<link rel="stylesheet" href="fx.css?v=3">
+</head>
+<body>
+<header class="top">
+  <h1>🐾 DoggoToss — Chọn hiệu ứng popup</h1>
+  <span class="sp"></span>
+  <button class="pill" id="goA">A. Chung</button>
+  <button class="pill" id="goB">B. Riêng từng popup</button>
+  <button class="pill" id="slow">🐢 Chậm ×3: tắt</button>
+</header>
+<main>
+  <section class="sec" id="secA">
+    <h2>A. Hiệu ứng chung — mọi popup dùng giống nhau</h2>
+    <p>Chọn <b>1 kiểu mở</b>, <b>1 kiểu đóng</b>, <b>1 kiểu nền tối</b>. Chúng áp dụng cho cả 8 popup để game có cảm giác thống nhất.
+      Bấm "Dùng kiểu này" trên thẻ muốn chọn (chọn cái khác sẽ thay cái cũ).</p>
+    <div class="tabs"><span style="color:#e8cfa6">Xem trên popup:</span><span id="kinds"></span></div>
+    <div id="catsA"></div>
+  </section>
+  <section class="sec" id="secB">
+    <h2>B. Hiệu ứng riêng — mỗi popup tự chọn</h2>
+    <p>Mỗi popup có bộ hiệu ứng bên trong của nó (sao, xu, nút, thẻ, quái…). Tích chọn bao nhiêu cũng được; màn hình bên trái chạy
+      <b>kiểu mở + nền chung đã chọn ở phần A</b> cộng với các hiệu ứng riêng đang tích. Nút ▶ trên mỗi dòng xem riêng hiệu ứng đó.</p>
+    <div id="pops"></div>
+  </section>
+</main>
+<div class="bar"><span class="list" id="list"></span>
+  <button class="pill" id="clear">Xóa hết</button><button class="pill on" id="export">Xuất danh sách</button></div>
+<dialog id="dlg"><h3>Lựa chọn hiệu ứng popup</h3><p>Copy và dán vào chat cho Claude:</p><textarea id="out" readonly></textarea>
+  <p><button class="pill on" id="copy">Copy</button> <button class="pill" id="closeDlg">Đóng</button></p></dialog>
+
+<template id="mock">
+  <div class="hud"><img src="img/painted-pawcoin.png" alt=""><span class="wallet">12</span></div>
+  <div class="dim"></div>
+  <div class="fxback"></div>
+  <div class="popup"><div class="inner"></div></div>
+  <div class="fx"></div>
+</template>
+<script src="fx.js?v=3"></script>
+</body>
+</html>
