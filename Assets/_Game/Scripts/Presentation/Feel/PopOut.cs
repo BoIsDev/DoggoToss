@@ -28,8 +28,9 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>Plays the close over <paramref name="root"/> (the popup's full-screen dim) for its <paramref name="panel"/>.
-        /// Call just before the popup is hidden.</summary>
-        public static PopOut Play(RectTransform root, RectTransform panel, float dimAlpha)
+        /// Call just before the popup is hidden. <paramref name="extras"/>: the popup's other active parts outside the panel
+        /// (Victory's PLAY AGAIN), which shrink toward the panel's middle with it.</summary>
+        public static PopOut Play(RectTransform root, RectTransform panel, float dimAlpha, params RectTransform[] extras)
         {
             if (Juice.ReduceMotion || root == null || panel == null || !root.gameObject.activeInHierarchy) return null;
             var ghost = UiFactory.Rect(root.name + "Closing", root.parent);
@@ -41,17 +42,35 @@ namespace DoggoToss.Presentation
             p._dim.color = new Color(0f, 0f, 0f, dimAlpha);
             p._dim.raycastTarget = false;
             p._dimAlpha = dimAlpha;
-            var copy = Instantiate(panel.gameObject, ghost, false);
-            foreach (var feel in copy.GetComponentsInChildren<MonoBehaviour>(true))
-                if (!(feel is Graphic) && !(feel is BaseMeshEffect) && !(feel is Mask) && !(feel is RectMask2D)) feel.enabled = false; // pictures only
-            p._panel = (RectTransform)copy.transform;
-            p._group = copy.AddComponent<CanvasGroup>();
-            p._group.blocksRaycasts = false;
-            p._group.interactable = false;
+            p._panel = Copy(panel, ghost, out p._group);
             p._rest = p._panel.localScale;
+            p._restPos = p._panel.anchoredPosition;
+            foreach (var e in extras)
+            {
+                if (e == null || !e.gameObject.activeInHierarchy) continue;
+                var c = Copy(e, ghost, out var g);
+                p._extras.Add((c, g, c.anchoredPosition, c.localScale));
+            }
             p.Apply();
             return p;
         }
+
+        static RectTransform Copy(RectTransform source, RectTransform into, out CanvasGroup group)
+        {
+            var copy = Instantiate(source.gameObject, into, false);
+            foreach (var feel in copy.GetComponentsInChildren<MonoBehaviour>(true))
+                if (!(feel is Graphic) && !(feel is BaseMeshEffect) && !(feel is Mask) && !(feel is RectMask2D)) feel.enabled = false; // pictures only
+            group = copy.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            return (RectTransform)copy.transform;
+        }
+
+        readonly System.Collections.Generic.List<(RectTransform rt, CanvasGroup group, Vector2 pos, Vector3 scale)> _extras =
+            new System.Collections.Generic.List<(RectTransform, CanvasGroup, Vector2, Vector3)>();
+
+        static Vector2 Centre(RectTransform rt, Vector2 pos, Vector3 scale) =>
+            pos + Vector2.Scale(new Vector2(0.5f, 0.5f) - rt.pivot, Vector2.Scale(rt.rect.size, new Vector2(scale.x, scale.y)));
 
         void Update()
         {
@@ -65,10 +84,18 @@ namespace DoggoToss.Presentation
             float k = Pose(_t, out float a);
             // Scale about the panel's middle (panels pivot top-left).
             var size = Vector2.Scale(_panel.rect.size, new Vector2(_rest.x, _rest.y));
-            if (_t == 0f) _restPos = _panel.anchoredPosition;
             _panel.localScale = new Vector3(_rest.x * k, _rest.y * k, _rest.z);
             _panel.anchoredPosition = _restPos + Vector2.Scale(new Vector2(0.5f, 0.5f) - _panel.pivot, size) * (1f - k);
             _group.alpha = a;
+            var pc = Centre(_panel, _restPos, _rest);
+            foreach (var (rt, group, pos, scale) in _extras)
+            {
+                // Shrinks with the panel, toward the panel's middle.
+                var ec = pc + (Centre(rt, pos, scale) - pc) * k;
+                rt.localScale = new Vector3(scale.x * k, scale.y * k, scale.z);
+                rt.anchoredPosition = ec - Vector2.Scale(new Vector2(0.5f, 0.5f) - rt.pivot, Vector2.Scale(rt.rect.size, new Vector2(scale.x * k, scale.y * k)));
+                group.alpha = a;
+            }
             var c = _dim.color; c.a = _dimAlpha * (1f - Mathf.Clamp01(_t / Time)); _dim.color = c;
         }
 
