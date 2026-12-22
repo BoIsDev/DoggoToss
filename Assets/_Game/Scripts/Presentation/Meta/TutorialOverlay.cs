@@ -13,7 +13,9 @@ namespace DoggoToss.Presentation
     /// </summary>
     public sealed class TutorialOverlay : MonoBehaviour
     {
-        const float BattleLineY = 190f, Frame = 6f, HolePad = 10f, BubbleH = 150f, PawW = 84f, PawH = 98f;
+        const float BattleLineY = 190f, Frame = 6f, HolePad = 10f, BubbleH = 150f, PawW = 84f, PawH = 98f, PawLift = 34f;
+        /// <summary>How far the dim reaches past the safe-area stage: dark over the notch and home-indicator bands too.</summary>
+        const float Bleed = 4000f;
         static readonly Color Dim = new Color(0f, 0f, 0f, 0.6f);
         static readonly Color Ink = new Color32(0x5A, 0x3A, 0x22, 0xFF);
         /// <summary>The battle's line stays this long (seconds, unscaled).</summary>
@@ -168,8 +170,37 @@ namespace DoggoToss.Presentation
             }
             _battleSince = -1f;
             if (covered || phase != RunPhase.Prepare) { SetVisible(false); return; }
+            bool dragging = Dragging;
+            if (!dragging) ToFront();
+            if (_screen.LevelUpShowing && !dragging)
+            {
+                // M58: the merge has its moment ("Lv 2!") on a clear screen; touches wait for the next step.
+                SetVisible(false);
+                _catch.gameObject.SetActive(true);
+                UiFactory.Place(_catch.rectTransform, 0f, 0f, _stage.rect.width, _stage.rect.height);
+                return;
+            }
             SetVisible(true);
             Draw();
+        }
+
+        bool Dragging
+        {
+            get
+            {
+                if (_drag == null) _drag = _screen.GetComponent<DragController>();
+                return _drag != null && _drag.IsDragging;
+            }
+        }
+
+        /// <summary>
+        /// M58 (user: "layer"): the wave popup's badge and the stats panel bring themselves to the front when they open;
+        /// the tutorial goes back over them, or the badge stays bright on the dim and the panel hides the paw. Popups that
+        /// cover the run hide the tutorial (<see cref="Covered"/>), and a held toy must stay over it, so neither fights this.
+        /// </summary>
+        void ToFront()
+        {
+            if (transform.GetSiblingIndex() != transform.parent.childCount - 1) transform.SetAsLastSibling();
         }
 
         void Notify(RunPhase phase)
@@ -341,7 +372,8 @@ namespace DoggoToss.Presentation
             SkipButton.gameObject.SetActive(true);
             var run = _screen.Run;
             Rect hole;
-            bool tapToGo = false, drag = false;
+            bool tapToGo = false, drag = false, onTop = true; // onTop: the paw stands on the target's top edge, not over its middle
+            float pad = HolePad;
             Rect from = default, to = default;
             Rect tapAt;
             switch (_flow.Step)
@@ -350,6 +382,7 @@ namespace DoggoToss.Presentation
                 case TutorialStep.BuyTwin:
                     hole = RectOf((RectTransform)_run.Shop.CardButton(Mathf.Max(0, _card)).transform);
                     tapAt = hole;
+                    pad = 2f; // the next card is close
                     _text.text = _flow.Step == TutorialStep.BuyToy
                         ? $"Tap the {Name(_card)} to buy it."
                         : $"Buy another {Name(_card)}: two of the same toy make a stronger one!";
@@ -381,11 +414,13 @@ namespace DoggoToss.Presentation
                         foreach (var i in run.Bag.Items) { toy = _screen.ViewOf(i.Uid); if (toy != null) break; }
                     hole = toy != null ? RectOf(toy.Rect) : RectOf(_screen.Backpack.Rect);
                     tapAt = hole;
+                    onTop = false;
                     _text.text = "Tap a toy in your backpack to see its stats.";
                     break;
                 }
                 case TutorialStep.ReadStats:
                     hole = RectOf((RectTransform)_screen.Detail.transform);
+                    pad = 0f; // the panel covers the info card: no bright strip of it around the edge
                     tapAt = RectOf((RectTransform)_screen.Detail.CloseButton.transform);
                     _text.text = "Each toy's damage, throw speed and crit are here. Tap ✕ to close.";
                     break;
@@ -393,7 +428,7 @@ namespace DoggoToss.Presentation
                     hole = RectOf((RectTransform)_run.StatsBar.transform);
                     tapAt = hole;
                     tapToGo = true;
-                    _text.text = "Your whole backpack adds up here: damage, speed, crit, anti-air. Tap to go on.";
+                    _text.text = "Your backpack adds up here: damage, speed, crit, anti-air. Tap to go on.";
                     break;
                 default: // PressBattle, PressBattle2
                     hole = RectOf((RectTransform)_run.BattleButton.transform);
@@ -401,16 +436,20 @@ namespace DoggoToss.Presentation
                     _text.text = _flow.Step == TutorialStep.PressBattle ? "All set? Press BATTLE!" : "Stronger toy, stronger throws. Press BATTLE!";
                     break;
             }
-            hole = Rect.MinMaxRect(hole.xMin - HolePad, hole.yMin - HolePad, hole.xMax + HolePad, hole.yMax + HolePad);
+            bool held = drag && Dragging;
+            if (held) hole = to; // M58: the frame waits where the toy goes, it does not chase the hand
+            hole = Rect.MinMaxRect(hole.xMin - pad, hole.yMin - pad, hole.xMax + pad, hole.yMax + pad);
             Hole = hole;
-            if (_drag == null) _drag = _screen.GetComponent<DragController>();
-            PlaceDim(hole, dimmed: _drag == null || !_drag.IsDragging);
+            PlaceDim(hole, dimmed: !Dragging);
             _catch.gameObject.SetActive(tapToGo);
             if (tapToGo) UiFactory.Place(_catch.rectTransform, hole.x, hole.y, hole.width, hole.height);
             PlaceFrame(hole);
-            if (drag) AnimateDrag(from, to);
-            else AnimateTap(tapAt);
-            PlaceBubble(hole);
+            if (held) { _paw.gameObject.SetActive(false); _ghost.gameObject.SetActive(false); } // the player's own hand is showing it
+            else if (drag) AnimateDrag(from, to);
+            else AnimateTap(tapAt, onTop);
+            // A held toy (and the bag's toys with it) is drawn over the tutorial: the drag steps talk from under the stash.
+            if (drag) PlaceBubble(Mathf.Min(RectOf(_screen.StashRow.Rect).yMax + 24f, _stage.rect.height - BubbleH - 20f));
+            else PlaceBubble(hole);
         }
 
         string Name(int card) => card >= 0 ? _run.Flow.Shop.Cards[card].Item.Name : "toy";
@@ -422,10 +461,11 @@ namespace DoggoToss.Presentation
             var c = dimmed ? Dim : new Color(0f, 0f, 0f, 0f); // a drag shows the toy over a clear field
             for (int i = 0; i < 4; i++) _dims[i].color = c;
             float top = Mathf.Max(0f, hole.yMin), bottom = Mathf.Min(s.y, hole.yMax);
-            UiFactory.Place(_dims[0].rectTransform, 0f, 0f, s.x, top);
-            UiFactory.Place(_dims[1].rectTransform, 0f, bottom, s.x, Mathf.Max(0f, s.y - bottom));
-            UiFactory.Place(_dims[2].rectTransform, 0f, top, Mathf.Max(0f, hole.xMin), bottom - top);
-            UiFactory.Place(_dims[3].rectTransform, hole.xMax, top, Mathf.Max(0f, s.x - hole.xMax), bottom - top);
+            float left = Mathf.Max(0f, hole.xMin), right = Mathf.Min(s.x, hole.xMax);
+            UiFactory.Place(_dims[0].rectTransform, -Bleed, -Bleed, s.x + 2f * Bleed, top + Bleed);
+            UiFactory.Place(_dims[1].rectTransform, -Bleed, bottom, s.x + 2f * Bleed, s.y - bottom + Bleed);
+            UiFactory.Place(_dims[2].rectTransform, -Bleed, top, left + Bleed, bottom - top);
+            UiFactory.Place(_dims[3].rectTransform, right, top, s.x - right + Bleed, bottom - top);
         }
 
         void PlaceFrame(Rect r)
@@ -446,14 +486,14 @@ namespace DoggoToss.Presentation
             _paw.localScale = new Vector3(scale, scale, 1f);
         }
 
-        /// <summary>The paw bobs and presses on the target's centre (1 s loop).</summary>
-        void AnimateTap(Rect target)
+        /// <summary>The paw bobs and presses on the target (1 s loop): on its top edge, so its name and ✕ stay readable, or its centre.</summary>
+        void AnimateTap(Rect target, bool onTop)
         {
             _ghost.gameObject.SetActive(false);
-            var c = target.center;
+            var c = onTop ? new Vector2(target.center.x, target.yMin + 8f) : target.center;
             if (Juice.ReduceMotion) { PawAt(c); return; }
             float t = Mathf.Repeat(Time.unscaledTime, 1f);
-            float lift = t < 0.5f ? Mathf.Lerp(34f, 0f, Ease.OutCubic(t / 0.5f)) : Mathf.Lerp(0f, 34f, Ease.OutCubic((t - 0.5f) / 0.5f));
+            float lift = t < 0.5f ? Mathf.Lerp(PawLift, 0f, Ease.OutCubic(t / 0.5f)) : Mathf.Lerp(0f, PawLift, Ease.OutCubic((t - 0.5f) / 0.5f));
             float press = t > 0.42f && t < 0.62f ? 0.9f : 1f;
             PawAt(c - new Vector2(0f, lift), press);
         }
@@ -484,7 +524,7 @@ namespace DoggoToss.Presentation
         void PlaceBubble(Rect hole)
         {
             var s = _stage.rect.size;
-            float y = hole.center.y > s.y * 0.5f ? hole.yMin - BubbleH - PawH - 6f : hole.yMax + 24f;
+            float y = hole.center.y > s.y * 0.5f ? hole.yMin - BubbleH - PawH - PawLift - 6f : hole.yMax + 24f;
             PlaceBubble(Mathf.Clamp(y, 20f, s.y - BubbleH - 20f));
         }
 
@@ -496,7 +536,7 @@ namespace DoggoToss.Presentation
             var dogRt = (RectTransform)_bubble.Find("Doggo");
             UiFactory.Place(dogRt, 18f, (BubbleH - 112f) / 2f, 104f, 112f);
             float skipW = SkipButton.gameObject.activeSelf ? 150f : 0f;
-            UiFactory.Place((RectTransform)_text.transform, dog + 20f, 10f, w - dog - 20f - skipW - 24f, BubbleH - 20f);
+            UiFactory.Place((RectTransform)_text.transform, dog + 20f, 22f, w - dog - 20f - skipW - 32f, BubbleH - 44f); // inside the pill's painted rim
             if (SkipButton.gameObject.activeSelf)
                 UiFactory.Place((RectTransform)SkipButton.transform, w - skipW - 16f, (BubbleH - 64f) / 2f, skipW, 64f);
         }

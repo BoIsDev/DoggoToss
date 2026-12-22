@@ -163,9 +163,9 @@ namespace DoggoToss.Tests.PlayMode
             _drag.Cancel();
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.That(hv.localRotation, Is.EqualTo(Quaternion.identity));
-            Assert.That(hv.anchoredPosition, Is.EqualTo(heldAt));
+            Assert.That(Vector2.Distance(hv.anchoredPosition, heldAt), Is.LessThan(0.05f)); // units: the round trip through the transform rounds
             Assert.That(tv.localScale, Is.EqualTo(Vector3.one));
-            Assert.That(tv.anchoredPosition, Is.EqualTo(twinAt));
+            Assert.That(Vector2.Distance(tv.anchoredPosition, twinAt), Is.LessThan(0.05f));
         }
 
         [UnityTest]

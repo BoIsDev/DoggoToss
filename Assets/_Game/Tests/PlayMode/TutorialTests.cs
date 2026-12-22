@@ -171,6 +171,10 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             Assert.That(_screen.Run.Bag.Items.Any(i => i.Def == twin.Def && i.Level == 2), Is.True, "merged into level 2");
             Assert.That(T.Step, Is.EqualTo(TutorialStep.PressBattle2));
+            Assert.That(_screen.LevelUpShowing, Is.True);
+            Assert.That(T.Visible, Is.False, "M58: the merge's label shows on a clear screen first");
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.That(T.Visible, Is.True, "then the last hint");
             _run.BattleButton.onClick.Invoke();
             yield return null;
             yield return null;
@@ -201,6 +205,75 @@ namespace DoggoToss.Tests.PlayMode
             var bubble = T.Bubble;
             var b = new Rect(bubble.anchoredPosition.x, -bubble.anchoredPosition.y, bubble.sizeDelta.x, bubble.sizeDelta.y);
             Assert.That(b.Overlaps(hole), Is.False, "the bubble never covers the hole");
+        }
+
+        static Rect Box(RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+        }
+
+        void AssertInFront(string when) =>
+            Assert.That(T.transform.GetSiblingIndex(), Is.EqualTo(T.transform.parent.childCount - 1), when + ": nothing of the run is drawn over the tutorial");
+
+        [UnityTest]
+        public IEnumerator M58_StaysOverTheWaveBadgeAndTheStatsPanel()
+        {
+            yield return ClosePopup();
+            AssertInFront("buying"); // the wave popup's badge used to stay bright on the dim
+            _run.Shop.CardButton(T.TargetCard).onClick.Invoke();
+            yield return null;
+            yield return null;
+            DragTo(T.ToyUid, T.TargetSpot);
+            yield return null;
+            yield return null;
+            AssertInFront("after a drag");
+            _screen.GetComponent<DragController>().Tap(T.ToyUid);
+            yield return null;
+            yield return null;
+            Assert.That(T.Step, Is.EqualTo(TutorialStep.ReadStats));
+            AssertInFront("reading stats"); // the panel used to hide the paw
+            var close = Box((RectTransform)_screen.Detail.CloseButton.transform);
+            var paw = Box(T.Paw);
+            Assert.That(paw.center.x, Is.EqualTo(close.center.x).Within(close.width * 0.5f));
+            Assert.That(paw.yMin, Is.GreaterThan(close.center.y), "it points at the ✕ without covering it");
+        }
+
+        [UnityTest]
+        public IEnumerator M58_WhileDragging_TheHintIsClearOfTheToys_AndTheFrameMarksTheSpot()
+        {
+            yield return ClosePopup();
+            _run.Shop.CardButton(T.TargetCard).onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.5f);
+            var drag = _screen.GetComponent<DragController>();
+            var p = ScreenCenter(_screen.ViewOf(T.ToyUid).FirstTile);
+            var bubbleAt = T.Bubble.anchoredPosition;
+            drag.Begin(T.ToyUid, 0, p);
+            drag.Move(0, p + new Vector2(0f, 60f));
+            yield return null;
+            var hole = T.Hole;
+            drag.Move(0, p + new Vector2(80f, 160f));
+            yield return null;
+            Assert.That(T.Hole, Is.EqualTo(hole), "the frame marks the spot, it does not follow the hand");
+            Assert.That(T.Bubble.anchoredPosition, Is.EqualTo(bubbleAt), "the hint stays put");
+            Assert.That(T.Paw.gameObject.activeSelf, Is.False);
+            foreach (var i in _screen.Run.Bag.Items)
+                Assert.That(Box(T.Bubble).Overlaps(Box(_screen.ViewOf(i.Uid).Rect)), Is.False, i.Def.Id + " over the hint");
+            drag.Cancel();
+        }
+
+        [UnityTest]
+        public IEnumerator M58_TheDimCoversTheBandsOutsideTheSafeArea()
+        {
+            yield return ClosePopup();
+            var stage = Box((RectTransform)T.transform);
+            var top = Box((RectTransform)T.transform.Find("Dim0"));
+            var bottom = Box((RectTransform)T.transform.Find("Dim1"));
+            Assert.That(top.yMax, Is.GreaterThan(stage.yMax));
+            Assert.That(bottom.yMin, Is.LessThan(stage.yMin));
+            Assert.That(top.xMin, Is.LessThan(stage.xMin));
+            Assert.That(top.xMax, Is.GreaterThan(stage.xMax));
         }
 
         [UnityTest]

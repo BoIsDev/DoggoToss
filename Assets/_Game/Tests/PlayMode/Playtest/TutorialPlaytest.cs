@@ -11,7 +11,7 @@ namespace DoggoToss.Tests.PlayMode
 {
     /// <summary>
     /// M52 (user): a first launch played through the tutorial with real UI raycasts, a screenshot per step:
-    /// PLATFORM=PlayMode tools/run-tests.sh TutorialPlaytest → docs/superpowers/evidence/m52-tutorial/.
+    /// PLATFORM=PlayMode tools/run-tests.sh TutorialPlaytest → docs/superpowers/evidence/m58-tutorial/<size>/.
     /// Also checks that a touch outside the hole does nothing.
     /// </summary>
     [Explicit, Category("Playtest")]
@@ -40,6 +40,17 @@ namespace DoggoToss.Tests.PlayMode
             _bot.Screenshot(name);
         }
 
+        /// <summary>Holds the toy over a cell for a shot, then lets the drag be cancelled.</summary>
+        IEnumerator HoldShot(string name, int uid, Cell cell)
+        {
+            var drag = _screen.GetComponent<DragController>();
+            drag.Begin(uid, 0, Tile(uid));
+            drag.Move(0, FingerFor(cell));
+            yield return Shot(name, 0.25f);
+            drag.Cancel();
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+
         IEnumerator ClosePopup()
         {
             yield return null;
@@ -54,12 +65,13 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator PlayTheTutorial()
+        public IEnumerator PlayTheTutorial([Values("1080x1920", "1080x2400", "1536x2048")] string size)
         {
             SettingsTests.ClearPrefs(); // first launch
             SceneManager.LoadScene("Prepare");
             yield return null;
-            _bot = new UiBot(1080, 1920, "docs/superpowers/evidence/m52-tutorial");
+            var wh = size.Split('x');
+            _bot = new UiBot(int.Parse(wh[0]), int.Parse(wh[1]), "docs/superpowers/evidence/m58-tutorial/" + size);
             yield return null;
             yield return null;
             _boot = Object.FindFirstObjectByType<Bootstrap>();
@@ -89,12 +101,14 @@ namespace DoggoToss.Tests.PlayMode
             yield return Shot("2-drag-into-bag-a", 0.55f);
             yield return Shot("2-drag-into-bag-b", 0.6f);
             int toy = T.ToyUid;
+            yield return HoldShot("2-held-over-bag", toy, T.TargetSpot);
             yield return _bot.Drag(Tile(toy), FingerFor(T.TargetSpot));
             yield return null;
             Assert.That(Flow.Run.Bag.Get(toy), Is.Not.Null, "the toy sits in the bag");
             Assert.That(T.Step, Is.EqualTo(TutorialStep.OpenStats));
 
             // Turn 1 · stats of a toy, then the bag's totals.
+            yield return Shot("3-just-dropped", 0.05f);
             yield return Shot("3-tap-for-stats");
             _bot.Tap(Tile(toy));
             yield return null;
@@ -137,10 +151,12 @@ namespace DoggoToss.Tests.PlayMode
             yield return Shot("10-merge-a", 0.55f);
             yield return Shot("10-merge-b", 0.6f);
             Flow.Run.Bag.TryGetAnchor(T.TwinUid, out var twinAt);
+            yield return HoldShot("10-held-over-twin", T.ToyUid, twinAt);
             yield return _bot.Drag(Tile(T.ToyUid), FingerFor(twinAt));
             yield return null;
             yield return null;
             Assert.That(T.Step, Is.EqualTo(TutorialStep.PressBattle2));
+            yield return Shot("11-merged-label", 0.15f);
             yield return Shot("11-merged-press-battle", 0.8f);
             _bot.Tap(_bot.ScreenOf((RectTransform)_run.BattleButton.transform));
             yield return null;

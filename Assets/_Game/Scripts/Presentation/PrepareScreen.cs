@@ -221,7 +221,8 @@ namespace DoggoToss.Presentation
         {
             if (LevelUpText == null)
             {
-                LevelUpText = UiFactory.Text("LevelUp", ItemLayer, "", 42, TextAnchor.MiddleCenter, new Color32(0xFF, 0xE0, 0x4A, 0xFF));
+                LevelUpText = UiFactory.Text("LevelUp", LabelLayer, // M58: over the panel names, or a top-row merge hid it behind BACKPACK
+                    "", 42, TextAnchor.MiddleCenter, new Color32(0xFF, 0xE0, 0x4A, 0xFF));
                 LevelUpText.fontStyle = FontStyle.Bold;
                 LevelUpText.horizontalOverflow = HorizontalWrapMode.Overflow;
                 LevelUpText.raycastTarget = false;
@@ -237,6 +238,9 @@ namespace DoggoToss.Presentation
             _levelUpAge = 0f;
             PlaceLevelUp();
         }
+
+        /// <summary>A merge's "Lv N!" is still up.</summary>
+        public bool LevelUpShowing => LevelUpText != null && _levelUpAge < LevelUpLife;
 
         public static float LevelUpScale(float age)
         {
