@@ -26,6 +26,23 @@ namespace DoggoToss.Presentation
             rt.sizeDelta = new Vector2(w, h);
         }
 
+        /// <summary>
+        /// M59: the whole canvas in a stage child's top-left coordinates (x and y are zero or negative): full-screen art
+        /// covers the notch and home-indicator bands outside the safe-area stage too.
+        /// </summary>
+        public static Rect FullScreen(Transform stage, float width, float height)
+        {
+            var canvas = stage.GetComponentInParent<Canvas>();
+            if (canvas == null) return new Rect(0f, 0f, width, height);
+            var screen = (RectTransform)canvas.rootCanvas.transform;
+            var own = ((RectTransform)stage).rect;
+            var a = stage.InverseTransformPoint(screen.TransformPoint(new Vector3(screen.rect.xMin, screen.rect.yMax)));
+            var b = stage.InverseTransformPoint(screen.TransformPoint(new Vector3(screen.rect.xMax, screen.rect.yMin)));
+            float left = Mathf.Max(0f, own.xMin - a.x), top = Mathf.Max(0f, a.y - own.yMax);
+            float right = Mathf.Max(0f, b.x - own.xMax), bottom = Mathf.Max(0f, own.yMin - b.y);
+            return new Rect(-left, -top, width + left + right, height + top + bottom);
+        }
+
         public static void Stretch(RectTransform rt, float inset = 0f)
         {
             rt.anchorMin = Vector2.zero;

@@ -203,6 +203,25 @@ namespace DoggoToss.Presentation
         }
 
         /// <summary>
+        /// M59: a pill's icon and word as one group in the middle of its face (▶ PLAY), the word shrinking to keep off the
+        /// ends. Call it again when the word changes. <paramref name="mirrored"/>: the icon is flipped about its left edge (◀).
+        /// </summary>
+        public static void GroupPill(Text label, Image icon, int size, float iconPart, bool mirrored = false)
+        {
+            var pill = ((RectTransform)label.transform.parent).sizeDelta;
+            if (pill.x <= 0f || pill.y <= 0f) return;
+            float side = pill.y * iconPart, gap = side * 0.3f;
+            PillFont(label, size);
+            while (label.fontSize > 14 && side + gap + label.preferredWidth > pill.x * 0.84f) PillFont(label, label.fontSize - 2);
+            float x = (pill.x - side - gap - label.preferredWidth) / 2f;
+            UiFactory.Place(icon.rectTransform, mirrored ? x + side : x, (pill.y - 16f - side) / 2f, side, side); // 16: the pill's lip
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var lr = label.rectTransform;
+            lr.offsetMin = new Vector2(x + side + gap, lr.offsetMin.y);
+            lr.offsetMax = new Vector2(-x, lr.offsetMax.y);
+        }
+
+        /// <summary>
         /// Sets a pill label's size. Best fit (M34) caps the word at resizeTextMaxSize, so a big pill (Home PLAY,
         /// BATTLE) must raise the cap too, or its word renders at 38 and its preferredWidth-based centring is off.
         /// </summary>

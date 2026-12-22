@@ -54,8 +54,8 @@ namespace DoggoToss.Tests.Core
             Assert.That(f.ChooseKit(0), Is.True);
             Assert.That(f.KitPending, Is.False);
             Assert.That(f.KitIndex, Is.EqualTo(0));
-            Assert.That(BagIds(f), Is.EqualTo(new[] { "bone-boomerang", "water-balloon" }));
-            Assert.That(f.Run.Bag.TryGetAnchor(f.Run.Bag.Items.First(i => i.Def.Id == "water-balloon").Uid, out var at) && at.Equals(new Cell(0, 0)));
+            Assert.That(BagIds(f), Is.EqualTo(new[] { "frisbee", "water-balloon" }));
+            Assert.That(f.Run.Bag.TryGetAnchor(f.Run.Bag.Items.First(i => i.Def.Id == "water-balloon").Uid, out var at) && at.Equals(new Cell(2, 0)));
             Assert.That(f.Run.Stash.Get(0).Def.Id, Is.EqualTo("tennis-ball"));
             Assert.That(f.Run.Stash.Items.Count(), Is.EqualTo(1));
             Assert.That(f.Run.Coins, Is.EqualTo(18), "kits are free; start coins as the GD");
@@ -64,7 +64,7 @@ namespace DoggoToss.Tests.Core
             Assert.That(changes, Is.GreaterThan(0), "the screens hear about the new bag");
             Assert.That(f.CanStartBattle, Is.True);
             Assert.That(f.ChooseKit(1), Is.False, "once per run");
-            Assert.That(BagIds(f), Is.EqualTo(new[] { "bone-boomerang", "water-balloon" }));
+            Assert.That(BagIds(f), Is.EqualTo(new[] { "frisbee", "water-balloon" }));
         }
 
         [Test]

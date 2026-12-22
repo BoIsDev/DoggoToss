@@ -64,7 +64,7 @@ namespace DoggoToss.Presentation
                 _values[i].fontSize = Mathf.Clamp(Mathf.RoundToInt(h * 0.66f), 18, 40);
             }
             _fullSize = _values[0].fontSize;
-            for (int i = 0; i < 4; i++) Fit(i);
+            Fit(0);
         }
 
         int _fullSize = 40;
@@ -72,11 +72,15 @@ namespace DoggoToss.Presentation
         /// <summary>M27 (device check): on wide screens the bag — and this bar — is narrow; values shrink to stay in their slot.</summary>
         void Fit(int i)
         {
-            var t = _values[i];
-            float room = t.rectTransform.rect.width;
-            if (room <= 0f) return;
-            t.fontSize = _fullSize;
-            while (t.fontSize > 12 && t.preferredWidth > room) t.fontSize -= 2;
+            if (_values[i].rectTransform.rect.width <= 0f) return;
+            int size = _fullSize; // M59: one size for all four (a long 0.7/s alone looked like a lesser stat)
+            foreach (var t in _values)
+            {
+                t.fontSize = size;
+                while (t.fontSize > 12 && t.preferredWidth > t.rectTransform.rect.width) t.fontSize -= 2;
+                size = t.fontSize;
+            }
+            foreach (var t in _values) t.fontSize = size;
         }
 
         /// <summary>Tests: every value fits its slot.</summary>

@@ -14,6 +14,7 @@ namespace DoggoToss.Presentation
     public sealed class SettingsPanel : MonoBehaviour
     {
         static readonly Color Ink = new Color32(0x5A, 0x34, 0x18, 0xFF);
+        const float ToggleW = 112f, ToggleH = 54f;
         const float BoxW = 720f, RowH = 96f, ButtonH = PopupFrame.ButtonH, Edge = PopupFrame.Top;
         public const float RowHeight = RowH, EdgeBand = Edge;
 
@@ -157,9 +158,10 @@ namespace DoggoToss.Presentation
         }
 
         float _lw, _lh;
+        bool _overHome; // no LEVELS | TUTORIAL row: the body closes up (M59)
         /// <summary>Body height: shorter on the pause screen, where Replay tutorial is hidden.</summary>
         /// <summary>Body height hugging its rows: 5 rows (+ Replay tutorial while preparing) inside the wooden bands (M12c).</summary>
-        public float BodyHeight => PopupFrame.BodyHeight(20f + 5 * RowH + (BattleMode ? 0f : 14f + ButtonH * 0.9f) + 8f);
+        public float BodyHeight => PopupFrame.BodyHeight(20f + 5 * RowH + (BattleMode || _overHome ? 0f : 14f + ButtonH * 0.9f) + 8f);
 
         public void Layout(float width, float height)
         {
@@ -182,14 +184,16 @@ namespace DoggoToss.Presentation
             foreach (var (row, label, toggle, line) in _rows)
             {
                 UiFactory.Place(row, 0f, y, cw, RowH);
-                UiFactory.Place((RectTransform)row.Find("Icon"), 8f, 18f, 56f, 56f);
+                UiFactory.Place((RectTransform)row.Find("Icon"), 8f, 20f, 56f, 56f);
                 UiFactory.Place((RectTransform)label.transform, 84f, 0f, cw - 84f - 170f, RowH);
-                UiFactory.Place((RectTransform)toggle.transform, cw - 164f, 6f, 156f, RowH - 12f);
+                // M59: the switch is centred on its row and lines up with the others; the finger still gets the row's height.
+                UiFactory.Place((RectTransform)toggle.transform, cw - 8f - ToggleW, (RowH - ToggleH) / 2f, ToggleW, ToggleH);
+                toggle.image.raycastPadding = new Vector4(-28f, -12f, -8f, -12f);
                 UiFactory.Place(line.rectTransform, 8f, RowH - 2f, cw - 16f, 2f);
                 y += RowH;
             }
             UiFactory.Place(_languageRow, 0f, y, cw, RowH);
-            UiFactory.Place((RectTransform)_languageRow.Find("Icon"), 8f, 18f, 56f, 56f);
+            UiFactory.Place((RectTransform)_languageRow.Find("Icon"), 8f, 20f, 56f, 56f);
             UiFactory.Place((RectTransform)_languageRow.Find("Label"), 84f, 0f, cw - 300f, RowH);
             UiFactory.Place(_languageChip, cw - 210f, 16f, 202f, RowH - 32f);
             y += RowH + 14f;
@@ -215,6 +219,7 @@ namespace DoggoToss.Presentation
             ReplayTutorial.interactable = canReplayTutorial;
             _closed = closed;
             BattleMode = battle;
+            _overHome = overHome;
             CloseButton.gameObject.SetActive(!battle);
             ReplayTutorial.gameObject.SetActive(!battle); // the hints point at the Prepare screen: not on the pause screen
             LevelsButton.gameObject.SetActive(!battle && !overHome); // switching level mid-battle would throw the battle away

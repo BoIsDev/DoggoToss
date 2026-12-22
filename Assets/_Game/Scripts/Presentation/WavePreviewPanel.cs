@@ -191,7 +191,7 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)transform, x, y, w, h);
             UiFactory.Place((RectTransform)Badge.transform, 0f, 0f, _badgeW, LayoutMath.BadgeHeight - 6f);
             OnPlank((RectTransform)_badgeText.transform, LayoutMath.BadgeHeight - 6f);
-            UiFactory.Place(_badgeNew.rectTransform, _badgeW - 34f + 23f, -14f + 23f, 46f, 46f); // centre-pivoted (M55)
+            UiFactory.Place(_badgeNew.rectTransform, _badgeW - 40f + 23f, 23f, 46f, 46f); // centre-pivoted (M55); M59: inside the card, or it stuck out over the stats panel
             UiFactory.Place(_box, -x, -y, stageW, stageH);
             PlacePanel();
         }

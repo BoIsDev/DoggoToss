@@ -242,7 +242,7 @@ namespace DoggoToss.Presentation
             if (_flow == null || !_flow.KitPending) { KitPopup.Hide(); return; }
             var flow = _flow;
             int level = Boot != null ? Boot.Level : 1;
-            KitPopup.Show($"Level {level} · {Levels.Name(level)}", flow.Balance.StartKits, index =>
+            KitPopup.Show($"Level {level} · {Levels.Name(level)}", flow.Balance, index =>
             {
                 if (flow != _flow || !flow.ChooseKit(index)) return;
                 AudioPlayer.Play(Sfx.Buy);
@@ -410,7 +410,13 @@ namespace DoggoToss.Presentation
             // "▶ BATTLE" as one group centred on the pill's face (its lip is at the bottom), like Home's PLAY.
             ResultPanel.PillFont(_battleLabel, Mathf.RoundToInt(Mathf.Min(64f, l.BattleH * 0.42f)));
             _battleLabel.alignment = TextAnchor.MiddleLeft;
-            float iconS = l.BattleH * 0.46f, gapI = l.BattleH * 0.14f, textW = _battleLabel.preferredWidth;
+            float iconS = l.BattleH * 0.46f, gapI = l.BattleH * 0.14f;
+            while (_battleLabel.fontSize > 20 && iconS + gapI + _battleLabel.preferredWidth > l.BattleW * 0.8f)
+            {
+                ResultPanel.PillFont(_battleLabel, _battleLabel.fontSize - 2); // M59: clear of the pill's ends on tablets
+                iconS *= 0.97f; gapI *= 0.97f;
+            }
+            float textW = _battleLabel.preferredWidth;
             float start = (l.BattleW - (iconS + gapI + textW)) / 2f, face = l.BattleH * 0.06f;
             UiFactory.Place((RectTransform)BattleButton.transform.Find("PlayIcon"), start, (l.BattleH - iconS) / 2f - face, iconS, iconS);
             var bl = (RectTransform)_battleLabel.transform;

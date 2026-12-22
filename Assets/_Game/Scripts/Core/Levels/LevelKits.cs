@@ -18,15 +18,15 @@ namespace DoggoToss.Core
 
         static readonly Cell C10 = new Cell(1, 0);
 
-        // Picked with KitTuning (BuyerBot, 32 seeds): each kit close to the level's Classic; anti-air is bought, not given,
-        // except on the last level.
+        // Each kit close to the level's Classic. M59: L2 and L4 picked with KitBalance (BuyerBot, 500 seeds):
+        // L2 78 / 76 / Classic 85%, L4 52 / 55 / Classic 52%.
         static readonly StartKit[][] Kits =
         {
             null,
             new[]
             {
-                Kit("splash-start", "Splash Start", "Balloons slow, the boomerang mops up", "water-balloon", C00, "bone-boomerang", C10, "tennis-ball"),
-                Kit("double-trouble", "Double Trouble", "Two hard hitters: shop for the bats", "bone-boomerang", C00, "fish-toy", C20, "tennis-ball"),
+                Kit("splash-start", "Splash Start", "Balloons slow, the frisbee sails through", "frisbee", C00, "water-balloon", C20, "tennis-ball"), // M59: was balloon + boomerang (91%)
+                Kit("muddy-paws", "Muddy Paws", "Mud weakens them, the boomerang mops up", "bone-boomerang", C00, "mud-ball", C20, "tennis-ball"),
                 Classic(),
             },
             new[]
@@ -37,8 +37,8 @@ namespace DoggoToss.Core
             },
             new[]
             {
-                Kit("push-back", "Push Back", "The chicken shoves, the boomerang mops up", "bone-boomerang", C00, "rubber-chicken", C20, "tennis-ball"), // M53: was balloon + fish (46%)
-                Kit("big-bite", "Big Bite", "Boomerang and fish bite through slime", "bone-boomerang", C00, "fish-toy", C20, "tennis-ball"), // M53: was boomerang + treat jar (44%)
+                Kit("push-back", "Push Back", "Bananas trip them, the chicken shoves", "banana-peel", C00, "rubber-chicken", C20, "tennis-ball"), // M59: was boomerang + chicken (77%)
+                Kit("slow-steady", "Slow & Steady", "Balloons slow, the boomerang mops up", "bone-boomerang", C00, "water-balloon", C20, "tennis-ball"), // M59: was boomerang + fish (37%)
                 Classic(),
             },
             new[]

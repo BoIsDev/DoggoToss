@@ -160,8 +160,12 @@ namespace DoggoToss.Presentation
                 _slotW = slot - LayoutMath.Spacing;
                 _iconH = card - chipH - 8f;
                 _iconW = Mathf.Min(_slotW, _iconH);
-                float cw = Mathf.Min(slot * 0.62f, chipH * 2.6f);
-                UiSkin.PlaceChip(_chips[i], (slot - LayoutMath.Spacing - cw) / 2f + chipH * 0.3f, card - chipH, cw, chipH);
+                // M59: narrow cards (tablets) keep room for two digits beside the coin, and the chip stays on its card.
+                float cw = Mathf.Min(Mathf.Max(slot * 0.62f, Mathf.Min(chipH * 2.4f, _slotW - chipH * 0.15f)), chipH * 2.6f);
+                UiSkin.PlaceChip(_chips[i], Mathf.Min((_slotW - cw) / 2f + chipH * 0.3f, _slotW - cw), card - chipH, cw, chipH);
+                var sold = _sold[i].GetComponentInChildren<Text>(true); // one word on one line
+                sold.horizontalOverflow = HorizontalWrapMode.Overflow;
+                sold.fontSize = Mathf.Clamp(Mathf.FloorToInt(_slotW / 2.9f), 12, 34);
                 _names[i].fontSize = Mathf.Clamp(Mathf.RoundToInt(card * 0.15f), 14, 28);
                 var nr = (RectTransform)_names[i].transform;
                 nr.anchorMin = nr.anchorMax = new Vector2(0f, 1f); // the button label was stretched: pin it to the card's top

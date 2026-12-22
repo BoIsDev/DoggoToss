@@ -80,7 +80,7 @@ namespace DoggoToss.Presentation
         /// <summary>The area of a coin's three stars (tests).</summary>
         public RectTransform StarsRect(int level) => NodeOf(level).Stars[1].rectTransform;
         float _artTop, _artH, _artLeft, _artW;
-        Image _sky;
+        Image _sky, _ground;
         readonly Image[] _sides = new Image[2];
 
         /// <summary>The dirt's centre (fraction of the art's width) at each height (fraction of its height, 0.26..0.71 step 0.03), measured on map-trail.png.</summary>
@@ -125,12 +125,15 @@ namespace DoggoToss.Presentation
             p._bg.sprite = KitArt.Popup("map-trail");
             p._sky = UiFactory.Image("Sky", root, new Color32(0x6E, 0xC1, 0xEB, 0xFF)); // above the art on wide screens
             p._sky.transform.SetSiblingIndex(0);
+            p._ground = UiFactory.Image("Ground", root, new Color32(0x7B, 0xA4, 0x55, 0xFF)); // M59: under the art, down to the screen's edge
+            p._ground.raycastTarget = false;
+            p._ground.transform.SetSiblingIndex(0);
             for (int i = 0; i < 2; i++) // mirrored copies either side when the art is narrower than the screen
             {
                 p._sides[i] = UiFactory.Image("Side" + i, root, Color.white);
                 p._sides[i].sprite = p._bg.sprite;
                 p._sides[i].raycastTarget = false;
-                p._sides[i].transform.SetSiblingIndex(1);
+                p._sides[i].transform.SetSiblingIndex(2);
             }
             var halos = new Image[PerPage]; // every halo under every node (a glow never covers a neighbour)
             for (int i = 0; i < halos.Length; i++) halos[i] = Art(root, "Halo" + (i + 1), "map-halo");
@@ -272,7 +275,8 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_root, 0f, 0f, width, height);
             var ts = _bg.sprite;
             float aspect = ts != null ? ts.rect.width / ts.rect.height : 0.5625f;
-            float bw = Mathf.Max(width, height * aspect), bh = bw / aspect, bx = (width - bw) / 2f;
+            var full = UiFactory.FullScreen(transform.parent, width, height); // M59: the art covers the notch bands too
+            float bw = Mathf.Max(full.width, full.height * aspect), bh = bw / aspect, bx = full.center.x - bw / 2f;
             float m = LayoutMath.Margin;
             float back = Mathf.Min(130f, width * 0.13f);
             UiFactory.Place((RectTransform)CloseX.transform, m, m, back, back);
@@ -302,20 +306,25 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_twist.rectTransform, 60f, tagH * 0.6f, dw - 120f, dh * 0.22f);
             _twist.alignment = TextAnchor.MiddleCenter;
             UiFactory.Place((RectTransform)PlayButton.transform, (dw - playW) / 2f, dh - 46f - playH, playW, playH);
-            UiFactory.Place(_playIcon.rectTransform, playW * 0.14f, playH * 0.2f, playH * 0.6f, playH * 0.6f);
-            ((RectTransform)_playLabel.transform).offsetMin = new Vector2(playH * 0.45f, ((RectTransform)_playLabel.transform).offsetMin.y);
+            ResultPanel.GroupPill(_playLabel, _playIcon, 38, 0.56f);
 
             // M31: the coins always sit on their spots of the path art. The art covers the screen (cover-fit, top-aligned) when the
             // stretch of path from coin 5 to coin 1 fits between the title and the panel; on wide screens it is scaled down to fit
             // that stretch, with mirrored copies on the sides and sky above.
             // lo: coin 1's centre, low enough that its stars clear the panel's name tag (M47 review: they were cut on iPad).
             float hi = m + ph + 60f, lo = height - m - dh - 190f, span = Spots[0].y - Spots[Spots.Length - 1].y;
-            float by = Mathf.Min(0f, lo - Spots[0].y * bh);
+            if (lo + (1f - Spots[0].y) * bh < full.yMax) // coin 1 sits at lo: the art below it must still reach the edge
+            {
+                bh = (full.yMax - lo) / (1f - Spots[0].y);
+                bw = bh * aspect;
+                bx = full.center.x - bw / 2f;
+            }
+            float by = Mathf.Min(full.y, lo - Spots[0].y * bh);
             if (by + Spots[Spots.Length - 1].y * bh < hi)
             {
                 bh = Mathf.Max(1f, (lo - hi) / span);
                 bw = bh * aspect;
-                bx = (width - bw) / 2f;
+                bx = full.center.x - bw / 2f;
                 by = hi - Spots[Spots.Length - 1].y * bh;
             }
             UiFactory.Place(_bg.rectTransform, bx, by, bw, bh);
@@ -325,9 +334,10 @@ namespace DoggoToss.Presentation
                 _sides[i].rectTransform.pivot = new Vector2(0.5f, 1f);
                 _sides[i].rectTransform.anchoredPosition += new Vector2(bw / 2f, 0f);
                 _sides[i].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-                _sides[i].gameObject.SetActive(bw < width);
+                _sides[i].gameObject.SetActive(bw < full.width);
             }
-            UiFactory.Place(_sky.rectTransform, 0f, 0f, width, Mathf.Max(0f, by + 4f));
+            UiFactory.Place(_sky.rectTransform, full.x, full.y, full.width, Mathf.Max(0f, by - full.y + 4f));
+            UiFactory.Place(_ground.rectTransform, full.x, by + bh - 4f, full.width, Mathf.Max(0f, full.yMax - by - bh + 4f));
             _artTop = by; _artH = bh; _artLeft = bx; _artW = bw;
             float gap = float.MaxValue;
             for (int i = 1; i < Spots.Length; i++) gap = Mathf.Min(gap, (Spots[i - 1].y - Spots[i].y) * bh);
@@ -608,6 +618,7 @@ namespace DoggoToss.Presentation
             _tagText.text = $"LEVEL {level}: {Levels.Name(level).ToUpperInvariant()}";
             _twist.text = Levels.Twist(level);
             _playLabel.text = IsCurrentLevel(level) && _continuing ? "CONTINUE" : "PLAY";
+            ResultPanel.GroupPill(_playLabel, _playIcon, 38, 0.56f);
         }
 
         bool IsCurrentLevel(int level) => level <= _boot().Settings.UnlockedLevel && level == CurrentLevel(_boot());

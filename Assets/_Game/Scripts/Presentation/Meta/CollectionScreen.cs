@@ -60,6 +60,7 @@ namespace DoggoToss.Presentation
         public string DetailName => _dName.text;
         public string DetailText => _dText.text;
         public string DetailStats => _dStats.text;
+        public Text DetailStatsText => _dStats;
         public RectTransform DetailRect => _detail;
         /// <summary>The board's cream inset and the detail panel's inner frame (cards and the picture stay inside).</summary>
         public RectTransform BoardInnerRect => _inner;
@@ -129,7 +130,7 @@ namespace DoggoToss.Presentation
             if (sp != null) UiSkin.Sliced(c._statsPill, sp, 34f);
             c._dStats = Bold(c._detail, "Stats", 25, Ink);
             c._dStats.alignment = TextAnchor.MiddleLeft;
-            c._dStats.horizontalOverflow = HorizontalWrapMode.Wrap;
+            c._dStats.horizontalOverflow = HorizontalWrapMode.Overflow; // one line: FitStats shrinks it (M59)
             c._detailTag = UiFactory.Image("Tag", c._detail, new Color32(0xF6, 0xE7, 0xC8, 0xFF)); // "MONSTER DETAIL" on the top edge
             if (sp != null) UiSkin.Sliced(c._detailTag, sp, 34f);
             c._detailTagText = Bold(c._detailTag.transform, "Text", 28, Ink);
@@ -168,6 +169,8 @@ namespace DoggoToss.Presentation
             128f / 176f * Mathf.Min(BoardEdge, 0.5f * boardWidth);
 
         const float BoardEdge = 150f;
+        /// <summary>From the cards' bottom to the board's: the wooden band, its stitched seam and a little cream (M59: the last row stood on the seam).</summary>
+        const float BoardFoot = 144f;
 
         static void Outlined(Text t, float d)
         {
@@ -225,8 +228,9 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)transform, 0f, 0f, width, height);
             var ms = _bg.sprite;
             float aspect = ms != null ? ms.rect.width / ms.rect.height : 0.5625f;
-            float bw = Mathf.Max(width, height * aspect), bh = bw / aspect;
-            UiFactory.Place(_bg.rectTransform, (width - bw) / 2f, 0f, bw, bh);
+            var full = UiFactory.FullScreen(transform.parent, width, height); // M59: over the notch bands too
+            float bw = Mathf.Max(full.width, full.height * aspect), bh = bw / aspect;
+            UiFactory.Place(_bg.rectTransform, full.center.x - bw / 2f, full.y, bw, bh);
 
             float m = LayoutMath.Margin;
             // M32 (review): the LEVEL SELECT plaque, one back button (the pill), the grid centred and the board hugging it; the
@@ -236,8 +240,8 @@ namespace DoggoToss.Presentation
             WavePreviewPanel.OnPlank(_title.rectTransform, ph);
             _title.fontSize = Mathf.RoundToInt(ph * 0.26f);
             while (_title.fontSize > 14 && _title.preferredWidth > pw * 0.78f) _title.fontSize -= 2;
-            float pk = ph * 0.95f, pkw = pk * 337f / 430f; // the Shiba sits on the plaque's right end
-            UiFactory.Place(_peek.rectTransform, Mathf.Min(width - m - pkw, (width + pw) / 2f - pkw * 0.75f), m + ph * 0.62f - pk, pkw, pk);
+            float pk = Mathf.Min(ph * 0.95f, m + ph * 0.62f - 4f), pkw = pk * 337f / 430f; // the Shiba sits on the plaque's right end
+            UiFactory.Place(_peek.rectTransform, Mathf.Min(width - m - pkw, (width + pw) / 2f - pkw * 0.45f), m + ph * 0.62f - pk, pkw, pk);
 
             float btnH = Mathf.Min(100f, height * 0.06f), buttonsY = height - m - btnH;
             float boardTop = m + ph + 4f, ix = m + 60f, iw = width - 2 * m - 120f, iy = boardTop + 70f;
@@ -256,7 +260,7 @@ namespace DoggoToss.Presentation
             PlaceFill();
 
             float gap = 18f, dhMin = Mathf.Min(300f, height * 0.16f);
-            float gridRoom = Mathf.Max(0f, buttonsY - 18f - dhMin - 30f - 100f - y); // above the panel and the board's bottom band
+            float gridRoom = Mathf.Max(0f, buttonsY - 18f - dhMin - 30f - BoardFoot - y); // above the panel and the board's bottom band
             // 3 columns (the mockup) unless 4 give clearly bigger cards (wide screens such as an iPad).
             Columns = 3;
             float best = 0f;
@@ -271,10 +275,10 @@ namespace DoggoToss.Presentation
             float card = Mathf.Max(0f, Mathf.Min((iw - (Columns - 1) * gap) / Columns, (gridRoom - (rows - 1) * gap) / (rows * 1.05f)));
             float cardH = card * 1.05f, gridW = Columns * card + (Columns - 1) * gap, x0 = ix + (iw - gridW) / 2f;
             float gridBottom = y + rows * cardH + (rows - 1) * gap;
-            float boardBottom = gridBottom + 100f, detailY = boardBottom + 30f;
+            float boardBottom = gridBottom + BoardFoot, detailY = boardBottom + 30f;
             float dh = Mathf.Max(0f, Mathf.Min(420f, buttonsY - 18f - detailY));
             UiFactory.Place(_board.rectTransform, m, boardTop, width - 2 * m, boardBottom - boardTop);
-            UiFactory.Place(_inner, ix, iy, iw, Mathf.Max(0f, boardBottom - 100f - iy));
+            UiFactory.Place(_inner, ix, iy, iw, Mathf.Max(0f, boardBottom - BoardFoot - iy));
             for (int i = 0; i < _cards.Count; i++)
             {
                 int r = i / Columns, c = i % Columns;
@@ -295,7 +299,7 @@ namespace DoggoToss.Presentation
             float pillW = (dw - 30f) / 2f;
             UiFactory.Place((RectTransform)BackPill.transform, m, buttonsY, pillW, btnH);
             UiFactory.Place((RectTransform)MainMenuButton.transform, m + pillW + 30f, buttonsY, pillW, btnH);
-            UiFactory.Place(_backIcon.rectTransform, pillW * 0.12f, btnH * 0.22f, btnH * 0.56f, btnH * 0.56f);
+            ResultPanel.GroupPill(_backLabel, _backIcon, 38, 0.52f, mirrored: true); // M59: the flipped arrow hung on the pill's edge
             const float frame = 50f; // col-detail's wooden border + its inner line
             UiFactory.Place(_detailInner, frame, frame, Mathf.Max(0f, dw - 2 * frame), Mathf.Max(0f, dh - 2 * frame));
             float ip = frame + 8f, icon = Mathf.Max(0f, dh - 2 * ip);
@@ -309,9 +313,20 @@ namespace DoggoToss.Presentation
             // Sizes follow the panel (short screens shrink it): name, two lines of text, one line of stats.
             _dName.fontSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.32f * 0.78f, 12f, 42f));
             _dText.fontSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.4f / 2.7f, 10f, 27f));
-            _dStats.fontSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.24f * 0.72f, 10f, 25f));
+            _statsSize = Mathf.RoundToInt(Mathf.Clamp(th * 0.24f * 0.72f, 10f, 25f));
+            FitStats();
             FitNames();
             PlaceSelection();
+        }
+
+        int _statsSize = 25;
+
+        /// <summary>M59: an armoured enemy's longer line shrinks to stay on one row of its tag.</summary>
+        void FitStats()
+        {
+            float room = _dStats.rectTransform.sizeDelta.x;
+            _dStats.fontSize = _statsSize;
+            while (room > 0f && _dStats.fontSize > 8 && _dStats.preferredWidth > room) _dStats.fontSize -= 1;
         }
 
         /// <summary>The gold frame sits over the selected card (a little bigger) and above every other card.</summary>
@@ -406,6 +421,7 @@ namespace DoggoToss.Presentation
             var inv = System.Globalization.CultureInfo.InvariantCulture; // "x1.3" on every phone, not "x1,3" (review M24)
             string hp = e.FixedHp > 0 ? e.FixedHp.ToString(inv) : "x" + e.HpFactor.ToString("0.##", inv);
             _dStats.text = $"HP: {hp} | SPEED: x{e.SpeedFactor.ToString("0.##", inv)}" + (e.Armor > 0 ? $" | ARMOR: {e.Armor}" : "") + $" | DMG: {e.LeakDamage}";
+            FitStats();
         }
     }
 }

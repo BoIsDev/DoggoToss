@@ -127,8 +127,9 @@ namespace DoggoToss.Presentation
             // The meadow covers the screen whatever its shape (it keeps its aspect and overflows the short side).
             var ms = _bg.sprite;
             float aspect = ms != null ? ms.rect.width / ms.rect.height : 0.5625f;
-            float bw = Mathf.Max(width, height * aspect), bh = bw / aspect;
-            UiFactory.Place(_bg.rectTransform, (width - bw) / 2f, 0f, bw, bh); // top-aligned: the sky shows behind the logo
+            var full = UiFactory.FullScreen(transform.parent, width, height); // M59: over the notch bands too
+            float bw = Mathf.Max(full.width, full.height * aspect), bh = bw / aspect;
+            UiFactory.Place(_bg.rectTransform, full.center.x - bw / 2f, full.y, bw, bh); // top-aligned: the sky shows behind the logo
 
             float m = LayoutMath.Margin;
 
@@ -143,8 +144,6 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_shibaRt, (width - sw) / 2f, playY - 24f - sh, sw, sh);
             _shibaRt.anchoredPosition = new Vector2(width / 2f, -(playY - 24f)); // pivot at the feet (bob)
             UiFactory.Place((RectTransform)PlayButton.transform, (width - bigW) / 2f, playY, bigW, bigH);
-            UiFactory.Place(_playIcon.rectTransform, bigW * 0.12f, bigH * 0.2f, bigH * 0.6f, bigH * 0.6f);
-            ((RectTransform)_play.transform).offsetMin = new Vector2(bigH * 0.5f, ((RectTransform)_play.transform).offsetMin.y);
             float rw = bigW * 0.9f, rh = Mathf.Min(100f, bigH * 0.74f);
             UiFactory.Place(_ribbon.rectTransform, (width - rw) / 2f, playY + bigH + 18f, rw, rh); // user: a little below PLAY, not glued to it
             UiFactory.Stretch(_level.rectTransform);
@@ -193,13 +192,11 @@ namespace DoggoToss.Presentation
         /// <summary>CONTINUE and "LEVEL n · WAVE w" are longer than PLAY / LEVEL n: they shrink to stay off the ▶ and on the ribbon.</summary>
         void FitLabels()
         {
-            foreach (var t in new[] { _play, _level })
-            {
-                var r = t.rectTransform.rect;
-                if (r.width <= 0f) continue;
-                t.fontSize = t == _play ? 72 : _levelSize; // start from full size each time (a shrunk WAVE label must not stick)
-                while (t.fontSize > 14 && t.preferredWidth > r.width) t.fontSize -= 2;
-            }
+            ResultPanel.GroupPill(_play, _playIcon, 72, 0.6f);
+            var r = _level.rectTransform.rect;
+            if (r.width <= 0f) return;
+            _level.fontSize = _levelSize; // start from full size each time (a shrunk WAVE label must not stick)
+            while (_level.fontSize > 14 && _level.preferredWidth > r.width) _level.fontSize -= 2;
         }
 
         void Update()

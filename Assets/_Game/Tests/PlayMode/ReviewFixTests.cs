@@ -245,7 +245,10 @@ namespace DoggoToss.Tests.PlayMode
             yield return null;
             var t = _run.BattleButton.GetComponentInChildren<Text>();
             Canvas.ForceUpdateCanvases();
-            Assert.That(t.fontSize, Is.GreaterThan(38), "BATTLE is a big pill");
+            // M59: a narrow pill (a landscape window, a tablet) shrinks the word, but only until ▶ BATTLE fits its face.
+            float pill = ((RectTransform)_run.BattleButton.transform).sizeDelta.x;
+            Assert.That(t.fontSize > 38 || t.preferredWidth > pill * 0.45f, "BATTLE is big for its pill: " + t.fontSize);
+            Assert.That(t.preferredWidth, Is.LessThan(pill * 0.8f), "BATTLE stays on its pill");
             Assert.That(t.resizeTextMaxSize, Is.GreaterThanOrEqualTo(t.fontSize), "best fit may not cap it below its size");
             Assert.That(t.resizeTextForBestFit, Is.False, "drawn at its size: best fit had shrunk BATTLE to 14");
             var play = _run.Home.PlayButton.GetComponentInChildren<Text>();

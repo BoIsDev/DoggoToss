@@ -118,9 +118,9 @@ namespace DoggoToss.Presentation
             {
                 UiFactory.Place((RectTransform)_cards[i].transform, side, y, rw, RowH);
                 float x = pad, iy = (RowH - big) / 2f;
-                UiFactory.Place(_icons[i][0].rectTransform, x, iy, big, big);
+                PlaceIcon(i, 0, x, iy, big, small);
                 x += big + 6f;
-                UiFactory.Place(_icons[i][1].rectTransform, x, iy, big, big);
+                PlaceIcon(i, 1, x, iy, big, small);
                 x += big;
                 UiFactory.Place(_plus[i].rectTransform, x, (RowH - big) / 2f, plusW, big);
                 x += plusW;
@@ -136,9 +136,19 @@ namespace DoggoToss.Presentation
             UiFactory.Place(_hint.rectTransform, side, by, rw, PopupFrame.ButtonH);
         }
 
-        /// <summary>Shows the kits of a level; <paramref name="chosen"/> gets the tapped kit's index (once).</summary>
-        public void Show(string line, IReadOnlyList<StartKit> kits, Action<int> chosen)
+        readonly bool[,] _single = new bool[Cards, 3];
+
+        /// <summary>A bag toy in its slot. M59: a one-cell toy is drawn like the stash one, or the ball dwarfed the boomerang.</summary>
+        void PlaceIcon(int card, int item, float x, float y, float slot, float small)
         {
+            float s = _single[card, item] ? small : slot * 0.88f; // a two-cell toy fills its slot: air before the +
+            UiFactory.Place(_icons[card][item].rectTransform, x + (slot - s) / 2f, y + (slot - s) / 2f, s, s);
+        }
+
+        /// <summary>Shows the kits of a level; <paramref name="chosen"/> gets the tapped kit's index (once).</summary>
+        public void Show(string line, BalanceDef balance, Action<int> chosen)
+        {
+            var kits = balance.StartKits;
             _chosen = chosen;
             _line.text = line;
             for (int i = 0; i < Cards; i++)
@@ -155,6 +165,7 @@ namespace DoggoToss.Presentation
                     var sprite = id != null ? KitArt.Item(id, 1) : null;
                     _icons[i][j].sprite = sprite;
                     _icons[i][j].enabled = sprite != null;
+                    _single[i, j] = id != null && balance.Item(id).Footprint.Cells.Count == 1;
                 }
                 _plus[i].enabled = kit.Stash.Count > 0;
             }
