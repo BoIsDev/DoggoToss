@@ -78,6 +78,10 @@ namespace DoggoToss.Presentation
             PopIn.Play(_panel, GetComponent<Image>(), 0.55f); // M35: springs in
         }
 
-        public void Hide() => gameObject.SetActive(false);
+        public void Hide()
+        {
+            if (gameObject.activeSelf) PopOut.Play((RectTransform)transform, _panel, 0.55f); // M56: shrinks away
+            gameObject.SetActive(false);
+        }
     }
 }

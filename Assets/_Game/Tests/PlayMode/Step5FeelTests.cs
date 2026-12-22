@@ -91,6 +91,26 @@ namespace DoggoToss.Tests.PlayMode
             Juice.ReduceMotion = false;
         }
 
+        [UnityTest]
+        public IEnumerator M56_QuitAndResult_ShrinkAway_ButCloseAtOnce()
+        {
+            yield return null;
+            _run.QuitPopup.Show();
+            yield return new WaitForSecondsRealtime(0.4f);
+            _run.QuitPopup.Hide();
+            Assert.That(_run.QuitPopup.gameObject.activeSelf, Is.False);
+            Assert.That(_run.QuitPopup.transform.parent.Find(_run.QuitPopup.name + "Closing"), Is.Not.Null, "Quit shrinks away");
+
+            _run.Result.Show(new ResultInfo { Won = true, Title = "Victory", Wave = 5, WaveCount = 5, Stars = 3, Coins = 40, Kills = 30 });
+            yield return new WaitForSecondsRealtime(0.4f);
+            _run.Result.Hide();
+            Assert.That(_run.Result.gameObject.activeSelf, Is.False);
+            var ghost = _run.Result.transform.parent.Find(_run.Result.name + "Closing");
+            Assert.That(ghost, Is.Not.Null, "Victory shrinks away");
+            yield return new WaitForSecondsRealtime(0.35f);
+            Assert.That(ghost == null, Is.True, "and is gone");
+        }
+
         Button StillButton()
         {
             var b = ResultPanel.PillButton(_run.BattleButton.transform.parent, "PressProbe", "TEST", "button-green", () => { }, out _);

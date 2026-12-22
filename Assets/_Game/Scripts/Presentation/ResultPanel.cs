@@ -515,6 +515,7 @@ namespace DoggoToss.Presentation
             FinishReveal(); // no chimes behind a hidden popup
             var tweens = GetComponentInParent<Tweener>();
             if (tweens != null) tweens.Complete(_panel);
+            PopOut.Play((RectTransform)transform, _panel, _dim.color.a); // M56: the popup shrinks away, the bag shows
             _panel.gameObject.SetActive(false);
             _dim.color = Color.clear;
             _dim.raycastTarget = false;
@@ -524,6 +525,12 @@ namespace DoggoToss.Presentation
         public void Hide()
         {
             if (_confetti != null) _confetti.Stop();
+            if (gameObject.activeSelf && _panel.gameObject.activeSelf)
+            {
+                var tweens = GetComponentInParent<Tweener>();
+                if (tweens != null) tweens.Complete(_panel);
+                PopOut.Play((RectTransform)transform, _panel, _dim.color.a, (RectTransform)PlayAgain.transform); // M56: shrinks away
+            }
             gameObject.SetActive(false);
         }
     }

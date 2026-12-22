@@ -156,6 +156,22 @@ namespace DoggoToss.Tests.PlayMode
                 run.Result.Show(new ResultInfo { Won = true, Title = "Victory!", Wave = 5, WaveCount = 5, Stars = 3, Coins = 46, Kills = 60, Leaks = 0 });
                 run.Result.FinishReveal();
                 yield return Record("2-victory-cannons", 3.2f);
+                run.Result.Hide();
+                yield return Record("3-victory-close", 0.35f);
+                run.Result.Show(new ResultInfo { Won = false, Title = "Defeat — reached wave 4", Wave = 4, WaveCount = 5, Coins = 12, Cause = "Boar got through" });
+                for (int i = 0; i < 20; i++) yield return null;
+                run.Result.Hide();
+                yield return Record("4-defeat-close", 0.35f);
+                run.QuitPopup.Show();
+                for (int i = 0; i < 15; i++) yield return null;
+                run.QuitPopup.Hide();
+                yield return Record("5-quit-close", 0.35f);
+                var boot = Object.FindFirstObjectByType<Bootstrap>();
+                boot.Settings.Unlock(2);
+                boot.PlayLevel(2);
+                for (int i = 0; i < 25; i++) yield return null;
+                run.KitPopup.Hide();
+                yield return Record("6-kit-close", 0.35f);
             }
             finally { Time.captureFramerate = 0; }
             _bot.SaveLog();

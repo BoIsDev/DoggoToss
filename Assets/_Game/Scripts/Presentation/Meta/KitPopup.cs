@@ -171,7 +171,11 @@ namespace DoggoToss.Presentation
             while (t.fontSize > 22 && t.preferredWidth > width - 4f) t.fontSize -= 1;
         }
 
-        public void Hide() => gameObject.SetActive(false);
+        public void Hide()
+        {
+            if (gameObject.activeSelf) PopOut.Play((RectTransform)transform, _panel, 0.55f); // M56: shrinks away
+            gameObject.SetActive(false);
+        }
 
         void Choose(int index)
         {

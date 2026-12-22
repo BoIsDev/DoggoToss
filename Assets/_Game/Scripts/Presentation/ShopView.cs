@@ -196,7 +196,9 @@ namespace DoggoToss.Presentation
         void PlaceIcon(int i)
         {
             if (_iconH <= 0f || _cardH <= 0f) return;
-            float band = _names[i].text.Length > 0 ? _names[i].fontSize + 8f : 0f;
+            // The name band ends at fontSize + 8 (2 down, fontSize + 6 tall): 4 more of air, or the shared edge rounds
+            // into an overlap in world space on some canvas scales (a portrait Mac player window).
+            float band = _names[i].text.Length > 0 ? _names[i].fontSize + 12f : 0f;
             // M49 (user): bigger toys (the GOOD VS row is gone), but never over the price: the icon stops just above the
             // chip and its coin, which rides 15% above the chip.
             // The toy is fitted (its own aspect) into the room between the name and the price, centred both ways:

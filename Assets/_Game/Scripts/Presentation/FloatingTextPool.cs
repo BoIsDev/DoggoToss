@@ -96,7 +96,7 @@ namespace DoggoToss.Presentation
 
         /// <summary>
         /// Where a label of size (w, h) wanted at <paramref name="at"/> overlaps no live label: the spot itself, then
-        /// a row up at a time (never into the HUD), then a row down, then a column either side.
+        /// a row up at a time (never into the HUD), then a row down, then a column either side, then those columns' rows.
         /// </summary>
         Vector2 ClearSpot(int self, Vector2 at, float w, float h)
         {
@@ -111,6 +111,18 @@ namespace DoggoToss.Presentation
                 c = Inside(c, w, h);
                 if (Free(self, c, w, h)) return c;
             }
+            // A narrow (portrait) field clamps the side columns back onto the middle one: try each column's rows too,
+            // nearest first, before giving up on a free spot.
+            for (int n = 1; n <= 3; n++)
+                for (int a = 1; a <= 4; a++)
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float side = (k & 1) == 0 ? 1f : -1f, row = k < 2 ? -a : a; // up first, like the plain rows
+                        var c = new Vector2(at.x + side * n * (w + Gap), at.y + row * step);
+                        if (row < 0f && c.y < MinTop + Rise + h / 2f) continue;
+                        c = Inside(c, w, h);
+                        if (Free(self, c, w, h)) return c;
+                    }
             return at;
         }
 
