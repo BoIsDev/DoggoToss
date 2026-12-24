@@ -18,7 +18,10 @@ namespace DoggoToss.Tests.Balance
     public class LevelSawtoothTuner
     {
         public const string TablePath = "Assets/_Game/Scripts/Core/Levels/LevelTable.cs";
-        const int Runs = 100, Steps = 7;
+        const int Steps = 7;
+        /// <summary>Runs per bisection step: TUNE_RUNS (default 100). M60: 100 runs swing ±10 points, so a retune of a few
+        /// levels uses 400 (±5).</summary>
+        static int Runs => int.TryParse(Environment.GetEnvironmentVariable("TUNE_RUNS"), out var r) && r > 0 ? r : 100;
         /// <summary>Levels simulated side by side (each has its own seeds and slot, so the result is the same as one by one).</summary>
         public static int Threads => Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2));
         const float Lo = 0.2f, Hi = 2.4f;

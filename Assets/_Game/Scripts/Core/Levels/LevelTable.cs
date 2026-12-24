@@ -6,6 +6,6 @@ namespace DoggoToss.Core
     /// </summary>
     public static class LevelTable
     {
-        public static readonly float[] HpScales = { 1.49f, 1.38f, 0.96f, 0.90f, 0.92f, 1.01f, 1.01f, 0.95f, 0.88f, 1.14f, 0.92f, 0.92f, 0.85f, 1.09f, 1.03f, 0.92f, 0.83f, 0.97f, 0.94f, 0.99f };
+        public static readonly float[] HpScales = { 1.49f, 1.38f, 0.96f, 0.90f, 0.92f, 1.01f, 0.99f, 0.95f, 0.88f, 1.14f, 0.94f, 0.92f, 0.87f, 1.07f, 1.09f, 0.92f, 0.85f, 0.97f, 0.94f, 0.99f };
     }
 }
