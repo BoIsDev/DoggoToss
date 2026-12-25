@@ -341,8 +341,8 @@ namespace DoggoToss.Presentation
             LevelMap.CurrentChosen += () => { if (Home.IsShown) PlayFromHome(); }; // carry on with the run, popup and all
             KitPopup = KitPopup.Create(stage); // under Home, settings and the quit question (they come to the front when shown)
             QuitPopup = QuitPopup.Create(stage);
-            Ads = FakeAds.Create(stage); // M37: stands in for the real rewarded-ad SDK until release
-            AdService.Current = Ads;
+            Ads = FakeAds.Create(stage); // M37: the stand-in ad — the Editor and tests
+            AdService.Current = AdsConfig.UseAdMob ? AdMobAds.Instance : (IAdService)Ads; // M61: real AdMob on phones
             Result.ReviveRequested += () =>
             {
                 if (_flow == null || !_flow.CanRevive) return;
