@@ -473,6 +473,9 @@ namespace DoggoToss.Presentation
         /// cleared!" and the coins flying home — before the dock slides in. Reduce Motion: no beat.
         /// </summary>
         public const float ClearHold = 0.7f;
+        /// <summary>M62: one long frame (a hitch on a slow phone) must not swallow a whole beat.</summary>
+        static float BeatDelta => Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+
         float _clearHoldLeft;
         bool _afterHold;
         public bool ClearHolding => _clearHoldLeft > 0f;
@@ -634,7 +637,7 @@ namespace DoggoToss.Presentation
         /// </summary>
         void PlaceThreatRow(PrepareLayout l, float width)
         {
-            float m = LayoutMath.Margin, pad = 22f, w = width - 2 * m - 2 * pad, h = LayoutMath.ThreatHeight;
+            float m = LayoutMath.Margin, pad = 22f, w = width - 2 * m - 2 * pad, h = LayoutMath.ThreatHeight - 10f; // M62: two full lines sat on the card's border
             if (_warnOn && ThreatText.text.Length > 0)
             {
                 float top = h * 0.4f;
@@ -759,10 +762,23 @@ namespace DoggoToss.Presentation
             _screen.Hud.Render(_flow.Run);
         }
 
+        /// <summary>
+        /// Android's back button arrives as Escape. M62: from any keyboard, not Keyboard.current: Android lists a dozen of them
+        /// and Back comes from "Virtual", which is only current after its first key, so the first Back after a launch was lost.
+        /// Reading them all each frame also catches a tap that goes down and up within one frame.
+        /// </summary>
+        static bool BackPressed()
+        {
+            bool pressed = false;
+            var devices = UnityEngine.InputSystem.InputSystem.devices;
+            for (int i = 0; i < devices.Count; i++)
+                if (devices[i] is UnityEngine.InputSystem.Keyboard kb) pressed |= kb.escapeKey.wasPressedThisFrame;
+            return pressed;
+        }
+
         void Update()
         {
-            var kb = UnityEngine.InputSystem.Keyboard.current; // Android's back button arrives as Escape
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) Back();
+            if (BackPressed()) Back();
             if (_flow != null && _flow.Phase == RunPhase.Prepare && !ClearHolding) // M35: the field's beat shows no shop chrome
             {
                 // The big preview is an overlay; the threat line under it would peek out at the left edge (M12b).
@@ -785,12 +801,12 @@ namespace DoggoToss.Presentation
             }
             if (_clearHoldLeft > 0f)
             {
-                _clearHoldLeft -= Time.unscaledDeltaTime;
+                _clearHoldLeft -= BeatDelta;
                 if (_clearHoldLeft <= 0f) EndHold(); // the beat ends on its own: coins keep flying, the preview waits for them
             }
             if (_resultDelay > 0f)
             {
-                _resultDelay -= Time.unscaledDeltaTime;
+                _resultDelay -= BeatDelta;
                 if (_resultDelay <= 0f)
                 {
                     bool defeat = _flow != null && _flow.Phase == RunPhase.Defeat;

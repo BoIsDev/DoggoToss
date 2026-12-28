@@ -280,10 +280,10 @@ namespace DoggoToss.Presentation
             float cw = w - 80f, y = 4f;
             if (_info.Won)
             {
-                float star = 112f;
+                const float star = 92f, starGap = 32f; // M62: the art fills its square now (blank sides shifted the row left)
                 for (int i = 0; i < 3; i++)
-                    UiFactory.Place(_stars[i].rectTransform, cw / 2f - star - 12f + i * (star + 12f), y + (i == 1 ? 0f : 14f) + star / 2f, star, star); // centre-pivoted
-                y += star + 22f;
+                    UiFactory.Place(_stars[i].rectTransform, cw / 2f + (i - 1) * (star + starGap), y + (i == 1 ? 0f : 14f) + star / 2f, star, star); // centre-pivoted
+                y += star + 42f;
                 UiFactory.Place(_wave.rectTransform, 0f, y, cw, 54f); y += 62f;
             }
             else

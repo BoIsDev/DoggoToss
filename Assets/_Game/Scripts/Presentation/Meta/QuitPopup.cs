@@ -34,7 +34,7 @@ namespace DoggoToss.Presentation
             var o = q._title.gameObject.AddComponent<Outline>();
             o.effectColor = Ink;
             o.effectDistance = new Vector2(3f, -3f);
-            q._line = UiFactory.Text("Line", q._panel, "Your run is saved. Come back soon!", 32, TextAnchor.MiddleCenter, Ink);
+            q._line = UiFactory.Text("Line", q._panel, "A run in progress ends here.\nYour stars and levels are saved.", 32, TextAnchor.MiddleCenter, Ink);
             q._line.fontStyle = FontStyle.Bold;
             q._line.horizontalOverflow = HorizontalWrapMode.Wrap;
             q.StayButton = ResultPanel.PillButton(q._panel, "Stay", "STAY", "button-green", q.Hide, out _);
@@ -64,6 +64,10 @@ namespace DoggoToss.Presentation
             float pw = ph * 534f / 233f;
             UiFactory.Place(_plaque.rectTransform, (w - pw) / 2f, 0f, pw, ph);
             WavePreviewPanel.OnPlank(_title.rectTransform, ph);
+            // M62: inside the plank's face, like the kit popup's title.
+            _title.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _title.fontSize = 48;
+            while (_title.fontSize > 24 && _title.preferredWidth > pw * 0.76f) _title.fontSize -= 1;
             UiFactory.Place(_line.rectTransform, 70f, lift + PopupFrame.Top + 12f, w - 140f, lineH);
             float side = PopupFrame.SideInset, gap = 24f, bw = (w - 2 * side - gap) / 2f, by = PopupFrame.ButtonY(lift, bh);
             UiFactory.Place((RectTransform)StayButton.transform, side, by, bw, PopupFrame.ButtonH);
