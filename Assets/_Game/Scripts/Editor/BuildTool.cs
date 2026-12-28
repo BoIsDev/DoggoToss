@@ -9,7 +9,8 @@ namespace DoggoToss.Editor
 {
     /// <summary>
     /// Batch builds into Builds/ (git-ignored):
-    /// Unity -batchmode -quit -projectPath . -executeMethod DoggoToss.Editor.BuildTool.AndroidDev
+    /// Unity -batchmode -quit -projectPath . -buildTarget Android -executeMethod DoggoToss.Editor.BuildTool.AndroidDev
+    /// (phones need -buildTarget Android / iOS: see <see cref="OnPhoneTarget"/>).
     /// AndroidDev = development + profiler (M5b device profiling); AndroidRelease; ExportIos = Xcode project;
     /// WindowsDev = Builds/Windows/DoggoToss.exe, MacDev = Builds/Mac/DoggoToss.app for playtesting on a desktop.
     /// </summary>
@@ -24,6 +25,28 @@ namespace DoggoToss.Editor
 
         public static void AndroidRelease() =>
             Build(BuildTarget.Android, $"{OutputDir}/Android/DoggoToss.apk", BuildOptions.None);
+
+        /// <summary>
+        /// Dev build for an Android emulator on a PC (x86_64): the phones' ARM64 build dies there with an illegal
+        /// instruction. The project's own setting stays ARM64.
+        /// </summary>
+        public static void AndroidEmulator()
+        {
+            _architecture = AndroidArchitecture.X86_64;
+            try
+            {
+                Build(BuildTarget.Android, $"{OutputDir}/Android/DoggoToss-emulator.apk", BuildOptions.Development, exit: false);
+            }
+            finally
+            {
+                _architecture = AndroidArchitecture.ARM64;
+                PlayerSettings.Android.targetArchitectures = _architecture;
+                AssetDatabase.SaveAssets();
+            }
+            if (Application.isBatchMode) EditorApplication.Exit(_lastResult == BuildResult.Succeeded ? 0 : 1);
+        }
+
+        static AndroidArchitecture _architecture = AndroidArchitecture.ARM64;
 
         /// <summary>Xcode project only: compiling/signing needs Xcode (M5b).</summary>
         public static void ExportIos() =>
@@ -69,9 +92,28 @@ namespace DoggoToss.Editor
 
         static BuildResult _lastResult;
 
+        /// <summary>
+        /// The AdMob plugin's step that writes the App ID into the manifest is compiled only while the phone platform is
+        /// already the active one. Without it the build succeeds and the app crashes on start ("Missing application ID").
+        /// </summary>
+        static bool OnPhoneTarget(BuildTarget target)
+        {
+            if (target != BuildTarget.Android && target != BuildTarget.iOS) return true;
+            if (EditorUserBuildSettings.activeBuildTarget == target) return true;
+            Debug.LogError($"[BuildTool] The active platform is {EditorUserBuildSettings.activeBuildTarget}: start Unity with -buildTarget {target} (or switch platform first), or AdMob's App ID is left out and the app crashes on start.");
+            return false;
+        }
+
         static void Build(BuildTarget target, string path, BuildOptions options, bool exit = true)
         {
+            if (!OnPhoneTarget(target))
+            {
+                _lastResult = BuildResult.Failed;
+                if (exit && Application.isBatchMode) EditorApplication.Exit(1);
+                return;
+            }
             BuildConfig.Apply();
+            PlayerSettings.Android.targetArchitectures = _architecture;
             AtlasBuilder.Build();
             Directory.CreateDirectory(Path.GetDirectoryName(path) ?? OutputDir);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
