@@ -11,6 +11,9 @@ namespace DoggoToss.Presentation
         bool IsReady { get; }
         bool Showing { get; }
         void ShowRewarded(string placement, Action<bool> done);
+        /// <summary>M63: the law here gives the player a way back to their ad choices (EEA, UK …): Settings shows the row.</summary>
+        bool PrivacyOptionsRequired { get; }
+        void ShowPrivacyOptions();
     }
 
     /// <summary>The ad service the game asks (set by RunScreen).</summary>
@@ -18,6 +21,9 @@ namespace DoggoToss.Presentation
     {
         public static IAdService Current;
         public static bool Ready => Alive && Current.IsReady && !Current.Showing;
+        public static bool PrivacyOptionsRequired => Alive && Current.PrivacyOptionsRequired;
+        /// <summary>An ad is on screen (the buttons behind it keep their look).</summary>
+        public static bool Showing => Alive && Current.Showing;
         /// <summary>A destroyed MonoBehaviour service (scene reload) counts as none.</summary>
         static bool Alive => Current != null && !(Current is UnityEngine.Object o && o == null);
     }

@@ -12,6 +12,11 @@ namespace DoggoToss.Presentation
     {
         public const float Seconds = 2f;
         public static bool NoFill;
+        /// <summary>M63: plays a country where the ad choices must stay reachable.</summary>
+        public static bool PrivacyRequired;
+        public bool PrivacyOptionsRequired => PrivacyRequired;
+        public int PrivacyOpened { get; private set; }
+        public void ShowPrivacyOptions() => PrivacyOpened++;
 
         Image _bar;
         RectTransform _card;

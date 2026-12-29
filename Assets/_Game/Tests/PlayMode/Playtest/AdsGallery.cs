@@ -19,7 +19,7 @@ namespace DoggoToss.Tests.PlayMode.Playtest
             SettingsTests.ResetPrefs(tutorialDone: true);
             SceneManager.LoadScene("Prepare");
             yield return null;
-            var bot = new UiBot(1080, 1920, "docs/superpowers/evidence/m37");
+            var bot = new UiBot(1080, 1920, "docs/superpowers/evidence/m63");
             yield return null;
             yield return null;
             var run = Object.FindFirstObjectByType<RunScreen>();
@@ -28,7 +28,7 @@ namespace DoggoToss.Tests.PlayMode.Playtest
             yield return new WaitForSecondsRealtime(0.6f);
             flow.Run.Coins = 0;
             run.RefreshPrepareForTests();
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return new WaitForSecondsRealtime(0.8f);
             bot.Screenshot("shop-broke-reroll-ad");
             run.Shop.RerollButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.8f);
@@ -46,6 +46,17 @@ namespace DoggoToss.Tests.PlayMode.Playtest
             run.Result.ReviveButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(FakeAds.Seconds + 1.2f);
             bot.Screenshot("revived-same-wave-half-hp");
+            // M63: the AD PRIVACY row (EEA, UK), tallest first.
+            FakeAds.PrivacyRequired = true;
+            run.Settings.Show(null);
+            yield return new WaitForSecondsRealtime(0.6f);
+            bot.Screenshot("settings-ad-privacy");
+            run.Settings.Hide();
+            yield return new WaitForSecondsRealtime(0.5f);
+            run.Settings.Show(null, battle: true);
+            yield return new WaitForSecondsRealtime(0.6f);
+            bot.Screenshot("pause-ad-privacy");
+            FakeAds.PrivacyRequired = false;
             bot.SaveLog();
         }
     }

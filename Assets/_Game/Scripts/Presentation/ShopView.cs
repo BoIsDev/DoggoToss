@@ -99,6 +99,7 @@ namespace DoggoToss.Presentation
                 if (v._flow == null) return;
                 if (v.RerollAd)
                 {
+                    if (Time.unscaledTime - v._adSince < AdArmSeconds) return; // the tap was meant for REROLL
                     // M55 (user): broke — a rewarded ad pays enough coins for the dearest card on sale.
                     var shop = v._flow.Shop;
                     AdService.Current.ShowRewarded("coins", watched =>
@@ -186,6 +187,10 @@ namespace DoggoToss.Presentation
         }
 
         float _rerollW, _rerollH, _rerollChipH;
+        public const float AdPollSeconds = 0.5f;
+        /// <summary>M63: REROLL just became WATCH AD: a quick second tap must not open an ad nobody asked for.</summary>
+        public const float AdArmSeconds = 0.6f;
+        float _adPoll, _adSince = -1f;
 
         /// <summary>REROLL: arrows, word and cost. M57, when it pays for an ad: "WATCH AD" across the top, "+N" coins under it.</summary>
         void PlaceReroll()
@@ -271,7 +276,9 @@ namespace DoggoToss.Presentation
                 }
                 _sold[i].SetActive(card.Sold);
             }
-            RerollAd = shop.CanAdCoins && AdService.Ready;
+            bool ad = shop.CanAdCoins && AdService.Ready;
+            if (ad && !RerollAd) _adSince = Time.unscaledTime;
+            RerollAd = ad;
             PlaceReroll(); // M55: watch an ad for coins
             _rerollLabel.text = RerollAd ? "+" + shop.AdCoins : shop.RerollCost.ToString();
             _rerollLabel.color = RerollAd ? Color.white : shop.RerollCost > _flow.Run.Coins ? new Color32(0xFF, 0x9A, 0x8A, 0xFF) : (Color)Color.white;
@@ -301,6 +308,13 @@ namespace DoggoToss.Presentation
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            _adPoll -= dt;
+            if (_adPoll <= 0f)
+            {
+                _adPoll = AdPollSeconds;
+                // M63: an ad that came in, ran out or went offline since the last redraw: the button follows it.
+                if (_flow != null && !AdService.Showing && RerollAd != (_flow.Shop.CanAdCoins && AdService.Ready)) Refresh();
+            }
             for (int i = 0; i < 3; i++)
             {
                 if (_held[i] < 0f) continue;

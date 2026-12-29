@@ -343,6 +343,7 @@ namespace DoggoToss.Presentation
             QuitPopup = QuitPopup.Create(stage);
             Ads = FakeAds.Create(stage); // M37: the stand-in ad — the Editor and tests
             AdService.Current = AdsConfig.UseAdMob ? AdMobAds.Instance : (IAdService)Ads; // M61: real AdMob on phones
+            AdMobAds.CanInterrupt = () => this == null || _flow == null || _flow.Phase != RunPhase.Battle || _paused;
             Result.ReviveRequested += () =>
             {
                 if (_flow == null || !_flow.CanRevive) return;
@@ -833,6 +834,11 @@ namespace DoggoToss.Presentation
                     if (Settings.gameObject.activeSelf) Settings.transform.SetAsLastSibling();
                 }
             }
+            if (_flow != null && _flow.Phase == RunPhase.Defeat && Result.ReviveButton.gameObject.activeInHierarchy && !AdService.Showing)
+            {
+                _adPoll -= Time.unscaledDeltaTime;
+                if (_adPoll <= 0f) { _adPoll = ShopView.AdPollSeconds; Result.SetAdReady(AdService.Ready); }
+            }
             if (_flow == null || _flow.Phase != RunPhase.Battle) return;
             _hitStopCooldown = Mathf.Max(0f, _hitStopCooldown - Time.unscaledDeltaTime);
             if (_hitStopLeft > 0f)
@@ -846,6 +852,8 @@ namespace DoggoToss.Presentation
             int steps = _paused ? 0 : FixedStepper.Steps(ref _accumulator, Time.unscaledDeltaTime, Speed * rate, CombatSim.Dt, MaxStepsPerFrame);
             StepTicks(steps);
         }
+
+        float _adPoll;
 
         void OnApplicationPause(bool paused) { if (paused && _flow?.Phase == RunPhase.Battle) Paused = true; }
         void OnApplicationFocus(bool focus)

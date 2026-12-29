@@ -56,7 +56,7 @@ namespace DoggoToss.Tests.PlayMode
             ExecuteEvents.Execute(b.gameObject, Pointer(), ExecuteEvents.pointerUpHandler);
             yield return new WaitForSecondsRealtime(0.35f);
             Assert.That(b.transform.localScale, Is.EqualTo(rest), "back exactly");
-            Assert.That(rt.anchoredPosition, Is.EqualTo(restPos), "and in place");
+            Assert.That((rt.anchoredPosition - restPos).magnitude, Is.LessThan(0.01f), "and in place"); // float rounding
             Assert.That(b.GetComponent<PressFeel>().FlashAlpha, Is.EqualTo(0f), "the flash is gone");
 
             Juice.ReduceMotion = true;

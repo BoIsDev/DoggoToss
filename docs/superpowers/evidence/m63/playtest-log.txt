@@ -1,0 +1,7 @@
+screenshot docs/superpowers/evidence/m63\01-shop-broke-reroll-ad.png
+screenshot docs/superpowers/evidence/m63\02-ad-playing.png
+screenshot docs/superpowers/evidence/m63\03-shop-after-free-reroll.png
+screenshot docs/superpowers/evidence/m63\04-defeat-revive-offer.png
+screenshot docs/superpowers/evidence/m63\05-revived-same-wave-half-hp.png
+screenshot docs/superpowers/evidence/m63\06-settings-ad-privacy.png
+screenshot docs/superpowers/evidence/m63\07-pause-ad-privacy.png

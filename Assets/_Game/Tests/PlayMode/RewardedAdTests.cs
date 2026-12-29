@@ -29,7 +29,7 @@ namespace DoggoToss.Tests.PlayMode
         }
 
         [TearDown]
-        public void TearDown() { FakeAds.NoFill = false; SettingsTests.ClearPrefs(); }
+        public void TearDown() { FakeAds.NoFill = FakeAds.PrivacyRequired = false; SettingsTests.ClearPrefs(); }
 
         IEnumerator Lose()
         {
@@ -109,6 +109,9 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(_run.Shop.RerollAd, Is.True, "broke: an ad instead of a price");
             int pay = Flow.Shop.AdCoins;
             Assert.That(_run.Shop.RerollLabel, Is.EqualTo("+" + pay), "M55: the button says how much the ad pays");
+            _run.Shop.RerollButton.onClick.Invoke();
+            Assert.That(_run.Ads.Showing, Is.False, "M63: a quick second tap on REROLL opens no ad");
+            yield return new WaitForSecondsRealtime(ShopView.AdArmSeconds + 0.1f);
             string before = string.Join(",", Flow.Shop.Cards.Select(c => c.Item.Id));
             _run.Shop.RerollButton.onClick.Invoke();
             Assert.That(_run.Ads.Showing, Is.True);
@@ -117,6 +120,60 @@ namespace DoggoToss.Tests.PlayMode
             Assert.That(Flow.Run.Coins, Is.EqualTo(pay), "M55: coins, not a reroll");
             Assert.That(string.Join(",", Flow.Shop.Cards.Select(c => c.Item.Id)), Is.EqualTo(before), "the cards stay");
             Assert.That(_run.Shop.RerollAd, Is.False, "once per wave");
+        }
+
+        [UnityTest]
+        public IEnumerator AdsComeAndGo_TheButtonsFollow_WithoutMoving()
+        {
+            _run.WavePanel.CloseTap();
+            yield return null;
+            Flow.Run.Coins = 0;
+            FakeAds.NoFill = true;
+            _run.RefreshPrepareForTests();
+            Assert.That(_run.Shop.RerollAd, Is.False);
+            FakeAds.NoFill = false; // the ad finished loading while the player looks at the shop
+            yield return new WaitForSecondsRealtime(ShopView.AdPollSeconds + 0.3f);
+            Assert.That(_run.Shop.RerollAd, Is.True, "offered without another tap");
+            yield return Lose();
+            var b = _run.Result.ReviveButton;
+            float h = _run.Result.BodyHeight;
+            FakeAds.NoFill = true;
+            yield return new WaitForSecondsRealtime(ShopView.AdPollSeconds + 0.3f);
+            Assert.That(b.interactable, Is.False, "no ad: no dead tap");
+            Assert.That(b.gameObject.activeInHierarchy, Is.True);
+            Assert.That(_run.Result.BodyHeight, Is.EqualTo(h), "nothing moves under the finger");
+            FakeAds.NoFill = false;
+            yield return new WaitForSecondsRealtime(ShopView.AdPollSeconds + 0.3f);
+            Assert.That(b.interactable, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator AdPrivacyRow_OnlyWhereRequired_OpensTheChoices()
+        {
+            _run.WavePanel.CloseTap();
+            yield return null;
+            var s = _run.Settings;
+            s.Show(null);
+            Assert.That(s.PrivacyButton.gameObject.activeInHierarchy, Is.False);
+            float h = s.BodyHeight;
+            s.Hide();
+            FakeAds.PrivacyRequired = true;
+            foreach (bool battle in new[] { false, true })
+            {
+                s.Show(null, battle: battle);
+                yield return new WaitForSecondsRealtime(0.5f);
+                Assert.That(s.PrivacyButton.gameObject.activeInHierarchy, Is.True);
+                if (!battle) Assert.That(s.BodyHeight, Is.EqualTo(h + SettingsPanel.RowHeight).Within(0.1f));
+                var c = new Vector3[4];
+                ((RectTransform)s.PrivacyButton.transform).GetWorldCorners(c);
+                float bottom = c[0].y;
+                ((RectTransform)(battle ? s.ResumeButton : s.LevelsButton).transform).GetWorldCorners(c);
+                Assert.That(bottom, Is.GreaterThanOrEqualTo(c[1].y - 0.5f), "clear of the buttons below");
+                s.HideSilently();
+            }
+            s.Show(null);
+            s.PrivacyButton.onClick.Invoke();
+            Assert.That(_run.Ads.PrivacyOpened, Is.EqualTo(1));
         }
 
         // M49 (user): a relaunch always starts a fresh run on Home, so the M37 "reopen on the defeat" test is gone (RunSaveTests).

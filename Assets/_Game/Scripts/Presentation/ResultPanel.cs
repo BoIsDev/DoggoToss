@@ -82,6 +82,8 @@ namespace DoggoToss.Presentation
         /// <summary>M37: "WATCH AD · REVIVE" in the cream of a Defeat, in place of its last line.</summary>
         public Button ReviveButton { get; private set; }
         public event System.Action ReviveRequested;
+        /// <summary>M63: greyed while no ad can play (hiding it would move the other buttons under the finger).</summary>
+        public void SetAdReady(bool ready) { if (ReviveButton.interactable != ready) ReviveButton.interactable = ready; }
         bool ReviveShown => !_info.Won && _info.CanRevive;
         public bool BoxShown => _panel.gameObject.activeSelf;
         public bool Celebrating => _confetti.Playing;
@@ -124,7 +126,7 @@ namespace DoggoToss.Presentation
             }
             p._footer = Label(p._content, "Footer", 34);
             p._footerInk = p._footer.color;
-            p.ReviveButton = PillButton(p._content, "Revive", "WATCH AD · REVIVE", "button-orange", () => p.ReviveRequested?.Invoke(), out _);
+            p.ReviveButton = PillButton(p._content, "Revive", "WATCH AD · REVIVE (50% HP)", "button-orange", () => p.ReviveRequested?.Invoke(), out _);
 
             // The header goes over the body's top band: dog, ribbon title, bone label.
             p._header = UiFactory.Image("Header", p._panel, Color.white);
@@ -304,7 +306,7 @@ namespace DoggoToss.Presentation
             }
             y += 162f;
             UiFactory.Place(_footer.rectTransform, 0f, y, cw, 44f);
-            UiFactory.Place((RectTransform)ReviveButton.transform, cw * 0.12f, y, cw * 0.76f, ReviveH);
+            UiFactory.Place((RectTransform)ReviveButton.transform, cw * 0.05f, y, cw * 0.90f, ReviveH);
 
             // Buttons sit in the bottom wooden band.
             // Bottom row: HOME (round) · PLAY AGAIN / NEXT LEVEL · VIEW BAG.
@@ -390,6 +392,7 @@ namespace DoggoToss.Presentation
             }
             _playLabel.text = info.Won ? (info.NextLevel ? "NEXT LEVEL" : "PLAY AGAIN") : "TRY AGAIN";
             ReviveButton.gameObject.SetActive(ReviveShown);
+            ReviveButton.interactable = true;
             _footer.gameObject.SetActive(!ReviveShown);
 
             _panel.gameObject.SetActive(true);

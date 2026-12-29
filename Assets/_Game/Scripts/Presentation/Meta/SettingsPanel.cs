@@ -25,7 +25,10 @@ namespace DoggoToss.Presentation
         Action _closed;
         readonly System.Collections.Generic.List<(RectTransform icon, Text label, Button toggle, Image line)> _rows =
             new System.Collections.Generic.List<(RectTransform, Text, Button, Image)>();
-        RectTransform _languageRow, _languageChip;
+        RectTransform _languageRow, _languageChip, _privacyRow;
+        Image _privacyLine;
+        /// <summary>M63: "AD PRIVACY" — the way back to the ad choices, only where the law asks for it.</summary>
+        public Button PrivacyButton { get; private set; }
 
         public Button MusicToggle { get; private set; }
         public Button SoundToggle { get; private set; }
@@ -89,6 +92,17 @@ namespace DoggoToss.Presentation
             p._languageChip = chip.rectTransform;
             p._language = Label(chip.transform, "Value", "ENGLISH");
             UiFactory.Stretch((RectTransform)p._language.transform);
+
+            p._privacyRow = UiFactory.Rect("Privacy", p._content);
+            p._privacyLine = UiFactory.Image("Line", p._privacyRow, new Color(0.55f, 0.38f, 0.22f, 0.25f));
+            p._privacyLine.raycastTarget = false;
+            var pi = UiFactory.Image("Icon", p._privacyRow, Color.white);
+            pi.sprite = KitArt.Popup("gear");
+            pi.preserveAspect = true;
+            pi.raycastTarget = false;
+            var pl = Label(p._privacyRow, "Label", "AD PRIVACY");
+            pl.alignment = TextAnchor.MiddleLeft;
+            p.PrivacyButton = ResultPanel.PillButton(p._privacyRow, "Change", "CHANGE", "button-orange", () => AdService.Current.ShowPrivacyOptions(), out _);
 
             p.ReplayTutorial = ResultPanel.PillButton(p._content, "ReplayTutorial", "TUTORIAL", "button-orange", p.Replay, out _);
             p.LevelsButton = ResultPanel.PillButton(p._content, "Levels", "LEVELS", "button-green", p.OpenLevels, out _);
@@ -159,9 +173,10 @@ namespace DoggoToss.Presentation
 
         float _lw, _lh;
         bool _overHome; // no LEVELS | TUTORIAL row: the body closes up (M59)
+        bool PrivacyShown => _privacyRow.gameObject.activeSelf;
         /// <summary>Body height: shorter on the pause screen, where Replay tutorial is hidden.</summary>
         /// <summary>Body height hugging its rows: 5 rows (+ Replay tutorial while preparing) inside the wooden bands (M12c).</summary>
-        public float BodyHeight => PopupFrame.BodyHeight(20f + 5 * RowH + (BattleMode || _overHome ? 0f : 14f + ButtonH * 0.9f) + 8f);
+        public float BodyHeight => PopupFrame.BodyHeight(20f + (PrivacyShown ? 6 : 5) * RowH + (BattleMode || _overHome ? 0f : 14f + ButtonH * 0.9f) + 8f);
 
         public void Layout(float width, float height)
         {
@@ -196,7 +211,17 @@ namespace DoggoToss.Presentation
             UiFactory.Place((RectTransform)_languageRow.Find("Icon"), 8f, 20f, 56f, 56f);
             UiFactory.Place((RectTransform)_languageRow.Find("Label"), 84f, 0f, cw - 300f, RowH);
             UiFactory.Place(_languageChip, cw - 210f, 16f, 202f, RowH - 32f);
-            y += RowH + 14f;
+            y += RowH;
+            if (PrivacyShown)
+            {
+                UiFactory.Place(_privacyRow, 0f, y, cw, RowH);
+                UiFactory.Place(_privacyLine.rectTransform, 8f, 0f, cw - 16f, 2f);
+                UiFactory.Place((RectTransform)_privacyRow.Find("Icon"), 8f, 20f, 56f, 56f);
+                UiFactory.Place((RectTransform)_privacyRow.Find("Label"), 84f, 0f, cw - 300f, RowH);
+                UiFactory.Place((RectTransform)PrivacyButton.transform, cw - 210f, 10f, 202f, RowH - 20f);
+                y += RowH;
+            }
+            y += 14f;
             float bw = (cw - 24f) / 2f; // LEVELS | TUTORIAL side by side
             UiFactory.Place((RectTransform)LevelsButton.transform, 0f, y, bw, ButtonH * 0.9f);
             UiFactory.Place((RectTransform)ReplayTutorial.transform, bw + 24f, y, bw, ButtonH * 0.9f);
@@ -227,6 +252,7 @@ namespace DoggoToss.Presentation
             if (overHome) ReplayTutorial.gameObject.SetActive(false);
             ResumeButton.gameObject.SetActive(battle);
             RestartButton.gameObject.SetActive(battle);
+            _privacyRow.gameObject.SetActive(AdService.PrivacyOptionsRequired);
             if (_lw > 0f) Layout(_lw, _lh); // the body follows its rows (pause: no Replay tutorial)
             _header.sprite = KitArt.Popup("header-settings");
             _header.gameObject.SetActive(_header.sprite != null);
