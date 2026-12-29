@@ -18,6 +18,8 @@ namespace DoggoToss.Core
         public const string SeenKey = "dt.seen";
         /// <summary>M50 (user): kinds whose NEW! tag the player has already been shown in a wave preview.</summary>
         public const string NoticedKey = "dt.noticed";
+        /// <summary>M64: the age group (never the birth year).</summary>
+        public const string AgeKey = "dt.age";
         /// <summary>Wave 1's slimes are the starting cast: never shown as unknown (user, M12).</summary>
         public const string StartingCast = "BR";
         public const float DefaultMusic = 0.3f;
@@ -31,6 +33,8 @@ namespace DoggoToss.Core
         public bool TutorialDone { get; set; }
         /// <summary>Haptics on hits/leaks (the switch is stored now; native vibration comes with M5b).</summary>
         public bool Vibration { get; set; } = true;
+        /// <summary>M64: asked once at the first launch; decides which ads may be shown.</summary>
+        public AgeGroup Age { get; set; }
 
         float _lastMusic = DefaultMusic, _lastSfx = DefaultSfx;
 
@@ -126,6 +130,8 @@ namespace DoggoToss.Core
                 _lastMusic = store.GetFloat(MusicLastKey, DefaultMusic),
                 _lastSfx = store.GetFloat(SfxLastKey, DefaultSfx),
             };
+            int age = store.GetInt(AgeKey, 0);
+            s.Age = age >= (int)AgeGroup.Child && age <= (int)AgeGroup.Adult ? (AgeGroup)age : AgeGroup.Unknown; // broken value: ask again
             s.Unlock(store.GetInt(UnlockedKey, 1));
             s.Level = store.GetInt(LevelKey, 1);
             for (int l = 1; l <= Levels.Count; l++) s.RecordStars(l, store.GetInt(StarsKeyPrefix + l, 0));
@@ -144,6 +150,7 @@ namespace DoggoToss.Core
             store.SetInt(VibrationKey, Vibration ? 1 : 0);
             store.SetFloat(MusicLastKey, _lastMusic);
             store.SetFloat(SfxLastKey, _lastSfx);
+            store.SetInt(AgeKey, (int)Age);
             store.SetInt(UnlockedKey, _unlocked);
             store.SetInt(LevelKey, _level);
             for (int l = 1; l <= Levels.Count; l++) store.SetInt(StarsKeyPrefix + l, _stars[l - 1]);

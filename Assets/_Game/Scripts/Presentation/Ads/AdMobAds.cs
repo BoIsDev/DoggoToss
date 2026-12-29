@@ -1,4 +1,5 @@
 using System;
+using DoggoToss.Core;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Ump.Api;
 using UnityEngine;
@@ -12,6 +13,8 @@ namespace DoggoToss.Presentation
     /// over as the ad closes.
     /// M63: callbacks only set flags and <see cref="Update"/> does the work. Launched offline, consent is asked for once the
     /// phone is online; an ad older than an hour is replaced; failed loads wait 2 s … 5 min; ads are rated G.
+    /// M64: nothing starts before the age group is known. Children and teens get Google's age treatment (no personal ads,
+    /// no advertising ID for children) and never see the consent form.
     /// </summary>
     public sealed class AdMobAds : MonoBehaviour, IAdService
     {
@@ -37,7 +40,10 @@ namespace DoggoToss.Presentation
         public string Placement { get; private set; }
 
         public bool PrivacyOptionsRequired =>
-            _consentKnown && ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required;
+            _consentKnown && !Minor && ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required;
+
+        /// <summary>Under 18. The age of consent for data is 13 to 16 depending on the country: no form for any of them.</summary>
+        static bool Minor => AdService.Audience != AgeGroup.Adult;
 
         /// <summary>The one AdMob service (created on first call, kept across scene reloads).</summary>
         public static AdMobAds Instance
@@ -80,6 +86,7 @@ namespace DoggoToss.Presentation
                 if (_outcome.Over(Time.unscaledDeltaTime, out bool rewarded)) End(rewarded);
                 return;
             }
+            if (AdService.Audience == AgeGroup.Unknown) return;
             bool online = Application.internetReachability != NetworkReachability.NotReachable;
             if (online && !_online) { _retry.Reset(); _nextTry = 0f; } // back online: try at once
             _online = online;
@@ -94,7 +101,7 @@ namespace DoggoToss.Presentation
                 case Step.AskConsent:
                     if (!_online || Time.unscaledTime < _nextTry) return;
                     _step = Step.Asking;
-                    ConsentInformation.Update(new ConsentRequestParameters(), error =>
+                    ConsentInformation.Update(new ConsentRequestParameters { TagForUnderAgeOfConsent = Minor }, error =>
                     {
                         if (error != null) Debug.LogWarning("UMP update: " + error.Message);
                         _step = error == null ? Step.FormDue : Step.Settle;
@@ -102,6 +109,7 @@ namespace DoggoToss.Presentation
                     return;
                 case Step.FormDue:
                     _consentKnown = true;
+                    if (Minor) { _step = Step.Settle; return; }
                     if (CanInterrupt != null && !CanInterrupt()) return;
                     _step = Step.FormOpen;
                     ConsentForm.LoadAndShowConsentFormIfRequired(error =>
@@ -119,8 +127,13 @@ namespace DoggoToss.Presentation
                     }
                     _retry.Reset();
                     _step = Step.Running;
-                    // A cartoon game children may pick up: only ads fit for everyone.
-                    MobileAds.SetRequestConfiguration(new RequestConfiguration { MaxAdContentRating = MaxAdContentRating.G });
+                    // Before Initialize, so that no request leaves without it. Rated G for everyone: children play too.
+                    MobileAds.SetRequestConfiguration(new RequestConfiguration
+                    {
+                        MaxAdContentRating = MaxAdContentRating.G,
+                        AgeRestrictedTreatment = AdService.Audience == AgeGroup.Child ? AgeRestrictedTreatment.Child
+                            : AdService.Audience == AgeGroup.Teen ? AgeRestrictedTreatment.Teen : AgeRestrictedTreatment.Unspecified,
+                    });
                     MobileAds.Initialize(_ => _sdkUp = true);
                     return;
             }

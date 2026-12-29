@@ -16,12 +16,13 @@ namespace DoggoToss.Tests.PlayMode
         public static void ResetPrefs(bool tutorialDone)
         {
             ClearPrefs();
+            PlayerPrefs.SetInt(GameSettings.AgeKey, (int)AgeGroup.Adult); // M64: answered long ago
             if (tutorialDone) PlayerPrefs.SetInt(GameSettings.TutorialDoneKey, 1);
         }
 
         public static void ClearPrefs()
         {
-            foreach (var k in new[] { GameSettings.MusicKey, GameSettings.SfxKey, GameSettings.ReduceMotionKey, GameSettings.TutorialDoneKey, GameSettings.VibrationKey, GameSettings.MusicLastKey, GameSettings.SfxLastKey })
+            foreach (var k in new[] { GameSettings.MusicKey, GameSettings.SfxKey, GameSettings.ReduceMotionKey, GameSettings.TutorialDoneKey, GameSettings.VibrationKey, GameSettings.MusicLastKey, GameSettings.SfxLastKey, GameSettings.AgeKey })
                 PlayerPrefs.DeleteKey(k);
             PlayerPrefs.DeleteKey(GameSettings.LevelKey);
             PlayerPrefs.DeleteKey(Bootstrap.RunKey);

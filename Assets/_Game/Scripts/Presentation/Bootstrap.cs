@@ -35,7 +35,11 @@ namespace DoggoToss.Presentation
             PlayerPrefs.DeleteKey(RunKey);
             PlayerPrefs.DeleteKey(RunKey + ".bad");
             NewRun();
-            if (ShowHomeOnLaunch) screen.GetComponent<RunScreen>()?.ShowHome();
+            if (ShowHomeOnLaunch)
+            {
+                screen.GetComponent<RunScreen>()?.ShowHome();
+                screen.GetComponent<RunScreen>()?.AskAgeIfUnknown();
+            }
         }
 
         /// <summary>M15: PlayerPrefs key where older builds kept the run in progress (M49: cleared at launch, never written).</summary>
@@ -108,6 +112,7 @@ namespace DoggoToss.Presentation
             AudioPlayer.RefreshMusicVolume();
             Juice.ReduceMotion = Settings.ReduceMotion;
             Haptics.Enabled = Settings.Vibration;
+            AdService.Audience = Settings.Age;
         }
 
         public void SaveSettings()

@@ -1,4 +1,5 @@
 using System;
+using DoggoToss.Core;
 
 namespace DoggoToss.Presentation
 {
@@ -20,7 +21,9 @@ namespace DoggoToss.Presentation
     public static class AdService
     {
         public static IAdService Current;
-        public static bool Ready => Alive && Current.IsReady && !Current.Showing;
+        /// <summary>M64: whom ads are for (from the settings). Unknown: none are offered, and AdMob does not even start.</summary>
+        public static AgeGroup Audience;
+        public static bool Ready => Audience != AgeGroup.Unknown && Alive && Current.IsReady && !Current.Showing;
         public static bool PrivacyOptionsRequired => Alive && Current.PrivacyOptionsRequired;
         /// <summary>An ad is on screen (the buttons behind it keep their look).</summary>
         public static bool Showing => Alive && Current.Showing;

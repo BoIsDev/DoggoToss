@@ -157,5 +157,18 @@ namespace DoggoToss.Tests.Meta
             Assert.That(back.HasSeen('Q'), Is.False);
             Assert.That(back.HasSeen('\u00e9'), Is.False, "only ASCII enemy codes");
         }
+
+        [Test]
+        public void Age_IsKept_AndABrokenValueAsksAgain()
+        {
+            var store = new MemoryStore();
+            Assert.That(GameSettings.Load(store).Age, Is.EqualTo(AgeGroup.Unknown), "new player");
+            var s = GameSettings.Load(store);
+            s.Age = AgeGroup.Child;
+            s.Save(store);
+            Assert.That(GameSettings.Load(store).Age, Is.EqualTo(AgeGroup.Child));
+            store.Ints[GameSettings.AgeKey] = 9;
+            Assert.That(GameSettings.Load(store).Age, Is.EqualTo(AgeGroup.Unknown));
+        }
     }
 }

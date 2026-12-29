@@ -100,6 +100,8 @@ namespace DoggoToss.Presentation
         public CollectionScreen Collection { get; private set; }
         /// <summary>M29: "QUIT GAME?" for Android back on Home.</summary>
         public QuitPopup QuitPopup { get; private set; }
+        /// <summary>M64: the birth-year question of the first launch, over Home.</summary>
+        public AgePopup AgePopup { get; private set; }
         /// <summary>M44: the start-kit choice of levels 2–5.</summary>
         public KitPopup KitPopup { get; private set; }
         /// <summary>M14: "LEVEL n · name" when a run starts.</summary>
@@ -203,6 +205,14 @@ namespace DoggoToss.Presentation
             if (WavePanel.Expanded) { WavePanel.CloseTap(); return; }
             if (_flow.Phase == RunPhase.Battle) { Paused = true; return; }
             ShowHome();
+        }
+
+        /// <summary>M64: no ads before the player's age group is known; asked once.</summary>
+        public void AskAgeIfUnknown()
+        {
+            var boot = Boot;
+            if (boot == null || boot.Settings.Age != AgeGroup.Unknown) return;
+            AgePopup.Show(group => { boot.Settings.Age = group; boot.SaveSettings(); });
         }
 
         void PlayFromHome()
@@ -341,6 +351,7 @@ namespace DoggoToss.Presentation
             LevelMap.CurrentChosen += () => { if (Home.IsShown) PlayFromHome(); }; // carry on with the run, popup and all
             KitPopup = KitPopup.Create(stage); // under Home, settings and the quit question (they come to the front when shown)
             QuitPopup = QuitPopup.Create(stage);
+            AgePopup = AgePopup.Create(stage);
             Ads = FakeAds.Create(stage); // M37: the stand-in ad — the Editor and tests
             AdService.Current = AdsConfig.UseAdMob ? AdMobAds.Instance : (IAdService)Ads; // M61: real AdMob on phones
             AdMobAds.CanInterrupt = () => this == null || _flow == null || _flow.Phase != RunPhase.Battle || _paused;
@@ -444,6 +455,7 @@ namespace DoggoToss.Presentation
             Home.Layout(size.x, size.y);
             Collection.Layout(size.x, size.y);
             QuitPopup.Layout(size.x, size.y);
+            AgePopup.Layout(size.x, size.y);
             KitPopup.Layout(size.x, size.y);
             Ads.Layout(size.x, size.y);
             LevelBanner.Place(size.x / 2f, size.y * 0.42f, Mathf.Min(size.x - 2 * LayoutMath.Margin, 760f), 190f);

@@ -13,7 +13,7 @@ namespace DoggoToss.Presentation
 
         RectTransform _panel;
         Graphic _dim;
-        Vector3 _rest;
+        Vector3 _rest, _wrote;
         float _dimAlpha, _t;
         bool _active;
 
@@ -27,7 +27,7 @@ namespace DoggoToss.Presentation
             if (p._active) p.Finish();
             p._panel = panel;
             p._dim = dim;
-            p._rest = panel.localScale;
+            p._rest = p._wrote = panel.localScale;
             p._dimAlpha = dimAlpha;
             p._t = 0f;
             p._active = !Juice.ReduceMotion;
@@ -57,7 +57,11 @@ namespace DoggoToss.Presentation
         {
             bool done = !_active || _t >= PanelTime;
             float k = done ? 1f : Mathf.LerpUnclamped(From, 1f, Ease.OutBack(_t / PanelTime));
-            if (_panel != null) _panel.localScale = new Vector3(_rest.x * k, _rest.y * k, _rest.z);
+            if (_panel != null)
+            {
+                if (_panel.localScale != _wrote) _rest = _panel.localScale; // M64: laid out anew while springing in (first frames, rotation)
+                _panel.localScale = _wrote = new Vector3(_rest.x * k, _rest.y * k, _rest.z);
+            }
             if (_dim != null)
             {
                 var c = _dim.color;
